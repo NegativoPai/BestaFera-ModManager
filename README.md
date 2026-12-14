@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/assets/banner.png" alt="BestaFera Mod Manager: safety-first mod manager for Windows games" width="100%"></p>
+
 # BestaFera Mod Manager
 
 A transparent, safety-first mod manager for Windows games, by **NegativoPai**. It is built to support many games; the first ones are RE Engine titles (Resident Evil 2, 3, 4, 7 and Village).
