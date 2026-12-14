@@ -61,7 +61,8 @@ jobs:
             "{0}  {1}" -f (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower(), $_.Name
           } | Out-File -FilePath dist\SHA256SUMS.txt -Encoding ascii
           Get-Content dist\SHA256SUMS.txt
-          Copy-Item instalador\NOTAS_RELEASE.md dist\NOTAS_RELEASE.md
+          # notas com a versão, o SHA-256 e as novidades do CHANGELOG, sem edição à mão
+          python ferramentas/notas_release.py $env:VERSAO "dist\BestaFera-ModManager-$env:VERSAO-Setup.exe" dist\NOTAS_RELEASE.md
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
           name: release

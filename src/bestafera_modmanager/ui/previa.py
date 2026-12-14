@@ -39,6 +39,7 @@ def _texto_situacao(s: Situacao) -> str:
     return {
         Situacao.NOVO: t("arquivo novo"),
         Situacao.SUBSTITUI_ORIGINAL: t("substitui o original (vai para o backup)"),
+        Situacao.SUBSTITUI_DE_FORA: t("substitui um arquivo de outro mod (vai para o backup e volta ao desinstalar)"),
         Situacao.REMOVE: t("sai do jogo (o original volta, se havia)"),
     }[s]
 
@@ -86,7 +87,7 @@ class DialogoPrevia(QDialog):
             (instalar, t("para instalar ou atualizar")),
             (remover, t("para remover")),
             (p.contar(Situacao.NOVO), t("arquivos novos")),
-            (p.contar(Situacao.SUBSTITUI_ORIGINAL), t("originais vão para o backup")),
+            (p.contar(Situacao.SUBSTITUI_ORIGINAL) + p.contar(Situacao.SUBSTITUI_DE_FORA), t("vão para o backup")),
         ]
         h = QHBoxLayout()
         h.setSpacing(10)
@@ -121,6 +122,19 @@ class DialogoPrevia(QDialog):
                     t(
                         "Esse arquivo é o carregador do REFramework. Um mod que troca ele pode desligar o REFramework "
                         "oficial. Prefira instalar o REFramework pela aba REFramework."
+                    ),
+                )
+            )
+        de_fora = p.contar(Situacao.SUBSTITUI_DE_FORA)
+        if de_fora:
+            avisos.append(
+                _aviso(
+                    "aviso",
+                    t("Substitui {n} arquivo(s) de outro mod", n=de_fora),
+                    t(
+                        "Esses arquivos estão no jogo, mas não foram instalados pelo Mod Manager (outro gerenciador, "
+                        "como o Fluffy, ou cópia à mão). Eles vão para o backup e voltam ao desinstalar daqui, mas "
+                        "o outro gerenciador pode não saber disso. Se possível, desinstale o mod antigo por ele antes."
                     ),
                 )
             )
@@ -171,6 +185,8 @@ class DialogoPrevia(QDialog):
                     ]
                 )
                 filho.setToolTip(0, dica_segura(arq.destino))
+                if arq.situacao == Situacao.SUBSTITUI_DE_FORA:
+                    filho.setForeground(1, QBrush(QColor(tema.AVISO)))
                 filho.setToolTip(1, dica_segura(filho.text(1)))
                 if a and a.sha256:
                     filho.setData(4, _PAPEL_HASH, a.sha256)

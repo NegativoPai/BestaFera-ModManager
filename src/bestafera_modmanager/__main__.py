@@ -5,12 +5,14 @@ from __future__ import annotations
 import argparse
 import configparser
 import logging
+import os
 import sys
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
 from types import TracebackType
 
 from . import NOME_APP, __version__
+from .dominio.modelos import ESCALAS
 from .i18n import IDIOMAS, definir_idioma, idioma_atual, t
 from .infra import instancia
 from .infra.armazenamento import Armazenamento
@@ -88,12 +90,11 @@ def _desinstalar(arm: Armazenamento, silencioso: bool) -> int:
 
     from PySide6.QtWidgets import QApplication
 
-    from .ui import traducao_qt
+    from .ui import tema, traducao_qt
     from .ui.desinstalacao import DialogoDesinstalacao
-    from .ui.tema import QSS
 
     app = QApplication(sys.argv)
-    app.setStyleSheet(QSS)
+    app.setStyleSheet(tema.qss())
     traducao_qt.instalar(app)
     dialogo = DialogoDesinstalacao(mm, instalado)
     dialogo.exec()
@@ -101,16 +102,22 @@ def _desinstalar(arm: Armazenamento, silencioso: bool) -> int:
     return dialogo.saida
 
 
+def _aplicar_escala(escala: int) -> None:
+    """Tamanho da interface: o Qt lê a variável ao criar o QApplication (por isso vale ao reabrir).
+    Se a pessoa já definiu QT_SCALE_FACTOR no Windows, a escolha dela vence."""
+    if escala in ESCALAS and escala != 100 and "QT_SCALE_FACTOR" not in os.environ:
+        os.environ["QT_SCALE_FACTOR"] = str(escala / 100)
+
+
 def main() -> int:
     from PySide6.QtGui import QIcon
     from PySide6.QtWidgets import QApplication
 
     from .aplicacao import ModManager
-    from .ui import dialogos, traducao_qt
+    from .ui import dialogos, tema, traducao_qt
     from .ui.boas_vindas import DialogoBoasVindas
     from .ui.janela import JanelaPrincipal
     from .ui.recursos import caminho
-    from .ui.tema import QSS
 
     args = _argumentos(sys.argv[1:])
     arm = Armazenamento()
@@ -119,12 +126,14 @@ def main() -> int:
     primeira_vez = not config.boas_vindas_vista
     do_instalador = idioma_do_instalador(Path(sys.executable).parent) if getattr(sys, "frozen", False) else None
     definir_idioma(do_instalador if primeira_vez and do_instalador else config.idioma)
+    tema.definir_destaque(config.cor_destaque)
     if args.desinstalar:
         return _desinstalar(arm, args.silencioso)
 
+    _aplicar_escala(config.escala)
     app = QApplication(sys.argv)
     app.setApplicationName(NOME_APP)
-    app.setStyleSheet(QSS)
+    app.setStyleSheet(tema.qss())
     traducao_qt.instalar(app)
     _instalar_excepthook()
     icone = caminho("icone.png")

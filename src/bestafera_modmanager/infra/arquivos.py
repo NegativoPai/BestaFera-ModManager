@@ -169,3 +169,20 @@ def pode_escrever(pasta: Path) -> bool:
         return True
     except OSError:
         return False
+
+
+def tamanho_pasta(pasta: Path) -> int:
+    """Soma dos arquivos de uma pasta (0 se ela não existe). Não segue atalhos/links."""
+    total = 0
+    if not pasta.is_dir():
+        return 0
+    for raiz, pastas, arquivos in os.walk(pasta, followlinks=False):
+        for nome in arquivos:
+            try:
+                info = os.lstat(os.path.join(raiz, nome))
+            except OSError:
+                continue  # sumiu no meio da contagem ou sem permissão: não conta
+            if stat.S_ISREG(info.st_mode):
+                total += info.st_size
+        pastas[:] = [p for p in pastas if not os.path.islink(os.path.join(raiz, p))]
+    return total

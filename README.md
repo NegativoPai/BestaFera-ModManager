@@ -10,7 +10,8 @@ A transparent, safety-first mod manager for Windows games, by **NegativoPai**. I
 - **Mod packages are checked.** Windows programs and scripts are refused, zip bombs are stopped, nothing can be written outside the game folder, and DLLs require explicit confirmation.
 - **No telemetry.** The app only goes online when you ask (downloading a game tool, checking for updates), and only to GitHub. The Activity tab records everything it did.
 - **No leftovers.** Uninstalling asks whether to restore your games or keep the mods, then removes the program, the shortcuts and the data folder.
-- Fluffy Mod Manager package format, profiles, diagnostics with one-click fixes, Steam, Game Pass, Epic and GOG detection, English, Brazilian Portuguese and Latin American Spanish.
+- **Plays nice with other managers.** Mods installed by another manager (such as Fluffy) or by hand are detected and never overwritten without a backup.
+- Categories like Fluffy (scripts, models, textures, sounds, text), one-click install and uninstall per mod, Fluffy Mod Manager package format, profiles, diagnostics with one-click fixes, accent color and interface size, Steam, Game Pass, Epic and GOG detection, English, Brazilian Portuguese and Latin American Spanish.
 
 ## Install
 
@@ -61,7 +62,8 @@ Gerenciador de mods para jogos de Windows, transparente e com segurança em prim
 - **Pacotes de mod conferidos.** Programas e scripts do Windows são recusados, zip bomba é barrado, nada é gravado fora da pasta do jogo e DLL exige confirmação.
 - **Sem telemetria.** Só usa a internet quando você pede (baixar uma ferramenta de jogo, procurar atualizações), e só no GitHub. A aba Atividade registra tudo o que ele fez.
 - **Sem resto no PC.** Ao desinstalar, ele pergunta se devolve os jogos ao original ou mantém os mods, e depois apaga o programa, os atalhos e a pasta de dados.
-- Formato de pacote do Fluffy Mod Manager, perfis, diagnóstico com correção em um clique, detecção na Steam, no Game Pass, na Epic e no GOG, português, inglês e espanhol.
+- **Convive com outros gerenciadores.** Mods instalados por outro gerenciador (como o Fluffy) ou à mão são reconhecidos e nunca substituídos sem backup.
+- Categorias como no Fluffy (scripts, modelos, texturas, sons, textos), instalar e desinstalar cada mod com um clique, formato de pacote do Fluffy Mod Manager, perfis, diagnóstico com correção em um clique, cor de destaque e tamanho da interface, detecção na Steam, no Game Pass, na Epic e no GOG, português, inglês e espanhol.
 
 **Instalar:** baixe o `BestaFera-ModManager-x.y.z-Setup.exe` em [Releases](../../releases). Instala só para o seu usuário, sem pedir administrador. Cada release é gerada pelo GitHub Actions a partir deste código, com `SHA256SUMS.txt` e atestado de origem (comando acima).
 

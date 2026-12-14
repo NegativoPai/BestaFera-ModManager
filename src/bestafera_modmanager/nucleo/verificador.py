@@ -16,7 +16,7 @@ from ..dominio.modelos import EstadoJogo, Gravidade, JogoInstalado, Verificacao
 from ..i18n import t
 from ..infra import arquivos as fs
 from ..infra.armazenamento import Armazenamento
-from . import reframework
+from . import mods_de_fora, reframework
 from .instalador import Instalador
 
 LOOSE = "LooseFileLoader_Enabled"
@@ -164,6 +164,23 @@ def _assinatura(exe: Path) -> str:
     return "%d:%d" % (st.st_size, st.st_mtime_ns)
 
 
+def _checar_mods_de_fora(ctx: _Contexto) -> Verificacao:
+    achados = mods_de_fora.procurar(ctx.jogo, ctx.estado)
+    if not achados:
+        return Verificacao(t("Nenhum mod de outro gerenciador no jogo"), Gravidade.OK, "")
+    exemplos = ", ".join(achados[:4]) + (" ..." if len(achados) > 4 else "")
+    return Verificacao(
+        t("{n} arquivo(s) de mod instalados por fora do Mod Manager", n=len(achados)),
+        Gravidade.AVISO,
+        t(
+            "Vieram de outro gerenciador (como o Fluffy) ou foram copiados à mão: {lista}. O Mod Manager não "
+            "mexe neles. Se um mod daqui precisar substituir um deles, ele vai para o backup e volta ao "
+            "desinstalar. Para evitar confusão, desinstale-os pelo gerenciador que os instalou.",
+            lista=exemplos,
+        ),
+    )
+
+
 CHECAGENS: tuple[Callable[[_Contexto], Verificacao | None], ...] = (
     _checar_pendencia,
     _checar_escrita,
@@ -171,6 +188,7 @@ CHECAGENS: tuple[Callable[[_Contexto], Verificacao | None], ...] = (
     _checar_loose,
     _checar_atualizacao,
     _checar_integridade,
+    _checar_mods_de_fora,
 )
 
 

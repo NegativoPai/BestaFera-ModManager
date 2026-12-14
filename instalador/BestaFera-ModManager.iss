@@ -14,7 +14,7 @@
 #define AppNome "BestaFera Mod Manager"
 #define AppExe "BestaFera Mod Manager.exe"
 #ifndef AppVersao
-  #define AppVersao "0.1.0"
+  #define AppVersao "0.2.0"
 #endif
 
 [Setup]

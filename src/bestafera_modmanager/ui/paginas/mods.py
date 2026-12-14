@@ -1,8 +1,14 @@
-"""Aba Mods: biblioteca de pacotes. Marcar e desmarcar só agenda; "Revisar e aplicar" mostra a
-prévia transparente e só então mexe no jogo."""
+"""Aba Mods: biblioteca de pacotes, separada por categoria.
+
+Dois jeitos de mudar o jogo:
+- um mod por vez: "Instalar..." abre a prévia daquele mod; "Desinstalar" tira na hora, depois de
+  uma confirmação (só remove o que o Mod Manager pôs e devolve os originais do backup);
+- vários de uma vez: marcar e desmarcar (caixa ou duplo clique) só agenda, e "Revisar e aplicar"
+  mostra a prévia de tudo antes de mexer no jogo."""
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from pathlib import Path
 
 from PySide6.QtCore import QPoint, Qt
@@ -15,6 +21,8 @@ from PySide6.QtWidgets import (
     QHeaderView,
     QLabel,
     QLineEdit,
+    QListWidget,
+    QListWidgetItem,
     QMenu,
     QPushButton,
     QSplitter,
@@ -25,9 +33,10 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from ...aplicacao import AnaliseAddon, ModManager, SituacaoAddon
+from ...aplicacao import AnaliseAddon, Categoria, ModManager, Plano, SituacaoAddon
 from ...dominio.modelos import JogoInstalado
 from ...i18n import marcar, t
+from ...nucleo.categorias import NOMES as NOMES_CATEGORIA
 from .. import dialogos, tema
 from ..executor import Executor
 from ..widgets import EstadoVazio, Selo, abrir_pasta, botao, dica_segura, rotulo, tamanho_legivel
@@ -67,6 +76,7 @@ class PaginaMods(Pagina):
         self._desejado: dict[str, bool] = {}  # chave -> instalado? (só o que difere do jogo)
         self._atualizar_chaves: set[str] = set()
         self._analises: dict[str, AnaliseAddon] = {}
+        self._categoria: Categoria | None = None  # None = todas
         self._montar()
 
     # ---- montagem ------------------------------------------------------------------
@@ -94,6 +104,17 @@ class PaginaMods(Pagina):
         topo.addWidget(self.filtro)
         topo.addStretch(1)
         topo.addWidget(rotulo(t("Dica: arraste um .zip para esta janela"), "apagado"))
+        self.desinstalar_todos = botao(t("Desinstalar todos..."))
+        self.desinstalar_todos.setToolTip(
+            t("Tira do jogo todos os mods instalados pelo Mod Manager. O REFramework fica (ele tem aba própria).")
+        )
+        self.desinstalar_todos.clicked.connect(self._desinstalar_todos)
+        topo.addWidget(self.desinstalar_todos)
+
+        self.categorias = QListWidget()
+        self.categorias.setObjectName("categorias")
+        self.categorias.setFixedWidth(170)
+        self.categorias.currentItemChanged.connect(self._trocar_categoria)
 
         self.arvore = QTreeWidget()
         self.arvore.setHeaderLabels([t("Mod"), t("Versão"), t("Autor"), t("Estado")])
@@ -104,14 +125,16 @@ class PaginaMods(Pagina):
         for col in (_COL_VERSAO, _COL_AUTOR, _COL_ESTADO):
             cab.setSectionResizeMode(col, QHeaderView.ResizeMode.ResizeToContents)
         self.arvore.itemChanged.connect(self._ao_marcar)
+        self.arvore.itemDoubleClicked.connect(self._duplo_clique)
         self.arvore.currentItemChanged.connect(lambda atual, _ant: self._mostrar_detalhes(atual))
         self.arvore.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
         self.arvore.customContextMenuRequested.connect(self._menu_contexto)
 
         divisor = QSplitter()
+        divisor.addWidget(self.categorias)
         divisor.addWidget(self.arvore)
         divisor.addWidget(self._painel_detalhes())
-        divisor.setSizes([640, 320])
+        divisor.setSizes([170, 560, 320])
         divisor.setChildrenCollapsible(False)
 
         vazio = EstadoVazio(
@@ -165,6 +188,19 @@ class PaginaMods(Pagina):
         lv.addLayout(self.selos)
         lv.addWidget(self.descricao, 1)
         lv.addWidget(self.rodape)
+        acoes = QHBoxLayout()
+        acoes.setSpacing(8)
+        self.botao_atualizar = botao(t("Atualizar..."))
+        self.botao_atualizar.clicked.connect(lambda: self._agir_no_selecionado(self._atualizar_agora))
+        self.botao_desinstalar = botao(t("Desinstalar"))
+        self.botao_desinstalar.clicked.connect(lambda: self._agir_no_selecionado(self._desinstalar_um))
+        self.botao_instalar = botao(t("Instalar..."), "primario")
+        self.botao_instalar.clicked.connect(lambda: self._agir_no_selecionado(self._instalar_agora))
+        acoes.addStretch(1)
+        for b in (self.botao_atualizar, self.botao_desinstalar, self.botao_instalar):
+            b.hide()
+            acoes.addWidget(b)
+        lv.addLayout(acoes)
         return lado
 
     def _barra_pendente(self) -> QFrame:
@@ -239,9 +275,38 @@ class PaginaMods(Pagina):
         self.arvore.expandAll()
         self.arvore.blockSignals(False)
         self.pilha.setCurrentIndex(1 if linhas else 0)
+        self._preencher_categorias()
+        self.desinstalar_todos.setEnabled(any(s.instalado for s in linhas))
         self._filtrar()
         self._atualizar_barra()
         self._mostrar_detalhes(self.arvore.currentItem())
+
+    def _preencher_categorias(self) -> None:
+        """Lista da esquerda com a contagem de cada categoria (as vazias ficam de fora)."""
+        contagem: dict[Categoria, int] = {}
+        for s in self._situacoes.values():
+            contagem[s.categoria] = contagem.get(s.categoria, 0) + 1
+        self.categorias.blockSignals(True)
+        self.categorias.clear()
+        todos = QListWidgetItem(t("Todos ({n})", n=len(self._situacoes)))
+        todos.setData(_PAPEL_CHAVE, None)
+        self.categorias.addItem(todos)
+        atual = todos
+        for categoria in Categoria:
+            if contagem.get(categoria):
+                item = QListWidgetItem("%s (%d)" % (t(NOMES_CATEGORIA[categoria]), contagem[categoria]))
+                item.setData(_PAPEL_CHAVE, categoria.value)
+                self.categorias.addItem(item)
+                if categoria == self._categoria:
+                    atual = item
+        self.categorias.setCurrentItem(atual)
+        self._categoria = Categoria(atual.data(_PAPEL_CHAVE)) if atual.data(_PAPEL_CHAVE) else None
+        self.categorias.blockSignals(False)
+
+    def _trocar_categoria(self, item: QListWidgetItem | None, _anterior: QListWidgetItem | None) -> None:
+        valor = item.data(_PAPEL_CHAVE) if item else None
+        self._categoria = Categoria(valor) if valor else None
+        self._filtrar()
 
     def _quer(self, chave: str) -> bool:
         return self._desejado.get(chave, self._situacoes[chave].instalado)
@@ -286,6 +351,12 @@ class PaginaMods(Pagina):
         self.arvore.blockSignals(False)
         self._atualizar_barra()
 
+    def _duplo_clique(self, item: QTreeWidgetItem, _coluna: int) -> None:
+        """Duplo clique num addon marca ou desmarca, igual à caixa (o pacote só abre e fecha)."""
+        if item.data(0, _PAPEL_CHAVE):
+            novo = Qt.CheckState.Unchecked if item.checkState(0) == Qt.CheckState.Checked else Qt.CheckState.Checked
+            item.setCheckState(0, novo)
+
     def _filtrar(self) -> None:
         texto, filtro = self.busca.text().strip().lower(), self.filtro.currentIndex()
         for i in range(self.arvore.topLevelItemCount()):
@@ -300,7 +371,8 @@ class PaginaMods(Pagina):
                     or texto in s.addon.autor.lower()
                     or texto in s.pacote.nome.lower()
                 )
-                oculto = not (bate_texto and self._passa_filtro(s, filtro))
+                na_categoria = self._categoria is None or s.categoria == self._categoria
+                oculto = not (bate_texto and na_categoria and self._passa_filtro(s, filtro))
                 filho.setHidden(oculto)
                 visiveis += not oculto
             pai.setHidden(visiveis == 0)
@@ -350,6 +422,9 @@ class PaginaMods(Pagina):
         s = self._situacoes.get(item.data(0, _PAPEL_CHAVE)) if item else None
         for w in (self.selo_estado, self.selo_dll, self.selo_lua):
             w.definir("")
+        self.botao_instalar.setVisible(bool(s and not s.instalado))
+        self.botao_desinstalar.setVisible(bool(s and s.instalado))
+        self.botao_atualizar.setVisible(bool(s and s.tem_atualizacao))
         if not s:
             self.capa.clear()
             self.nome.setText(t("Selecione um mod") if self._situacoes else "")
@@ -415,10 +490,15 @@ class PaginaMods(Pagina):
                 menu.addAction(
                     t("Atualizar para {versao}", versao=s.addon.versao), lambda: self._agendar_atualizacao(chave)
                 )
+            if s.instalado:
+                menu.addAction(t("Desinstalar agora..."), lambda: self._desinstalar_um(s))
+            else:
+                menu.addAction(t("Instalar agora..."), lambda: self._instalar_agora(s))
             menu.addAction(
-                t("Remover do jogo") if self._quer(chave) else t("Instalar no jogo"),
+                t("Marcar para remover") if self._quer(chave) else t("Marcar para instalar"),
                 lambda: item.setCheckState(0, Qt.CheckState.Unchecked if self._quer(chave) else Qt.CheckState.Checked),
             )
+            self._submenu_categoria(menu, s)
             menu.addSeparator()
         if pacote_id and not (s and s.orfao):
             menu.addAction(
@@ -429,6 +509,78 @@ class PaginaMods(Pagina):
             avancado = menu.addMenu(t("Avançado"))
             avancado.addAction(t("Esquecer registro (não mexe no jogo)..."), lambda: self._esquecer(s))
         menu.exec(self.arvore.viewport().mapToGlobal(pos))
+
+    def _submenu_categoria(self, menu: QMenu, s: SituacaoAddon) -> None:
+        sub = menu.addMenu(t("Categoria"))
+        automatica = sub.addAction(t("Automática (pelos arquivos)"), lambda: self._mudar_categoria(s, None))
+        automatica.setCheckable(True)
+        automatica.setChecked(not s.categoria_manual)
+        sub.addSeparator()
+        for categoria in Categoria:
+            acao = sub.addAction(t(NOMES_CATEGORIA[categoria]), lambda c=categoria: self._mudar_categoria(s, c))
+            acao.setCheckable(True)
+            acao.setChecked(s.categoria_manual and s.categoria == categoria)
+
+    def _mudar_categoria(self, s: SituacaoAddon, categoria: Categoria | None) -> None:
+        jogo = self.jogo
+        if jogo:
+            self.rodar(t("Salvando..."), lambda: self.mm.definir_categoria(jogo, s.chave, categoria))
+
+    # ---- um mod por vez -------------------------------------------------------------------------
+    def _agir_no_selecionado(self, acao: Callable[[SituacaoAddon], None]) -> None:
+        atual = self.arvore.currentItem()
+        s = self._situacoes.get(atual.data(0, _PAPEL_CHAVE)) if atual else None
+        if s:
+            acao(s)
+
+    def _instalar_agora(self, s: SituacaoAddon) -> None:
+        """Prévia só deste mod; as outras marcações continuam como estão."""
+        jogo = self.jogo
+        if jogo:
+            self.revisar_e_aplicar(lambda: self.mm.prever(jogo, [s.chave], []))
+
+    def _atualizar_agora(self, s: SituacaoAddon) -> None:
+        jogo = self.jogo
+        if jogo:
+            self.revisar_e_aplicar(lambda: self.mm.prever(jogo, [s.chave], []))
+
+    def _desinstalar_um(self, s: SituacaoAddon) -> None:
+        self._desinstalar([s.chave], s.addon.nome)
+
+    def _desinstalar_todos(self) -> None:
+        jogo = self.jogo
+        if jogo:
+            self._desinstalar(None, "")
+
+    def _desinstalar(self, chaves: list[str] | None, nome: str) -> None:
+        """Tira do jogo na hora, depois de confirmar (chaves=None: todos os mods, sem o REFramework)."""
+        jogo = self.jogo
+        if not jogo:
+            return
+
+        def gerar() -> Plano:
+            return self.mm.prever_desinstalacao(jogo, self.mm.mods_instalados(jogo) if chaves is None else chaves)
+
+        def confirmar(plano: Plano) -> None:
+            if not plano.itens:
+                self.mensagem.emit(t("Nada para mudar."))
+                return
+            arquivos = sum(len(i.arquivos) for i in plano.itens)
+            if len(plano.itens) == 1 and nome:
+                pergunta = t("Desinstalar {nome}?", nome=nome)
+            else:
+                pergunta = t("Desinstalar {n} mod(s)?", n=len(plano.itens))
+            explicacao = t(
+                "{n} arquivo(s) saem do jogo, e os originais que eles substituíram voltam do backup.", n=arquivos
+            )
+            if dialogos.confirmar(self, pergunta + "\n\n" + explicacao, sim=t("Desinstalar")):
+                self.rodar(
+                    t("Desinstalando..."),
+                    lambda: self.mm.aplicar(jogo, plano),
+                    ao_concluir=lambda r: (self._relatar(r), self.jogo_alterado.emit()),
+                )
+
+        self.rodar(t("Preparando..."), gerar, ao_concluir=self.se_ainda_for(jogo, confirmar), recarregar=False)
 
     def _agendar_atualizacao(self, chave: str) -> None:
         self._desejado.pop(chave, None)

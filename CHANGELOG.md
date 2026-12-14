@@ -1,5 +1,18 @@
 # Changelog do BestaFera Mod Manager
 
+## 0.2.0
+**Uso**
+- Desinstalar na hora: botão "Desinstalar" no painel do mod e no clique direito, com confirmação que diz quantos arquivos saem e que os originais voltam do backup. "Desinstalar todos..." tira todos os mods de uma vez (o REFramework fica).
+- "Instalar..." no painel do mod abre a prévia só daquele mod, sem mexer nas outras marcações.
+- Duplo clique num mod marca ou desmarca, igual à caixa.
+- Categorias como no Fluffy: Scripts, Modelos, Texturas, Sons, Textos e Outros, deduzidas dos arquivos de cada mod, com contagem na lista da esquerda. Dá para trocar a categoria de um mod pelo clique direito.
+- Configurações novas: cor de destaque (azul-gelo, roxo, rosa, turquesa ou cinza), tamanho da interface (90% a 150%), o que fazer com o Mod Manager ao jogar (deixar aberto, minimizar ou fechar) e espaço em disco, com limpeza dos pacotes que não estão instalados em nenhum jogo.
+
+**Segurança**
+- Mods de outros gerenciadores (como o Fluffy) ou copiados à mão agora são reconhecidos: o Diagnóstico avisa, e a prévia mostra em amarelo quando um mod daqui substitui um arquivo deles. Esse arquivo vai para o backup e volta ao desinstalar.
+- Dois sinais novos nos scripts Lua, vindos de casos reais de mods com vírus: citar programas do Windows usados por vírus (PowerShell, cmd, mshta, certutil...) e código escondido (ofuscado).
+- Dependências conferidas contra vulnerabilidades conhecidas (nenhuma encontrada); actions do GitHub atualizadas para as versões com Node 24.
+
 ## 0.1.0 (primeira versão pública)
 **Segurança**
 - REFramework: aceita o zip universal atual do nightly; confere o SHA-256 publicado pelo GitHub antes de instalar; só HTTPS e só endereços do GitHub, inclusive nos redirecionamentos; teto de tamanho; zip escolhido à mão é comparado com as releases oficiais.

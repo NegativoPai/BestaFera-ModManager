@@ -1,17 +1,26 @@
-## Download
+## Novidades / What's new
 
-- **BestaFera-ModManager-x.y.z-Setup.exe**: instalador. Não pede administrador, e o desinstalador não deixa nada para trás.
-  Installer. No administrator rights needed, and the uninstaller leaves nothing behind.
+{novidades}
 
-## Como conferir / How to verify
+Lista completa / Full list: [CHANGELOG](https://github.com/NegativoPai/BestaFera-ModManager/blob/main/CHANGELOG.md)
 
-Estes arquivos foram gerados pelo GitHub Actions a partir do código deste repositório.
-These files were built by GitHub Actions from this repository's source code.
+## Instalar / Install
 
-1. Compare o SHA-256 com o `SHA256SUMS.txt` / Compare the SHA-256 with `SHA256SUMS.txt`:
-   `Get-FileHash .\BestaFera-ModManager-x.y.z-Setup.exe -Algorithm SHA256`
-2. Confira o atestado de origem / Check the build provenance:
-   `gh attestation verify .\BestaFera-ModManager-x.y.z-Setup.exe --repo NegativoPai/BestaFera-ModManager`
+Baixe o **BestaFera-ModManager-{versao}-Setup.exe** abaixo, em Assets. Instala só para o seu usuário, não pede administrador, e o desinstalador não deixa nada para trás.
+Download **BestaFera-ModManager-{versao}-Setup.exe** from Assets below. It installs for your user only, never asks for administrator rights, and the uninstaller leaves nothing behind.
 
-O app ainda não tem assinatura digital paga: o SmartScreen pode mostrar "Editor desconhecido".
-The app has no paid code-signing certificate yet: SmartScreen may show "Unknown publisher".
+## Conferir o download / Verify the download
+
+Os arquivos foram gerados pelo GitHub Actions a partir do código público deste repositório.
+These files were built by GitHub Actions from this repository's public source code.
+
+SHA-256 do instalador / Installer SHA-256:
+`{sha256}`
+
+    Get-FileHash .\BestaFera-ModManager-{versao}-Setup.exe -Algorithm SHA256
+    gh attestation verify .\BestaFera-ModManager-{versao}-Setup.exe --repo NegativoPai/BestaFera-ModManager
+
+O app ainda não tem assinatura digital paga, então o SmartScreen pode mostrar "Editor desconhecido". Se o hash bater, clique em "Mais informações" e "Executar assim mesmo".
+The app has no paid code-signing certificate yet, so SmartScreen may show "Unknown publisher". If the hash matches, click "More info" and "Run anyway".
+
+Feito com bastante ajuda de IA, revisado e testado por NegativoPai. / Built with heavy AI assistance, reviewed and tested by NegativoPai.

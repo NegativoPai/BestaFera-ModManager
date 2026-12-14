@@ -145,3 +145,72 @@ def test_diagnostico_e_de_cada_jogo(app, mm, arm, jogo, tmp_path):
     assert titulos() == ["RE2 atrasado"]  # volta com o último diagnóstico do RE2
     pagina.definir_jogo(outro)
     assert titulos() == ["do RE3"]
+
+
+def _esperar(app, executor):
+    """Deixa as tarefas em segundo plano terminarem e os sinais chegarem."""
+    for _ in range(50):
+        executor._pool.waitForDone(100)
+        app.processEvents()
+        if not executor.trabalhando:
+            break
+    app.processEvents()
+
+
+def test_aba_mods_categorias_duplo_clique_e_desinstalar(app, mm, jogo, pasta_jogo, tmp_path, monkeypatch):
+    from conftest import criar_zip
+
+    from bestafera_modmanager.ui import dialogos
+    from bestafera_modmanager.ui.executor import Executor
+    from bestafera_modmanager.ui.paginas.mods import PaginaMods
+
+    mm.importar(jogo, criar_zip(tmp_path / "script.zip", {"reframework/autorun/a.lua": "--"}))
+    mm.importar(jogo, criar_zip(tmp_path / "roupa.zip", {"natives/STM/ch/a.tex.30": b"t"}))
+    executor = Executor()
+    pagina = PaginaMods(mm, executor)
+    pagina.definir_jogo(jogo)
+    pagina.atualizar()
+    _esperar(app, executor)
+
+    nomes = [pagina.categorias.item(i).text() for i in range(pagina.categorias.count())]
+    assert nomes == ["Todos (2)", "Scripts (1)", "Texturas (1)"]
+    pagina.categorias.setCurrentRow(1)  # só Scripts
+    visiveis = [
+        pagina.arvore.topLevelItem(i).text(0)
+        for i in range(pagina.arvore.topLevelItemCount())
+        if not pagina.arvore.topLevelItem(i).isHidden()
+    ]
+    assert visiveis == ["script"]
+
+    addon = pagina.arvore.topLevelItem(0).child(0)
+    pagina._duplo_clique(addon, 0)
+    assert pagina._listas_pendentes()[0] == [addon.data(0, Qt.ItemDataRole.UserRole)]
+    pagina._duplo_clique(addon, 0)
+    assert pagina._listas_pendentes() == ([], [])
+
+    chave = addon.data(0, Qt.ItemDataRole.UserRole)
+    mm.instalar(jogo, chave)
+    pagina.atualizar()
+    _esperar(app, executor)
+    perguntas: list[str] = []
+    monkeypatch.setattr(dialogos, "confirmar", lambda _pai, pergunta, **_k: perguntas.append(pergunta) or True)
+    pagina._desinstalar([chave], "script")
+    _esperar(app, executor)
+    assert perguntas and "script" in perguntas[0]
+    assert not any(s.instalado for s in mm.situacao(jogo))
+
+
+def test_configuracoes_mostram_espaco_e_salvam(app, mm, monkeypatch):
+    from bestafera_modmanager.ui.executor import Executor
+    from bestafera_modmanager.ui.paginas.configuracoes import PaginaConfiguracoes
+
+    executor = Executor()
+    pagina = PaginaConfiguracoes(mm, executor)
+    pagina.atualizar()
+    _esperar(app, executor)
+    assert "MB" in pagina.uso.text() or "KB" in pagina.uso.text() or "B" in pagina.uso.text()
+    pagina.combo_cor.setCurrentIndex(pagina.combo_cor.findData("rosa"))
+    pagina.combo_jogar.setCurrentIndex(pagina.combo_jogar.findData("minimizar"))
+    pagina.combo_escala.setCurrentIndex(pagina.combo_escala.findData(110))
+    config = mm.config()
+    assert (config.cor_destaque, config.ao_jogar, config.escala) == ("rosa", "minimizar", 110)
