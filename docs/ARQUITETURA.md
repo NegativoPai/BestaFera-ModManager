@@ -33,7 +33,8 @@ Regra de dependência: `ui → aplicacao → nucleo → infra → dominio`. Nada
 | `nucleo/plano.py` | prévia transparente (arquivo por arquivo) e aplicação em lote (remove antes, instala depois) |
 | `nucleo/instalador.py` | instalar e desinstalar com diário, backup conferido por hash e recuperação |
 | `nucleo/reframework.py` | releases oficiais, SHA-256 publicado conferido, zip próprio comparado com as oficiais |
-| `nucleo/atualizacoes.py` | consulta (opcional, desligada por padrão) de versão nova do Mod Manager |
+| `nucleo/atualizacoes.py` | versão nova do Mod Manager: consulta (desligada por padrão), download do instalador conferido por SHA-256 (GitHub e SHA256SUMS.txt) e abertura em modo silencioso |
+| `nucleo/app_instalado.py` | o próprio app instalado: acha o desinstalador do Windows e abre instalador ou desinstalador fora do app |
 | `nucleo/perfis.py` | salvar perfis e calcular a diferença para a prévia |
 | `nucleo/detector.py` | acha jogos na Steam, no Game Pass, na Epic (manifestos do launcher, `.egstore`) e no GOG (registro, `goggame-<id>.info`) |
 | `nucleo/lancador.py`, `verificador.py`, `leitor_log.py` | abrir o jogo pelo launcher certo, diagnóstico, log do REFramework |

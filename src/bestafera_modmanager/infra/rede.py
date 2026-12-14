@@ -92,12 +92,17 @@ def _abrir(url: str, timeout: float, abrir: Abrir | None) -> Any:
         raise RedeErro(t("Sem conexão com {host}. Confira a internet.", host=partes.hostname)) from e
 
 
-def baixar_json(url: str, abrir: Abrir | None = None, teto: int = 5 * 1024 * 1024) -> Any:
+def baixar_bytes(url: str, abrir: Abrir | None = None, teto: int = 5 * 1024 * 1024) -> bytes:
+    """Resposta pequena inteira na memória (JSON, lista de hashes)."""
     with _abrir(url, 15, abrir) as resp:
         dados = resp.read(teto + 1)
     if len(dados) > teto:
         raise RedeErro(t("Resposta grande demais de {host}.", host=urllib.parse.urlsplit(url).hostname))
-    return json.loads(dados.decode("utf-8"))
+    return dados
+
+
+def baixar_json(url: str, abrir: Abrir | None = None, teto: int = 5 * 1024 * 1024) -> Any:
+    return json.loads(baixar_bytes(url, abrir, teto).decode("utf-8"))
 
 
 def baixar_arquivo(

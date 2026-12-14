@@ -21,6 +21,7 @@ class PaginaConfiguracoes(Pagina):
     titulo = marcar("Configurações")
     idioma_trocado = Signal()
     verificar_atualizacao = Signal()
+    desinstalar_app = Signal()
 
     def __init__(self, mm: ModManager, executor: Executor, parent: QWidget | None = None):
         super().__init__(mm, executor, parent)
@@ -35,6 +36,7 @@ class PaginaConfiguracoes(Pagina):
         v.addWidget(self._atualizacoes())
         v.addWidget(self._privacidade())
         v.addWidget(self._sobre())
+        v.addWidget(self._desinstalar())
         v.addStretch(1)
         rolagem = QScrollArea()
         rolagem.setWidgetResizable(True)
@@ -143,7 +145,7 @@ class PaginaConfiguracoes(Pagina):
                 t(
                     "• Sem telemetria, sem conta, sem anúncio. Nada sobre você é enviado.\n"
                     "• O Mod Manager só acessa a internet quando você baixa uma ferramenta de jogo (como o "
-                    "REFramework) ou verifica atualizações, e só nos endereços api.github.com e github.com.\n"
+                    "REFramework) ou verifica e baixa atualizações, e só nos endereços do GitHub.\n"
                     "• Tudo o que ele fez fica na aba Atividade. Backups, biblioteca e logs ficam na pasta de dados."
                 ),
                 "fraco",
@@ -185,6 +187,36 @@ class PaginaConfiguracoes(Pagina):
         codigo = botao(t("Código-fonte no GitHub"), "link")
         codigo.clicked.connect(lambda: abrir_link(PAGINA))
         c.corpo.addWidget(codigo)
+        return c
+
+    def _desinstalar(self) -> Cartao:
+        c = Cartao()
+        c.corpo.addWidget(rotulo(t("Desinstalar o Mod Manager"), "secao"))
+        c.corpo.addWidget(
+            rotulo(
+                t(
+                    "Abre o desinstalador do Windows. Antes de apagar o programa, ele pergunta se você quer "
+                    "devolver os jogos ao original ou manter os mods instalados."
+                ),
+                "fraco",
+                quebra=True,
+            )
+        )
+        self.desinstalar = botao(t("Desinstalar o Mod Manager..."), "perigo")
+        self.desinstalar.clicked.connect(self.desinstalar_app.emit)
+        c.corpo.addLayout(linha(self.desinstalar))
+        if not self.mm.instalado_pelo_instalador():
+            self.desinstalar.setEnabled(False)
+            c.corpo.addWidget(
+                rotulo(
+                    t(
+                        "Esta cópia não foi instalada pelo instalador (roda pelo código-fonte ou de uma pasta "
+                        "copiada), então não tem desinstalador. Para removê-la, apague a pasta."
+                    ),
+                    "apagado",
+                    quebra=True,
+                )
+            )
         return c
 
     # ---- ações ---------------------------------------------------------------------

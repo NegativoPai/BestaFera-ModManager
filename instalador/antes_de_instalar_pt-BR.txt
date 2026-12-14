@@ -12,7 +12,7 @@ O QUE O MOD MANAGER FAZ DEPOIS
 - Só altera a pasta de um jogo quando você aplica uma mudança, depois de ver a prévia arquivo por arquivo.
 - Todo arquivo original substituído ganha backup em %LOCALAPPDATA%\BestaFera Mod Manager.
 - Sem telemetria, sem conta, sem anúncios.
-- Internet: só quando você pede (baixar uma ferramenta de jogo, como o REFramework, ou procurar atualização), e só em api.github.com e github.com.
+- Internet: só quando você pede (baixar uma ferramenta de jogo, como o REFramework, ou procurar e baixar atualizações), e só nos endereços do GitHub.
 - Fechou a janela, o programa fecha. Não fica nada rodando escondido.
 
 AO DESINSTALAR

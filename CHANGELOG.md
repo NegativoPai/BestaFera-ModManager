@@ -1,5 +1,15 @@
 # Changelog do BestaFera Mod Manager
 
+## 0.2.1
+**Uso**
+- Atualizar pelo próprio app: quando sai uma versão nova, o aviso mostra as novidades e o botão "Atualizar agora" baixa o instalador, confere, fecha o Mod Manager, atualiza e abre de novo. Mods, backups e configurações continuam como estão. Quem está na 0.2.0 baixa esta versão pelo GitHub uma última vez; daqui para frente a atualização é por dentro do app.
+- "Desinstalar o Mod Manager..." nas Configurações: fecha o app e abre o desinstalador do Windows, que pergunta se você quer devolver os jogos ao original ou manter os mods.
+- As caixas de escolha (idioma, cor, tamanho da interface...) ganharam uma seta, para não parecerem botões.
+
+**Segurança**
+- O atualizador só baixa da release mais recente do repositório oficial, por HTTPS, e só abre o instalador se o SHA-256 bater com o que o GitHub publica e com o SHA256SUMS.txt da release. O hash é conferido de novo logo antes de abrir, e o app nunca volta para uma versão mais antiga.
+- A atualização apaga os arquivos do programa da versão anterior antes de copiar os novos, para nada velho ficar misturado.
+
 ## 0.2.0
 **Uso**
 - Desinstalar na hora: botão "Desinstalar" no painel do mod e no clique direito, com confirmação que diz quantos arquivos saem e que os originais voltam do backup. "Desinstalar todos..." tira todos os mods de uma vez (o REFramework fica).

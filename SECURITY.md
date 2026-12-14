@@ -25,6 +25,7 @@ Anything that breaks the app's safety promises, for example:
 - a mod package that writes outside the game folder, overwrites files without a backup, or slips a blocked file type (`.exe`, `.bat`, `.ps1`, `.lnk`...) past the checks;
 - a way to install a DLL without the extra confirmation, or to make the preview show something different from what gets installed;
 - a downloaded game tool (such as REFramework) installed without the SHA-256 matching the published one, or shown as "verified" when it isn't;
+- the in-app updater opening an installer that doesn't match the SHA-256 published in the release, or installing an older version;
 - the app reaching any address outside the allowed list (only GitHub, over HTTPS);
 - mod or internet text being interpreted as HTML or a link to a site outside the allowed list;
 - the uninstaller deleting something outside the program and its own data folder;

@@ -23,8 +23,8 @@ TEXTOS: dict[str, str] = {
         "2. Importing a mod doesn't touch the game. You tick the addons, review the preview file by file, and only then apply.",
     "3. Todo arquivo original substituído ganha backup. Desinstalar devolve o original, e 'Restaurar jogo original' desfaz tudo de uma vez.":
         "3. Every original file that gets replaced is backed up. Uninstalling restores the original, and 'Restore original game' undoes everything at once.",
-    '4. Sem telemetria. Ele só usa a internet quando você pede (baixar uma ferramenta de jogo, como o REFramework, ou procurar atualizações), e só no GitHub.':
-        '4. No telemetry. It only goes online when you ask (downloading a game tool such as REFramework, or checking for updates), and only to GitHub.',
+    '4. Sem telemetria. Ele só usa a internet quando você pede (baixar uma ferramenta de jogo, como o REFramework, ou procurar e baixar atualizações), e só no GitHub.':
+        '4. No telemetry. It only goes online when you ask (downloading a game tool such as REFramework, or checking for and downloading updates), and only to GitHub.',
     'A logo não muda: ela é neutra de propósito, para combinar com qualquer cor.':
         "The logo doesn't change: it's neutral on purpose, so it fits any color.",
     'A pasta do jogo aceita escrita':
@@ -39,6 +39,8 @@ TEXTOS: dict[str, str] = {
         'The old version was not fully removed; nothing was installed. {avisos}',
     'ATENÇÃO: {motivo}\n\nO dinput8.dll roda dentro do jogo com as mesmas permissões dele. Só instale se você sabe de onde veio este arquivo.':
         'WARNING: {motivo}\n\ndinput8.dll runs inside the game with the same permissions as the game. Only install it if you know where this file came from.',
+    'Abre o desinstalador do Windows. Antes de apagar o programa, ele pergunta se você quer devolver os jogos ao original ou manter os mods instalados.':
+        'Opens the Windows uninstaller. Before removing the program, it asks whether you want to restore your games to the original or keep the mods installed.',
     'Abrindo {jogo}...':
         'Launching {jogo}...',
     'Abrir logs':
@@ -59,6 +61,8 @@ TEXTOS: dict[str, str] = {
         'Adding game...',
     'Adicionar pasta...':
         'Add folder...',
+    'Agora não':
+        'Not now',
     'Ao abrir, consultar o GitHub se saiu uma versão nova (só avisa, nunca baixa sozinho)':
         'On startup, check GitHub for a new version (it only notifies, it never downloads by itself)',
     'Ao jogar':
@@ -107,10 +111,14 @@ TEXTOS: dict[str, str] = {
         'Activity',
     'Atualizar':
         'Update',
+    'Atualizar agora':
+        'Update now',
     'Atualizar para {versao}':
         'Update to {versao}',
     'Atualizar...':
         'Update...',
+    'Atualização do Mod Manager':
+        'Mod Manager update',
     'Atualizações costumam quebrar o REFramework e mods de script. Se der erro, instale o REFramework mais novo. Marque como visto para parar este aviso.':
         'Updates often break REFramework and script mods. If you get errors, install the latest REFramework. Mark as seen to stop this warning.',
     'Atualizações do Mod Manager':
@@ -125,6 +133,8 @@ TEXTOS: dict[str, str] = {
         'Warnings:',
     'Azul-gelo':
         'Ice blue',
+    'Baixando a versão {v}...':
+        'Downloading version {v}...',
     'Baixando {nome}...':
         'Downloading {nome}...',
     'Baixou e instalou o REFramework {versao} de github.com/{repo} (SHA-256 {sha}, {conferido})':
@@ -209,8 +219,8 @@ TEXTOS: dict[str, str] = {
         'Mod Manager data: {total} (mod library {biblioteca}, backups {backups}).',
     'Deixar o Mod Manager aberto':
         'Keep the Mod Manager open',
-    'Desatualizado: a versão {v} está disponível. Clique para abrir a página.':
-        'Outdated: version {v} is available. Click to open the page.',
+    'Desatualizado: a versão {v} está disponível. Clique para ver as novidades e atualizar.':
+        "Out of date: version {v} is available. Click to see what's new and update.",
     'Descartar':
         'Discard',
     "Descartar a instalação pendente? O jogo não é mexido; o diário e os backups vão para a pasta 'alterados' dos dados do Mod Manager.":
@@ -231,6 +241,10 @@ TEXTOS: dict[str, str] = {
         'Uninstall now...',
     'Desinstalar o BestaFera Mod Manager':
         'Uninstall BestaFera Mod Manager',
+    'Desinstalar o Mod Manager':
+        'Uninstall the Mod Manager',
+    'Desinstalar o Mod Manager...':
+        'Uninstall the Mod Manager...',
     'Desinstalar o REFramework? Mods de script param de funcionar até instalar de novo.':
         'Uninstall REFramework? Script mods stop working until you install it again.',
     'Desinstalar todos...':
@@ -247,6 +261,8 @@ TEXTOS: dict[str, str] = {
         'Diagnostics',
     'Dica: arraste um .zip para esta janela':
         'Tip: drag a .zip onto this window',
+    'Disponível só no Windows.':
+        'Available on Windows only.',
     'Dê um nome ao perfil.':
         'Give the profile a name.',
     'Endereço fora da lista permitida, bloqueado: {host}':
@@ -265,6 +281,10 @@ TEXTOS: dict[str, str] = {
         'Choose the mod',
     'Espaço em disco':
         'Disk space',
+    'Espere a operação em andamento terminar para atualizar.':
+        'Wait for the current operation to finish before updating.',
+    'Espere a operação em andamento terminar para desinstalar.':
+        'Wait for the current operation to finish before uninstalling.',
     'Espere a operação em andamento terminar para fechar.':
         'Wait for the current operation to finish before closing.',
     'Esquecendo registro...':
@@ -283,10 +303,18 @@ TEXTOS: dict[str, str] = {
         "This zip has files that aren't part of REFramework: {lista}",
     'Esses arquivos estão no jogo, mas não foram instalados pelo Mod Manager (outro gerenciador de mods ou cópia à mão). Eles vão para o backup e voltam ao desinstalar daqui, mas o outro gerenciador pode não saber disso. Se possível, desinstale o mod antigo por ele antes.':
         "These files are in the game but weren't installed by the Mod Manager (another mod manager, or copied by hand). They go to the backup and come back when you uninstall from here, but the other manager may not know that. If you can, uninstall the old mod through it first.",
+    'Esta cópia não foi instalada pelo instalador (roda pelo código-fonte ou de uma pasta copiada), então não tem desinstalador. Para removê-la, apague a pasta.':
+        "This copy wasn't installed by the installer (it runs from source code or from a copied folder), so it has no uninstaller. To remove it, delete the folder.",
+    'Esta cópia não foi instalada pelo instalador, então não se atualiza sozinha. Baixe a versão nova pela página do GitHub.':
+        "This copy wasn't installed by the installer, so it can't update itself. Download the new version from the GitHub page.",
     'Esta release não publicou o SHA-256, então o Mod Manager não consegue conferir o arquivo além da origem (github.com/{repo}). Instalar mesmo assim?':
         "This release didn't publish a SHA-256, so the Mod Manager can't verify the file beyond its source (github.com/{repo}). Install anyway?",
     'Esta versão do pacote não tem addons que estão instalados ({lista}). Desinstale-os antes de importar.':
         "This version of the package doesn't include addons that are installed ({lista}). Uninstall them before importing.",
+    'Esta versão não tem um instalador que o Mod Manager consiga conferir. Baixe pela página da release.':
+        'This version has no installer the Mod Manager can verify. Download it from the release page.',
+    'Esta versão não trouxe notas.':
+        'This version has no release notes.',
     'Estado':
         'Status',
     "Este jogo ainda tem mods instalados pelo Mod Manager. Use 'Restaurar jogo original' antes de tirá-lo da lista.":
@@ -309,8 +337,6 @@ TEXTOS: dict[str, str] = {
         "There are script mods installed that won't run without it.",
     'Há uma instalação interrompida em {pasta}, mas a pasta do jogo não existe mais. Nada foi mexido; reinstale o jogo na mesma pasta ou descarte a pendência no Diagnóstico.':
         "There's an interrupted install in {pasta}, but the game folder no longer exists. Nothing was touched; reinstall the game in the same folder or discard the pending install in Diagnostics.",
-    'Há uma versão nova: {v}.':
-        'A new version is available: {v}.',
     'Idioma':
         'Language',
     'Importando {nome}...':
@@ -431,6 +457,8 @@ TEXTOS: dict[str, str] = {
         "Couldn't reach GitHub right now: {erro}",
     "Não deu para restaurar tudo:\n{falhas}\n\nSe o jogo estiver aberto, feche e tente de novo. Se mantiver os backups, a pasta de dados do Mod Manager fica no PC: instale o app de novo quando quiser e use 'Restaurar jogo original'.":
         "Couldn't restore everything:\n{falhas}\n\nIf the game is open, close it and try again. If you keep the backups, the Mod Manager data folder stays on your PC: install the app again whenever you want and use 'Restore original game'.",
+    'Não foi possível abrir {nome}: {erro}':
+        "Couldn't open {nome}: {erro}",
     'Não há espaço livre para extrair este pacote ({mb} MB).':
         "There isn't enough free space to extract this package ({mb} MB).",
     'Não há instalação pendente.':
@@ -443,10 +471,14 @@ TEXTOS: dict[str, str] = {
         'Package not recognized: the modinfo.ini is missing and there are no reframework/ or natives/ folders.',
     'O BestaFera Mod Manager já está aberto.':
         'BestaFera Mod Manager is already open.',
+    'O Mod Manager vai fechar e abrir o desinstalador do Windows. Lá você escolhe se devolve os jogos ao original ou mantém os mods instalados. Continuar?':
+        'The Mod Manager will close and open the Windows uninstaller. There you choose whether to restore your games to the original or keep the mods installed. Continue?',
     'O SHA-256 deste zip não bate com nenhuma release oficial recente.':
         "This zip's SHA-256 doesn't match any recent official release.",
     'O SHA-256 do arquivo baixado não confere com o publicado no GitHub. Nada foi instalado.':
         "The downloaded file's SHA-256 doesn't match the one published on GitHub. Nothing was installed.",
+    'O SHA-256 do instalador não bate com o SHA256SUMS.txt da release. Atualização cancelada.':
+        "The installer's SHA-256 doesn't match the release's SHA256SUMS.txt. Update canceled.",
     'O Windows bloqueou a escrita em {pasta}. Feche o jogo e confira se a pasta permite escrita (veja a aba Diagnóstico).':
         'Windows blocked writing to {pasta}. Close the game and check that the folder allows writing (see the Diagnostics tab).',
     'O Windows bloqueou a remoção de {arquivo}. Feche o jogo e tente de novo.':
@@ -473,6 +505,12 @@ TEXTOS: dict[str, str] = {
         "The backup of {arquivo} didn't check out. Nothing was installed.",
     'O dinput8.dll instalado não é igual a uma release oficial conferida (ou foi trocado depois). Para ter a origem e o SHA-256 conferidos, instale pela lista da aba REFramework.':
         "The installed dinput8.dll doesn't match a verified official release (or it was replaced afterwards). To have its source and SHA-256 verified, install it from the list in the REFramework tab.",
+    'O instalador ({mb} MB) é baixado do GitHub e conferido pelo SHA-256 antes de abrir. O Mod Manager fecha, atualiza e abre de novo sozinho. Mods, backups e configurações continuam como estão.':
+        'The installer ({mb} MB) is downloaded from GitHub and checked by SHA-256 before it opens. The Mod Manager closes, updates and opens again by itself. Mods, backups and settings stay as they are.',
+    'O instalador baixado não confere com o SHA-256 publicado. Ele foi apagado e nada foi instalado.':
+        "The downloaded installer doesn't match the published SHA-256. It was deleted and nothing was installed.",
+    'O instalador mudou depois do download. Nada foi instalado; tente atualizar de novo.':
+        'The installer changed after the download. Nothing was installed; try updating again.',
     'O jogo está na mesma versão da última checagem':
         'The game is on the same version as the last check',
     'O jogo foi atualizado':
@@ -669,6 +707,8 @@ TEXTOS: dict[str, str] = {
         "Only use this if uninstalling doesn't work.\n\nThe Mod Manager will stop managing '{nome}'. The files stay in the game as they are and the backups go to the 'alterados' folder.",
     'Vale ao abrir o Mod Manager de novo.':
         'Takes effect the next time you open the Mod Manager.',
+    'Ver no GitHub':
+        'View on GitHub',
     'Ver o projeto oficial no GitHub':
         'See the official project on GitHub',
     'Verificando...':
@@ -683,12 +723,16 @@ TEXTOS: dict[str, str] = {
         'Installed version. Click to check for a new one.',
     'Versão nova registrada.':
         'New version recorded.',
+    'Versão nova: {nova}':
+        'New version: {nova}',
     'Versões oficiais disponíveis':
         'Official versions available',
     'Vieram de outro gerenciador de mods ou foram copiados à mão: {lista}. O Mod Manager não mexe neles. Se um mod daqui precisar substituir um deles, ele vai para o backup e volta ao desinstalar. Para evitar confusão, desinstale-os pelo gerenciador que os instalou.':
         "They came from another mod manager or were copied by hand: {lista}. The Mod Manager doesn't touch them. If a mod from here needs to replace one of them, it goes to the backup and comes back when you uninstall. To avoid confusion, uninstall them with the manager that installed them.",
     'Você está na versão mais recente.':
         "You're on the latest version.",
+    'Você está na v{atual}. Novidades desta versão:':
+        "You're on v{atual}. What's new in this version:",
     'Zip do REFramework':
         'REFramework zip',
     'a unidade {unidade} não está conectada':
@@ -823,6 +867,6 @@ TEXTOS: dict[str, str] = {
         "{opcao} is false in {arquivo}: mods in natives/ won't load.",
     '{pacote} (fora da biblioteca)':
         '{pacote} (outside the library)',
-    '• Sem telemetria, sem conta, sem anúncio. Nada sobre você é enviado.\n• O Mod Manager só acessa a internet quando você baixa uma ferramenta de jogo (como o REFramework) ou verifica atualizações, e só nos endereços api.github.com e github.com.\n• Tudo o que ele fez fica na aba Atividade. Backups, biblioteca e logs ficam na pasta de dados.':
-        '• No telemetry, no account, no ads. Nothing about you is sent.\n• The Mod Manager only goes online when you download a game tool (such as REFramework) or check for updates, and only to api.github.com and github.com.\n• Everything it did is in the Activity tab. Backups, library and logs are in the data folder.',
+    '• Sem telemetria, sem conta, sem anúncio. Nada sobre você é enviado.\n• O Mod Manager só acessa a internet quando você baixa uma ferramenta de jogo (como o REFramework) ou verifica e baixa atualizações, e só nos endereços do GitHub.\n• Tudo o que ele fez fica na aba Atividade. Backups, biblioteca e logs ficam na pasta de dados.':
+        '• No telemetry, no account, no ads. Nothing about you is sent.\n• The Mod Manager only goes online when you download a game tool (such as REFramework) or check for and download updates, and only to GitHub addresses.\n• Everything it did is in the Activity tab. Backups, library and logs are in the data folder.',
 }

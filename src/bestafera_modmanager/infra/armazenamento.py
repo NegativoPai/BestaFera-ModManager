@@ -85,6 +85,11 @@ class Armazenamento:
         self.raiz.mkdir(parents=True, exist_ok=True)
 
     # ---- caminhos -----------------------------------------------------
+    @property
+    def pasta_atualizacao(self) -> Path:
+        """Onde o instalador de uma versão nova é baixado (apagado na próxima abertura)."""
+        return self.raiz / "atualizacao"
+
     def pasta_jogo(self, jogo: JogoInstalado) -> Path:
         return self.raiz / jogo.chave
 
