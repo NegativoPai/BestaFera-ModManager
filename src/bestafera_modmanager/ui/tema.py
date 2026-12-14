@@ -4,7 +4,7 @@ Direção: ferramenta séria, não "app gerado". Uma cor de destaque só (azul-g
 que o usuário pode trocar em Configurações), fundo grafite em três níveis, sem gradiente,
 sem emoji, cantos de 6px, espaçamento em múltiplos de 4.
 Verde, amarelo e vermelho são reservados para estado (ok, atenção, erro), por isso nenhuma
-cor de destaque é verde, amarela, laranja (a do Fluffy) ou vermelha.
+cor de destaque é verde, amarela, laranja ou vermelha.
 """
 
 from __future__ import annotations

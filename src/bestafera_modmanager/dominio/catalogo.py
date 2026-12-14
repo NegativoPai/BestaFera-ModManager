@@ -1,7 +1,7 @@
 """Jogos suportados. Para suportar um jogo novo, basta acrescentar uma linha aqui.
 
 O Mod Manager não é só para Resident Evil: o motor (Motor) diz quais recursos o jogo tem.
-Qualquer jogo do RE Engine ganha REFramework e o formato Fluffy; jogos de outros motores
+Qualquer jogo do RE Engine ganha REFramework e pacotes com modinfo.ini; jogos de outros motores
 entram como Motor.OUTRO e usam só a instalação de arquivos com backup.
 """
 

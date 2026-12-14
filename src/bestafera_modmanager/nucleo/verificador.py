@@ -173,7 +173,7 @@ def _checar_mods_de_fora(ctx: _Contexto) -> Verificacao:
         t("{n} arquivo(s) de mod instalados por fora do Mod Manager", n=len(achados)),
         Gravidade.AVISO,
         t(
-            "Vieram de outro gerenciador (como o Fluffy) ou foram copiados à mão: {lista}. O Mod Manager não "
+            "Vieram de outro gerenciador de mods ou foram copiados à mão: {lista}. O Mod Manager não "
             "mexe neles. Se um mod daqui precisar substituir um deles, ele vai para o backup e volta ao "
             "desinstalar. Para evitar confusão, desinstale-os pelo gerenciador que os instalou.",
             lista=exemplos,

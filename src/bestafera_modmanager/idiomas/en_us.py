@@ -281,8 +281,8 @@ TEXTOS: dict[str, str] = {
         "This zip doesn't look like REFramework (there's no dinput8.dll at the root).",
     'Esse zip tem arquivos que não são do REFramework: {lista}':
         "This zip has files that aren't part of REFramework: {lista}",
-    'Esses arquivos estão no jogo, mas não foram instalados pelo Mod Manager (outro gerenciador, como o Fluffy, ou cópia à mão). Eles vão para o backup e voltam ao desinstalar daqui, mas o outro gerenciador pode não saber disso. Se possível, desinstale o mod antigo por ele antes.':
-        "These files are in the game but weren't installed by the Mod Manager (another manager, such as Fluffy, or copied by hand). They go to the backup and come back when you uninstall from here, but the other manager may not know that. If you can, uninstall the old mod through it first.",
+    'Esses arquivos estão no jogo, mas não foram instalados pelo Mod Manager (outro gerenciador de mods ou cópia à mão). Eles vão para o backup e voltam ao desinstalar daqui, mas o outro gerenciador pode não saber disso. Se possível, desinstale o mod antigo por ele antes.':
+        "These files are in the game but weren't installed by the Mod Manager (another mod manager, or copied by hand). They go to the backup and come back when you uninstall from here, but the other manager may not know that. If you can, uninstall the old mod through it first.",
     'Esta release não publicou o SHA-256, então o Mod Manager não consegue conferir o arquivo além da origem (github.com/{repo}). Instalar mesmo assim?':
         "This release didn't publish a SHA-256, so the Mod Manager can't verify the file beyond its source (github.com/{repo}). Install anyway?",
     'Esta versão do pacote não tem addons que estão instalados ({lista}). Desinstale-os antes de importar.':
@@ -319,8 +319,8 @@ TEXTOS: dict[str, str] = {
         'Import .zip...',
     'Importar mod':
         'Import mod',
-    'Importe um .zip (formato do Fluffy Mod Manager ou pastas reframework/ e natives/) ou arraste o arquivo para esta janela. Importar não mexe no jogo: só guarda o pacote na biblioteca do Mod Manager.':
-        "Import a .zip (Fluffy Mod Manager format, or reframework/ and natives/ folders) or drag the file onto this window. Importing doesn't touch the game: it only stores the package in the Mod Manager library.",
+    'Importe um .zip (com modinfo.ini ou com as pastas reframework/ e natives/) ou arraste o arquivo para esta janela. Importar não mexe no jogo: só guarda o pacote na biblioteca do Mod Manager.':
+        "Import a .zip (with modinfo.ini, or with reframework/ and natives/ folders) or drag the file onto this window. Importing doesn't touch the game: it only stores the package in the Mod Manager library.",
     'Importou o pacote {nome} ({n} addon(s)) de {origem} {sha}':
         'Imported the package {nome} ({n} addon(s)) from {origem} {sha}',
     'Instalado pelo Mod Manager':
@@ -685,8 +685,8 @@ TEXTOS: dict[str, str] = {
         'New version recorded.',
     'Versões oficiais disponíveis':
         'Official versions available',
-    'Vieram de outro gerenciador (como o Fluffy) ou foram copiados à mão: {lista}. O Mod Manager não mexe neles. Se um mod daqui precisar substituir um deles, ele vai para o backup e volta ao desinstalar. Para evitar confusão, desinstale-os pelo gerenciador que os instalou.':
-        "They came from another manager (such as Fluffy) or were copied by hand: {lista}. The Mod Manager doesn't touch them. If a mod from here needs to replace one of them, it goes to the backup and comes back when you uninstall. To avoid confusion, uninstall them with the manager that installed them.",
+    'Vieram de outro gerenciador de mods ou foram copiados à mão: {lista}. O Mod Manager não mexe neles. Se um mod daqui precisar substituir um deles, ele vai para o backup e volta ao desinstalar. Para evitar confusão, desinstale-os pelo gerenciador que os instalou.':
+        "They came from another mod manager or were copied by hand: {lista}. The Mod Manager doesn't touch them. If a mod from here needs to replace one of them, it goes to the backup and comes back when you uninstall. To avoid confusion, uninstall them with the manager that installed them.",
     'Você está na versão mais recente.':
         "You're on the latest version.",
     'Zip do REFramework':

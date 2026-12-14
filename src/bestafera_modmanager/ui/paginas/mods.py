@@ -140,7 +140,7 @@ class PaginaMods(Pagina):
         vazio = EstadoVazio(
             t("Nenhum mod importado para este jogo"),
             t(
-                "Importe um .zip (formato do Fluffy Mod Manager ou pastas reframework/ e natives/) "
+                "Importe um .zip (com modinfo.ini ou com as pastas reframework/ e natives/) "
                 "ou arraste o arquivo para esta janela. Importar não mexe no jogo: só guarda o "
                 "pacote na biblioteca do Mod Manager."
             ),

@@ -132,8 +132,8 @@ class DialogoPrevia(QDialog):
                     "aviso",
                     t("Substitui {n} arquivo(s) de outro mod", n=de_fora),
                     t(
-                        "Esses arquivos estão no jogo, mas não foram instalados pelo Mod Manager (outro gerenciador, "
-                        "como o Fluffy, ou cópia à mão). Eles vão para o backup e voltam ao desinstalar daqui, mas "
+                        "Esses arquivos estão no jogo, mas não foram instalados pelo Mod Manager (outro gerenciador "
+                        "de mods ou cópia à mão). Eles vão para o backup e voltam ao desinstalar daqui, mas "
                         "o outro gerenciador pode não saber disso. Se possível, desinstale o mod antigo por ele antes."
                     ),
                 )

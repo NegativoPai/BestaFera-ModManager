@@ -1,6 +1,6 @@
 """Mods que estão no jogo mas não foram instalados pelo BestaFera Mod Manager.
 
-Vêm de outro gerenciador (como o Fluffy) ou de instalação à mão. O Mod Manager nunca apaga
+Vêm de outro gerenciador de mods ou de instalação à mão. O Mod Manager nunca apaga
 nem move esses arquivos: só avisa (Diagnóstico e prévia) e, se um mod daqui precisar
 substituir um deles, ele vai para o backup como qualquer original e volta ao desinstalar.
 

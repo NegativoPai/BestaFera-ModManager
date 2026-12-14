@@ -26,7 +26,7 @@ Regra de dependência: `ui → aplicacao → nucleo → infra → dominio`. Nada
 | `infra/rede.py` | **única** porta para a internet: só HTTPS, só hosts da lista, redirecionamento conferido, teto de tamanho, histórico de conexões |
 | `infra/armazenamento.py` | onde cada dado fica (config, atividade, estado, backups, biblioteca) |
 | `infra/instancia.py` | uma instância só (mutex `BestaFeraModManager`, o mesmo do `AppMutex` do instalador) |
-| `nucleo/leitor_pacote.py` | lê pacote Fluffy ou solto; extrai zip com limites; recusa pasta com link |
+| `nucleo/leitor_pacote.py` | lê pacote com modinfo.ini ou solto; extrai zip com limites; recusa pasta com link |
 | `nucleo/analise.py` | o que um addon grava: categoria, tamanho, SHA-256 de código, sinais em Lua (inclusive os de mods com vírus) |
 | `nucleo/categorias.py` | categoria de um mod (Scripts, Modelos, Texturas, Sons, Textos, Outros) pelos arquivos dele |
 | `nucleo/mods_de_fora.py` | mods no jogo que não são do Mod Manager (outro gerenciador ou cópia à mão) |
@@ -71,7 +71,7 @@ O id de pacote `reframework` é reservado (`dominio/seguranca.IDS_RESERVADOS`).
 
 ## Vários jogos e motores
 
-`DefinicaoJogo.motor` diz o que o jogo suporta. Hoje há `Motor.RE_ENGINE` (REFramework, formato Fluffy,
+`DefinicaoJogo.motor` diz o que o jogo suporta. Hoje há `Motor.RE_ENGINE` (REFramework, pacotes com modinfo.ini,
 `natives/STM` ↔ `natives/MSG`) e `Motor.OUTRO` (só arquivos com backup). A aba REFramework e as checagens
 dele só aparecem para RE Engine (`Pagina.aplica_a`). Para um motor novo com carregador próprio: um valor
 em `Motor`, um módulo em `nucleo/` como o `reframework.py`, e uma aba que responde `aplica_a`.

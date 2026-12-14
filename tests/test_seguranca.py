@@ -165,8 +165,8 @@ def test_trocar_um_mod_por_outro_no_mesmo_lote_nao_e_conflito(mm, jogo, pasta_jo
     assert not res.falhas and (pasta_jogo / "reframework/autorun/x.lua").read_text() == "2"
 
 
-def test_restaurar_original_remove_tudo(mm, jogo, pasta_jogo, tmp_path, zip_fluffy):
-    mm.importar(jogo, zip_fluffy)
+def test_restaurar_original_remove_tudo(mm, jogo, pasta_jogo, tmp_path, zip_modinfo):
+    mm.importar(jogo, zip_modinfo)
     for s in mm.situacao(jogo):
         mm.instalar(jogo, s.chave)
     res = mm.aplicar(jogo, mm.restaurar_original(jogo))

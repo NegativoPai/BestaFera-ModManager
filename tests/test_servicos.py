@@ -11,8 +11,8 @@ from bestafera_modmanager.dominio.modelos import Gravidade, Loja
 from bestafera_modmanager.nucleo import detector, lancador, leitor_log
 
 
-def test_perfil_troca_addons(mm, jogo, zip_fluffy, pasta_jogo):
-    mm.importar(jogo, zip_fluffy)
+def test_perfil_troca_addons(mm, jogo, zip_modinfo, pasta_jogo):
+    mm.importar(jogo, zip_modinfo)
     ch = {s.addon.nome: s.chave for s in mm.situacao(jogo)}
     mm.instalar(jogo, ch["BESTA FERA SCRIPT"])
     mm.instalar(jogo, ch["Hitkill"])
@@ -71,10 +71,10 @@ def test_diagnostico_jogo_atualizado(mm, jogo, pasta_jogo):
     assert all(v.codigo != "atualizacao_vista" for v in mm.verificar(jogo))
 
 
-def test_diagnostico_reframework_obrigatorio_com_script(mm, jogo, zip_fluffy):
+def test_diagnostico_reframework_obrigatorio_com_script(mm, jogo, zip_modinfo):
     rf = next(v for v in mm.verificar(jogo) if "REFramework" in v.titulo)
     assert rf.gravidade == Gravidade.AVISO
-    mm.importar(jogo, zip_fluffy)
+    mm.importar(jogo, zip_modinfo)
     mm.instalar(jogo, mm.situacao(jogo)[0].chave)
     rf = next(v for v in mm.verificar(jogo) if "REFramework" in v.titulo)
     assert rf.gravidade == Gravidade.ERRO
@@ -100,7 +100,7 @@ def test_reframework_zip_errado_recusado_sem_apagar_o_atual(mm, jogo, pasta_jogo
     assert any(s.chave == "reframework/reframework" and not s.orfao for s in mm.situacao(jogo))
 
 
-def test_perfil_nunca_mexe_no_reframework(mm, jogo, zip_fluffy, pasta_jogo, tmp_path):
+def test_perfil_nunca_mexe_no_reframework(mm, jogo, zip_modinfo, pasta_jogo, tmp_path):
     mm.salvar_perfil(jogo, "vanilla")  # salvo antes do REFramework existir
     mm.instalar_reframework_zip(jogo, criar_zip(tmp_path / "RE2.zip", {"dinput8.dll": b"dll"}))
     assert mm.prever_perfil(jogo, "vanilla").itens == [] and mm.reframework_presente(jogo)

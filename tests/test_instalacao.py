@@ -16,8 +16,8 @@ def _chaves(mm, jogo):
     return {s.addon.nome: s.chave for s in mm.situacao(jogo)}
 
 
-def test_importa_formato_fluffy(mm, jogo, zip_fluffy):
-    pacote = mm.importar(jogo, zip_fluffy)
+def test_importa_pacote_com_modinfo(mm, jogo, zip_modinfo):
+    pacote = mm.importar(jogo, zip_modinfo)
     assert pacote.nome == "BESTA FERA SCRIPT v9"
     nomes = {a.nome: a for a in pacote.addons}
     assert set(nomes) == {"BESTA FERA SCRIPT", "Hitkill", "Textura"}
@@ -25,8 +25,8 @@ def test_importa_formato_fluffy(mm, jogo, zip_fluffy):
     assert nomes["BESTA FERA SCRIPT"].arquivos == ("reframework/autorun/besta_0_base.lua",)  # sem modinfo/capa
 
 
-def test_instala_e_desinstala_limpo(mm, jogo, zip_fluffy, pasta_jogo):
-    mm.importar(jogo, zip_fluffy)
+def test_instala_e_desinstala_limpo(mm, jogo, zip_modinfo, pasta_jogo):
+    mm.importar(jogo, zip_modinfo)
     chave = _chaves(mm, jogo)["Hitkill"]
     mm.instalar(jogo, chave)
     lua = pasta_jogo / "reframework/autorun/besta_hitkill.lua"

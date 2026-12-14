@@ -1,4 +1,4 @@
-"""Categoria de um addon, deduzida dos arquivos dele (como o Fluffy separa os mods).
+"""Categoria de um addon, deduzida dos arquivos dele.
 
 Os arquivos da RE Engine têm a versão do formato depois da extensão
 (`pl0000.mesh.2109108288`, `ch.tex.30`, `som.bnk.2.x64`), então a extensão é procurada

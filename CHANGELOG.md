@@ -5,11 +5,11 @@
 - Desinstalar na hora: botão "Desinstalar" no painel do mod e no clique direito, com confirmação que diz quantos arquivos saem e que os originais voltam do backup. "Desinstalar todos..." tira todos os mods de uma vez (o REFramework fica).
 - "Instalar..." no painel do mod abre a prévia só daquele mod, sem mexer nas outras marcações.
 - Duplo clique num mod marca ou desmarca, igual à caixa.
-- Categorias como no Fluffy: Scripts, Modelos, Texturas, Sons, Textos e Outros, deduzidas dos arquivos de cada mod, com contagem na lista da esquerda. Dá para trocar a categoria de um mod pelo clique direito.
+- Categorias: Scripts, Modelos, Texturas, Sons, Textos e Outros, deduzidas dos arquivos de cada mod, com contagem na lista da esquerda. Dá para trocar a categoria de um mod pelo clique direito.
 - Configurações novas: cor de destaque (azul-gelo, roxo, rosa, turquesa ou cinza), tamanho da interface (90% a 150%), o que fazer com o Mod Manager ao jogar (deixar aberto, minimizar ou fechar) e espaço em disco, com limpeza dos pacotes que não estão instalados em nenhum jogo.
 
 **Segurança**
-- Mods de outros gerenciadores (como o Fluffy) ou copiados à mão agora são reconhecidos: o Diagnóstico avisa, e a prévia mostra em amarelo quando um mod daqui substitui um arquivo deles. Esse arquivo vai para o backup e volta ao desinstalar.
+- Mods de outros gerenciadores ou copiados à mão agora são reconhecidos: o Diagnóstico avisa, e a prévia mostra em amarelo quando um mod daqui substitui um arquivo deles. Esse arquivo vai para o backup e volta ao desinstalar.
 - Dois sinais novos nos scripts Lua, vindos de casos reais de mods com vírus: citar programas do Windows usados por vírus (PowerShell, cmd, mshta, certutil...) e código escondido (ofuscado).
 - Dependências conferidas contra vulnerabilidades conhecidas (nenhuma encontrada); actions do GitHub atualizadas para as versões com Node 24.
 
@@ -52,5 +52,5 @@
 - Pastas vazias criadas pelo app não sobram mais quando vários addons dividem a mesma pasta.
 
 **Antes da versão pública** (testes internos, com o nome provisório "ModMenu")
-- Detecção de jogos RE no Game Pass e na Steam, importação no formato do Fluffy, instalação com backup, conflito e desfazer automático, perfis, instalação do REFramework, diagnóstico com correções, leitor de erros do log e botão Jogar.
+- Detecção de jogos RE no Game Pass e na Steam, importação de pacotes com modinfo.ini, instalação com backup, conflito e desfazer automático, perfis, instalação do REFramework, diagnóstico com correções, leitor de erros do log e botão Jogar.
 - Diário de transação com hash do original, cópia atômica, jogo movido de pasta, saídas de emergência que nunca mexem no jogo.
