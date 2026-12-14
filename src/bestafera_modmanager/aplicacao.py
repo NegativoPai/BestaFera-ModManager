@@ -1,0 +1,499 @@
+"""Fachada do Mod Manager: o único ponto que a interface conhece.
+
+A interface nunca fala com disco, rede ou serviços direto: chama métodos daqui e
+recebe tipos do domínio (ou os reexportados abaixo). Isso deixa a UI trocável e o
+núcleo testável sozinho. Tudo que muda o jogo passa por aqui e fica na Atividade.
+"""
+
+from __future__ import annotations
+
+import logging
+import shutil
+import time
+from collections.abc import Callable
+from dataclasses import dataclass, field
+from enum import IntEnum
+from pathlib import Path
+
+from . import __version__
+from .dominio.erros import ModManagerErro
+from .dominio.modelos import (
+    Addon,
+    Configuracao,
+    EventoAtividade,
+    JogoInstalado,
+    Pacote,
+    Perfil,
+    RegistroAddon,
+    ResultadoInstalacao,
+    Verificacao,
+    chave_addon,
+)
+from .i18n import marcar, t
+from .infra import arquivos as fs
+from .infra import rede
+from .infra.armazenamento import Armazenamento
+from .nucleo import analise, atualizacoes, detector, lancador, leitor_log, reframework
+from .nucleo.analise import AnaliseAddon
+from .nucleo.atualizacoes import NovaVersao
+from .nucleo.biblioteca import Biblioteca
+from .nucleo.instalador import Instalador
+from .nucleo.leitor_log import EntradaLog
+from .nucleo.perfis import GerenciadorPerfis
+from .nucleo.plano import Acao, Planejador, Plano, ResultadoAplicacao, Situacao
+from .nucleo.reframework import Download
+from .nucleo.verificador import Verificador
+
+__all__ = [
+    "Acao",
+    "AnaliseAddon",
+    "Download",
+    "EntradaLog",
+    "InstaladoNoJogo",
+    "ModManager",
+    "NovaVersao",
+    "Plano",
+    "ResultadoAplicacao",
+    "ResultadoInstalacao",
+    "SaidaDesinstalacao",
+    "Situacao",
+    "SituacaoAddon",
+]
+
+log = logging.getLogger(__name__)
+
+
+@dataclass(frozen=True)
+class SituacaoAddon:
+    """Linha da tela de mods."""
+
+    pacote: Pacote
+    addon: Addon
+    chave: str
+    instalado: bool
+    versao_instalada: str
+    orfao: bool = False  # instalado, mas o pacote não está mais na biblioteca
+
+    @property
+    def tem_atualizacao(self) -> bool:
+        return self.instalado and not self.orfao and self.addon.versao != self.versao_instalada
+
+
+@dataclass(frozen=True)
+class InstaladoNoJogo:
+    """O que o Mod Manager deixou num jogo: mostrado ao desinstalar o app."""
+
+    jogo: JogoInstalado
+    mods: int
+    reframework: bool
+    pasta_existe: bool
+
+
+@dataclass
+class ResultadoRestauracao:
+    restaurados: list[str] = field(default_factory=list)  # nomes dos jogos que voltaram ao original
+    falhas: list[str] = field(default_factory=list)  # "Jogo: motivo"
+
+
+class SaidaDesinstalacao(IntEnum):
+    """Código de saída de `--desinstalar`, lido pelo desinstalador (instalador/*.iss)."""
+
+    APAGAR_DADOS = 0  # nada mais depende dos dados: o desinstalador apaga a pasta toda
+    MANTER_DADOS = 3  # ainda há backups necessários: a pasta fica e o usuário é avisado
+    APP_ABERTO = 4  # o app está aberto: o desinstalador não apaga nada dos dados
+
+
+class ModManager:
+    def __init__(self, armazenamento: Armazenamento | None = None):
+        self._arm = armazenamento or Armazenamento()
+        self._biblioteca = Biblioteca(self._arm)
+        self._instalador = Instalador(self._arm)
+        self._perfis = GerenciadorPerfis(self._arm)
+        self._verificador = Verificador(self._arm)
+        self._planejador = Planejador(self._arm, self._instalador, self._achar_addon)
+        self._zips_oficiais: dict[Path, str] = {}  # cópia privada do zip escolhido -> SHA-256 conferido
+
+    @property
+    def pasta_dados(self) -> Path:
+        return self._arm.raiz
+
+    @property
+    def pasta_logs(self) -> Path:
+        return self._arm.pasta_logs()
+
+    # ---- configuração e atividade ---------------------------------------------
+    def config(self) -> Configuracao:
+        return self._arm.carregar_config()
+
+    def salvar_config(self, config: Configuracao) -> None:
+        self._arm.salvar_config(config)
+
+    def atividade(self, limite: int = 500) -> list[EventoAtividade]:
+        return self._arm.carregar_atividade(limite)
+
+    def _registrar(self, jogo: JogoInstalado | None, texto: str, **valores: object) -> None:
+        self._arm.registrar_atividade(
+            EventoAtividade(
+                time.time(), jogo.definicao.nome if jogo else "", texto, {k: str(v) for k, v in valores.items()}
+            )
+        )
+
+    @staticmethod
+    def conexoes() -> list[rede.Conexao]:
+        """Todas as conexões que o Mod Manager abriu nesta sessão (tela Sobre)."""
+        return rede.historico()
+
+    # ---- jogos ----------------------------------------------------------------
+    def jogos(self) -> list[JogoInstalado]:
+        return self._arm.carregar_jogos()
+
+    def detectar_jogos(self) -> list[JogoInstalado]:
+        """Junta os jogos achados agora com os já conhecidos (os manuais não somem)."""
+        conhecidos = {_chave_pasta(j.pasta): j for j in self.jogos()}
+        for j in detector.detectar():
+            if _chave_pasta(j.pasta) not in conhecidos:
+                conhecidos = self._registrar_novo(conhecidos, j)
+        return self._salvar_lista(conhecidos)
+
+    def adicionar_jogo(self, pasta: Path) -> JogoInstalado:
+        jogo = detector.identificar_pasta(pasta)
+        conhecidos = {_chave_pasta(j.pasta): j for j in self.jogos()}
+        if _chave_pasta(jogo.pasta) not in conhecidos:
+            self._salvar_lista(self._registrar_novo(conhecidos, jogo))
+        return jogo
+
+    def remover_jogo_da_lista(self, jogo: JogoInstalado) -> None:
+        """Só tira da lista. Com mods instalados, recusa: sem o registro não daria para restaurar."""
+        if self._arm.carregar_estado(jogo).registros:
+            raise ModManagerErro(
+                t(
+                    "Este jogo ainda tem mods instalados pelo Mod Manager. Use 'Restaurar jogo original' "
+                    "antes de tirá-lo da lista."
+                )
+            )
+        self._salvar_lista({_chave_pasta(j.pasta): j for j in self.jogos() if j.chave != jogo.chave})
+
+    def _registrar_novo(self, conhecidos: dict[str, JogoInstalado], novo: JogoInstalado) -> dict[str, JogoInstalado]:
+        """Jogo movido de pasta (app Xbox, letra de unidade nova): se existe um registro do
+        mesmo jogo e loja numa pasta que sumiu, os dados (estado e backups) vêm junto.
+        Sem isso, o mod reinstalado faria backup de si mesmo como se fosse o original."""
+        for chave, antigo in list(conhecidos.items()):
+            if (
+                antigo.id == novo.id
+                and antigo.loja == novo.loja
+                and not antigo.pasta.exists()
+                and self._arm.carregar_estado(antigo).registros
+                and not self._arm.arquivo_diario(antigo).exists()  # diário aponta para a pasta antiga
+                and self._arm.mover_dados(antigo, novo)
+            ):
+                log.info("dados de %s migrados de %s para %s", novo.id, antigo.pasta, novo.pasta)
+                del conhecidos[chave]
+                break
+        conhecidos[_chave_pasta(novo.pasta)] = novo
+        return conhecidos
+
+    def _salvar_lista(self, conhecidos: dict[str, JogoInstalado]) -> list[JogoInstalado]:
+        jogos = sorted(conhecidos.values(), key=lambda j: (j.definicao.nome, j.loja.value, str(j.pasta)))
+        self._arm.salvar_jogos(jogos)
+        return jogos
+
+    def lancar(self, jogo: JogoInstalado) -> None:
+        lancador.lancar(jogo)
+
+    def recuperar_pendencias(self) -> list[str]:
+        """Roda ao abrir o programa: desfaz instalações interrompidas. Devolve o que fez."""
+        feitos = []
+        for jogo in self.jogos():
+            try:
+                if self._instalador.recuperar_pendente(jogo):
+                    feitos.append(t("Instalação interrompida desfeita em {jogo}.", jogo=jogo.definicao.nome))
+                    self._registrar(jogo, marcar("Desfez uma instalação que tinha sido interrompida"))
+            except ModManagerErro as e:
+                feitos.append("%s: %s" % (jogo.definicao.nome, e))
+        return feitos
+
+    # ---- desinstalação do app ---------------------------------------------------
+    def instalado_nos_jogos(self) -> list[InstaladoNoJogo]:
+        """Jogos onde ainda há mod ou REFramework instalado pelo Mod Manager."""
+        achados = []
+        for jogo in self.jogos():
+            registros = self._arm.carregar_estado(jogo).registros
+            if not registros:
+                continue
+            rf = any(c.startswith(reframework.PACOTE_ID + "/") for c in registros)
+            achados.append(InstaladoNoJogo(jogo, len(registros) - int(rf), rf, jogo.pasta.is_dir()))
+        return achados
+
+    def restaurar_todos(self) -> ResultadoRestauracao:
+        """Devolve todos os jogos ao original (usado ao desinstalar o app).
+
+        Jogo cuja pasta não existe mais (desinstalado da loja) não tem o que restaurar e conta
+        como restaurado. Se a unidade inteira sumiu (HD externo desconectado), é falha: o jogo
+        ainda existe e precisa dos backups. Qualquer falha fica registrada e os backups ficam.
+        """
+        resultado = ResultadoRestauracao()
+        for item in self.instalado_nos_jogos():
+            nome = item.jogo.definicao.nome
+            if not item.pasta_existe:
+                unidade = item.jogo.pasta.anchor
+                if unidade and not Path(unidade).exists():
+                    resultado.falhas.append(
+                        "%s: %s" % (nome, t("a unidade {unidade} não está conectada", unidade=unidade))
+                    )
+                else:
+                    resultado.restaurados.append(nome)
+                continue
+            try:
+                self._instalador.recuperar_pendente(item.jogo)
+                plano = self.restaurar_original(item.jogo)
+                if plano.impedimentos:
+                    resultado.falhas.extend("%s: %s" % (nome, i.impedimento) for i in plano.impedimentos)
+                    continue
+                aplicado = self.aplicar(item.jogo, plano)
+            except (ModManagerErro, OSError) as e:
+                resultado.falhas.append("%s: %s" % (nome, e))
+                continue
+            if aplicado.falhas or self._arm.carregar_estado(item.jogo).registros:
+                motivos = aplicado.falhas or [t("ainda há arquivos instalados")]
+                resultado.falhas.extend("%s: %s" % (nome, m) for m in motivos)
+            else:
+                resultado.restaurados.append(nome)
+        return resultado
+
+    # ---- mods -----------------------------------------------------------------
+    def importar(self, jogo: JogoInstalado, origem: Path) -> Pacote:
+        pacote = self._biblioteca.importar(jogo, origem)
+        sha = fs.hash_arquivo(origem) if origem.is_file() else ""
+        self._registrar(
+            jogo,
+            marcar("Importou o pacote {nome} ({n} addon(s)) de {origem} {sha}"),
+            nome=pacote.nome,
+            n=len(pacote.addons),
+            origem=origem.name,
+            sha=("SHA-256 " + sha) if sha else "",
+        )
+        return pacote
+
+    def situacao(self, jogo: JogoInstalado) -> list[SituacaoAddon]:
+        """Addons da biblioteca + instalados cujo pacote saiu dela (para poder desinstalar)."""
+        estado = self._arm.carregar_estado(jogo)
+        linhas, vistas = [], set()
+        for pacote in self._biblioteca.listar(jogo):
+            for addon in pacote.addons:
+                chave = chave_addon(pacote.id, addon.id)
+                reg = estado.registros.get(chave)
+                vistas.add(chave)
+                linhas.append(SituacaoAddon(pacote, addon, chave, reg is not None, reg.versao if reg else ""))
+        for chave, reg in estado.registros.items():
+            if chave not in vistas:
+                linhas.append(_linha_orfa(chave, reg))
+        return linhas
+
+    def analisar(self, jogo: JogoInstalado, chave: str) -> AnaliseAddon:
+        _, addon = self._achar_addon(jogo, chave)
+        return analise.analisar(addon, jogo.loja)
+
+    def pasta_do_pacote(self, jogo: JogoInstalado, pacote_id: str) -> Path:
+        return fs.juntar_seguro(self._arm.pasta_biblioteca(jogo), pacote_id)
+
+    def prever(self, jogo: JogoInstalado, instalar: list[str], remover: list[str]) -> Plano:
+        return self._planejador.prever(jogo, instalar, remover)
+
+    def aplicar(self, jogo: JogoInstalado, plano: Plano) -> ResultadoAplicacao:
+        res = self._planejador.aplicar(jogo, plano)
+        feitos = set(res.feitos)
+        for item in plano.itens:
+            if item.nome not in feitos:
+                continue
+            if item.acao == Acao.REMOVER:
+                self._registrar(jogo, marcar("Desinstalou {nome} {versao}"), nome=item.nome, versao=item.versao)
+            else:
+                nativos = len(item.analise.nativos) if item.analise else 0
+                self._registrar(
+                    jogo,
+                    marcar("Instalou {nome} {versao} ({n} arquivo(s), {dll} DLL)"),
+                    nome=item.nome,
+                    versao=item.versao,
+                    n=len(item.arquivos),
+                    dll=nativos,
+                )
+        for falha in res.falhas:
+            self._registrar(jogo, marcar("Falhou: {detalhe}"), detalhe=falha)
+        return res
+
+    def restaurar_original(self, jogo: JogoInstalado) -> Plano:
+        """Plano para remover TUDO que o Mod Manager instalou (inclusive o REFramework)."""
+        return self.prever(jogo, [], list(self._arm.carregar_estado(jogo).registros))
+
+    # usados pelos testes e por operações de um addon só
+    def instalar(self, jogo: JogoInstalado, chave: str) -> ResultadoInstalacao:
+        pacote_id, addon = self._achar_addon(jogo, chave)
+        resultado = self._instalador.instalar(jogo, pacote_id, addon)
+        self._registrar(jogo, marcar("Instalou {nome} {versao}"), nome=addon.nome, versao=addon.versao)
+        return resultado
+
+    def desinstalar(self, jogo: JogoInstalado, chave: str) -> list[str]:
+        avisos = self._instalador.desinstalar(jogo, chave)
+        self._registrar(jogo, marcar("Desinstalou {nome} {versao}"), nome=chave, versao="")
+        return avisos
+
+    def esquecer_registro(self, jogo: JogoInstalado, chave: str) -> str:
+        """Saída de emergência para um registro preso: NÃO mexe nos arquivos do jogo.
+        Os backups desse addon vão para a pasta 'alterados', nunca são apagados."""
+        msg = self._instalador.esquecer(jogo, chave)
+        self._registrar(jogo, marcar("Esqueceu o registro de {chave} (arquivos do jogo não mexidos)"), chave=chave)
+        return msg
+
+    def descartar_pendencia(self, jogo: JogoInstalado) -> str:
+        """Saída de emergência para uma instalação interrompida que não dá para desfazer."""
+        msg = self._instalador.descartar_diario(jogo)
+        self._registrar(jogo, marcar("Descartou uma instalação pendente (arquivos do jogo não mexidos)"))
+        return msg
+
+    def remover_pacote(self, jogo: JogoInstalado, pacote_id: str) -> None:
+        instalados = [c for c in self._arm.carregar_estado(jogo).registros if c.partition("/")[0] == pacote_id]
+        if instalados:
+            raise ModManagerErro(t("Desinstale antes os addons deste pacote: {lista}", lista=", ".join(instalados)))
+        self._biblioteca.remover(jogo, pacote_id)
+        self._registrar(jogo, marcar("Removeu o pacote {pacote} da biblioteca"), pacote=pacote_id)
+
+    def _achar_addon(self, jogo: JogoInstalado, chave: str) -> tuple[str, Addon]:
+        pacote_id, _, addon_id = chave.partition("/")
+        pacote = self._biblioteca.pacote(jogo, pacote_id)
+        addon = pacote.addon(addon_id) if pacote else None
+        if addon is None:
+            raise ModManagerErro(
+                t("Addon não encontrado na biblioteca: {chave}. Importe o pacote de novo.", chave=chave)
+            )
+        return pacote_id, addon
+
+    # ---- perfis -----------------------------------------------------------------
+    def listar_perfis(self, jogo: JogoInstalado) -> list[Perfil]:
+        return self._perfis.listar(jogo)
+
+    def salvar_perfil(self, jogo: JogoInstalado, nome: str) -> Perfil:
+        perfil = self._perfis.salvar_atual(jogo, nome)
+        self._registrar(jogo, marcar("Salvou o perfil {nome}"), nome=perfil.nome)
+        return perfil
+
+    def prever_perfil(self, jogo: JogoInstalado, nome: str) -> Plano:
+        instalar, remover = self._perfis.diferenca(jogo, nome)
+        return self.prever(jogo, instalar, remover)
+
+    def remover_perfil(self, jogo: JogoInstalado, nome: str) -> None:
+        self._perfis.remover(jogo, nome)
+
+    # ---- REFramework -------------------------------------------------------------
+    def reframework_presente(self, jogo: JogoInstalado) -> bool:
+        return reframework.presente(jogo)
+
+    def reframework_chave_instalada(self, jogo: JogoInstalado) -> str | None:
+        """Chave do REFramework se foi o Mod Manager que instalou (aí dá para desinstalar)."""
+        registros = self._arm.carregar_estado(jogo).registros
+        return next((c for c in registros if c.startswith(reframework.PACOTE_ID + "/")), None)
+
+    def reframework_situacao(self, jogo: JogoInstalado) -> str:
+        """reframework.AUSENTE, CONFERIDO, SEM_CONFERENCIA ou POR_FORA."""
+        return reframework.situacao(jogo, self._arm.carregar_estado(jogo))
+
+    def reframework_revisao(self, jogo: JogoInstalado) -> str:
+        return reframework.revisao_instalada(jogo)
+
+    def reframework_hash(self, jogo: JogoInstalado) -> str:
+        return reframework.hash_carregador(jogo)
+
+    def reframework_downloads(self, jogo: JogoInstalado) -> list[Download]:
+        return reframework.listar_downloads(jogo)
+
+    def preparar_zip_reframework(self, jogo: JogoInstalado, zip_path: Path) -> tuple[Path, Download | None, str]:
+        """Copia o zip escolhido para a pasta do Mod Manager e compara ESSA cópia com as releases
+        oficiais. Só a cópia é instalada depois: trocar o arquivo original no meio não adianta.
+        Devolve (cópia, release oficial igual ou None, motivo de não ter conferido)."""
+        sha = fs.hash_arquivo(zip_path)
+        copia = self._arm.pasta_jogo(jogo) / "downloads" / ("escolhido-%s.zip" % sha[:16])
+        copia.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(zip_path, copia)
+        try:
+            oficial = reframework.conferir_zip_oficial(copia)
+        except ModManagerErro as e:
+            return copia, None, str(e)
+        if oficial:
+            self._zips_oficiais[copia] = oficial.sha256 or ""
+        return copia, oficial, ""
+
+    def instalar_reframework_zip(self, jogo: JogoInstalado, zip_path: Path) -> ResultadoInstalacao:
+        """Zip escolhido pelo usuário. Só conta como conferido se for a cópia preparada e ainda
+        tiver o mesmo SHA-256 que bateu com uma release oficial."""
+        sha = fs.hash_arquivo(zip_path)
+        verificacao = reframework.ZIP_OFICIAL if self._zips_oficiais.get(zip_path) == sha else reframework.NAO_CONFERIDO
+        resultado = self._instalar_reframework(jogo, zip_path, verificacao)
+        self._registrar(
+            jogo,
+            marcar("Instalou o REFramework de um zip escolhido: {arquivo} (SHA-256 {sha})"),
+            arquivo=zip_path.name,
+            sha=sha,
+        )
+        return resultado
+
+    def _instalar_reframework(self, jogo: JogoInstalado, zip_path: Path, verificacao: str) -> ResultadoInstalacao:
+        esperado = reframework.hash_dll_no_zip(zip_path)  # o dll do zip que foi conferido
+        resultado = reframework.instalar_zip(jogo, zip_path, self._biblioteca, self._instalador)
+        instalado = reframework.hash_carregador(jogo)
+        estado = self._arm.carregar_estado(jogo)
+        registro = estado.registros[resultado.registro.chave]
+        registro.verificacao = verificacao if instalado == esperado else reframework.NAO_CONFERIDO
+        registro.sha_verificado = instalado
+        self._arm.salvar_estado(jogo, estado)
+        return resultado
+
+    def baixar_e_instalar_reframework(
+        self, jogo: JogoInstalado, download: Download, progresso: Callable[[int, int], None] | None = None
+    ) -> ResultadoInstalacao:
+        reframework.validar_download(jogo, download)  # nunca instala de outro repositório ou de outro jogo
+        destino = self._arm.pasta_jogo(jogo) / "downloads" / download.nome
+        sha = reframework.baixar(download, destino, progresso)
+        verificacao = reframework.OFICIAL if download.sha256 else reframework.NAO_CONFERIDO
+        resultado = self._instalar_reframework(jogo, destino, verificacao)
+        self._registrar(
+            jogo,
+            marcar("Baixou e instalou o REFramework {versao} de github.com/{repo} (SHA-256 {sha}, {conferido})"),
+            versao=download.versao,
+            repo=download.repositorio,
+            sha=sha,
+            conferido=t("conferido com o publicado") if download.sha256 else t("sem hash publicado"),
+        )
+        return resultado
+
+    # ---- diagnóstico ----------------------------------------------------------------
+    def verificar(self, jogo: JogoInstalado) -> list[Verificacao]:
+        return self._verificador.verificar(jogo)
+
+    def corrigir(self, jogo: JogoInstalado, codigo: str) -> str:
+        msg = self._verificador.corrigir(jogo, codigo)
+        self._registrar(jogo, marcar("Correção do diagnóstico: {resultado}"), resultado=msg)
+        return msg
+
+    def erros_do_log(self, jogo: JogoInstalado) -> list[EntradaLog]:
+        return leitor_log.erros(jogo)
+
+    # ---- atualizações do próprio Mod Manager ------------------------------------------------
+    @staticmethod
+    def verificar_atualizacao() -> NovaVersao | None:
+        return atualizacoes.verificar(__version__)
+
+
+def _chave_pasta(pasta: Path) -> str:
+    return str(pasta).lower()
+
+
+def _linha_orfa(chave: str, reg: RegistroAddon) -> SituacaoAddon:
+    pacote = Pacote(id=reg.pacote_id, nome=t("{pacote} (fora da biblioteca)", pacote=reg.pacote_id), addons=())
+    addon = Addon(
+        id=reg.addon_id,
+        nome=reg.nome,
+        pasta_origem=Path(),
+        arquivos=tuple(a.caminho for a in reg.arquivos),
+        versao=reg.versao,
+        descricao=t("Instalado, mas o pacote não está mais na biblioteca. Pode desinstalar normalmente."),
+    )
+    return SituacaoAddon(pacote, addon, chave, True, reg.versao, orfao=True)

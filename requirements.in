@@ -1,0 +1,5 @@
+PySide6-Essentials>=6.6
+pytest>=8
+pyinstaller>=6
+ruff>=0.15
+setuptools>=68

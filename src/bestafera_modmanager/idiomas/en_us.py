@@ -1,0 +1,724 @@
+"""English (US). Chave: o texto em português exatamente como aparece no código.
+
+Gerado a partir do código e revisado à mão. O teste tests/test_i18n.py acusa texto novo sem
+tradução, tradução sobrando e campos {x} diferentes do português.
+"""
+
+TEXTOS: dict[str, str] = {
+    ' (pasta do jogo não existe mais)':
+        ' (the game folder no longer exists)',
+    '%d/%m/%Y %H:%M':
+        '%m/%d/%Y %I:%M %p',
+    "'{nome}' está comprimido de um jeito anormal (possível zip bomba). Nada foi extraído.":
+        "'{nome}' is compressed in an abnormal way (possible zip bomb). Nothing was extracted.",
+    "'{nome}' é maior do que o zip declara. Nada foi instalado.":
+        "'{nome}' is larger than the zip declares. Nothing was installed.",
+    '(recomendado)':
+        '(recommended)',
+    '1. O Mod Manager procura seus jogos na Steam, no Game Pass, na Epic e no GOG. Se não achar, você indica a pasta.':
+        "1. The Mod Manager looks for your games on Steam, Game Pass, Epic and GOG. If it can't find one, you point to the folder.",
+    '1. Só baixa dos repositórios oficiais do praydog no GitHub, por HTTPS.\n2. Confere o SHA-256 do arquivo com o que o GitHub publicou para aquela release.\n3. Confere que o zip só tem arquivos do REFramework.\n4. Instala com backup: desinstalar devolve o que havia antes.':
+        "1. It only downloads from praydog's official repositories on GitHub, over HTTPS.\n2. It checks the file's SHA-256 against what GitHub published for that release.\n3. It checks that the zip only contains REFramework files.\n4. It installs with a backup: uninstalling restores what was there before.",
+    '2. Importar um mod não mexe no jogo. Você marca os addons, revisa a prévia arquivo por arquivo e só então aplica.':
+        "2. Importing a mod doesn't touch the game. You tick the addons, review the preview file by file, and only then apply.",
+    "3. Todo arquivo original substituído ganha backup. Desinstalar devolve o original, e 'Restaurar jogo original' desfaz tudo de uma vez.":
+        "3. Every original file that gets replaced is backed up. Uninstalling restores the original, and 'Restore original game' undoes everything at once.",
+    '4. Sem telemetria. Ele só usa a internet quando você pede (baixar uma ferramenta de jogo, como o REFramework, ou procurar atualizações), e só no GitHub.':
+        '4. No telemetry. It only goes online when you ask (downloading a game tool such as REFramework, or checking for updates), and only to GitHub.',
+    'A pasta do jogo aceita escrita':
+        'The game folder is writable',
+    'A pasta do jogo está bloqueada para escrita':
+        'The game folder is blocked for writing',
+    'A pasta tem arquivos demais ({n}). Isso não parece um mod.':
+        "The folder has too many files ({n}). This doesn't look like a mod.",
+    "A pasta tem um atalho de sistema (link) em '{nome}'. Por segurança, importe um .zip ou copie os arquivos de verdade.":
+        "The folder has a system shortcut (link) at '{nome}'. For safety, import a .zip or copy the actual files.",
+    'A versão antiga não saiu por completo; nada foi instalado. {avisos}':
+        'The old version was not fully removed; nothing was installed. {avisos}',
+    'ATENÇÃO: {motivo}\n\nO dinput8.dll roda dentro do jogo com as mesmas permissões dele. Só instale se você sabe de onde veio este arquivo.':
+        'WARNING: {motivo}\n\ndinput8.dll runs inside the game with the same permissions as the game. Only install it if you know where this file came from.',
+    'Abrindo {jogo}...':
+        'Launching {jogo}...',
+    'Abrir logs':
+        'Open logs',
+    'Abrir o jogo só funciona no Windows.':
+        'Launching the game only works on Windows.',
+    'Abrir pasta de dados':
+        'Open data folder',
+    'Abrir pasta do jogo':
+        'Open game folder',
+    'Abrir pasta do pacote':
+        'Open package folder',
+    'Addon de {base}':
+        'Addon for {base}',
+    'Addon não encontrado na biblioteca: {chave}. Importe o pacote de novo.':
+        'Addon not found in the library: {chave}. Import the package again.',
+    'Adicionando jogo...':
+        'Adding game...',
+    'Adicionar pasta...':
+        'Add folder...',
+    'Ao abrir, consultar o GitHub se saiu uma versão nova (só avisa, nunca baixa sozinho)':
+        'On startup, check GitHub for a new version (it only notifies, it never downloads by itself)',
+    'Apagar':
+        'Delete',
+    "Apagar o perfil '{nome}'? Os mods instalados não mudam.":
+        "Delete the profile '{nome}'? Installed mods don't change.",
+    'Apagar perfil':
+        'Delete profile',
+    'Apagar tudo mesmo assim':
+        'Delete everything anyway',
+    'Aplicado: {lista}':
+        'Applied: {lista}',
+    'Aplicando mudanças...':
+        'Applying changes...',
+    'Aplicar':
+        'Apply',
+    'Aplicar perfil...':
+        'Apply profile...',
+    'Aplicar um perfil desinstala o que sobra e instala o que falta, sempre com prévia.':
+        "Applying a profile uninstalls what's extra and installs what's missing, always with a preview.",
+    'Aplicar {n} mudança(s)':
+        'Apply {n} change(s)',
+    'Arquivo':
+        'File',
+    'Arquivo .zip...':
+        '.zip file...',
+    'Arquivo não encontrado: {caminho}':
+        'File not found: {caminho}',
+    'Arquivos dos mods no lugar':
+        'Mod files are in place',
+    'Arquivos soltos (natives) liberados':
+        'Loose files (natives) enabled',
+    'Arquivos soltos desligados no REFramework':
+        'Loose files are disabled in REFramework',
+    'Atividade':
+        'Activity',
+    'Atualizar':
+        'Update',
+    'Atualizar para {versao}':
+        'Update to {versao}',
+    'Atualizações costumam quebrar o REFramework e mods de script. Se der erro, instale o REFramework mais novo. Marque como visto para parar este aviso.':
+        'Updates often break REFramework and script mods. If you get errors, install the latest REFramework. Mark as seen to stop this warning.',
+    'Atualizações do Mod Manager':
+        'Mod Manager updates',
+    'Autor':
+        'Author',
+    'Avançado':
+        'Advanced',
+    'Avisos:':
+        'Warnings:',
+    'Baixando {nome}...':
+        'Downloading {nome}...',
+    'Baixou e instalou o REFramework {versao} de github.com/{repo} (SHA-256 {sha}, {conferido})':
+        'Downloaded and installed REFramework {versao} from github.com/{repo} (SHA-256 {sha}, {conferido})',
+    'Bem-vindo':
+        'Welcome',
+    'Bem-vindo ao BestaFera Mod Manager':
+        'Welcome to BestaFera Mod Manager',
+    'BestaFera Mod Manager {versao}, por NegativoPai. Código aberto, licença MIT.':
+        'BestaFera Mod Manager {versao}, by NegativoPai. Open source, MIT license.',
+    'Buscar de novo':
+        'Search again',
+    'Buscar por nome ou autor':
+        'Search by name or author',
+    'Caminho inválido no pacote: {caminho}':
+        'Invalid path in the package: {caminho}',
+    'Caminho sai da pasta permitida: {caminho}':
+        'Path leaves the allowed folder: {caminho}',
+    'Cancelar':
+        'Cancel',
+    'Carregando mods...':
+        'Loading mods...',
+    'Clique em Procurar jogos ou em Adicionar pasta.':
+        'Click Find games or Add folder.',
+    'Com atualização':
+        'With updates',
+    'Começar':
+        'Get started',
+    'Como o Mod Manager confere o download':
+        'How the Mod Manager verifies the download',
+    'Comparando com as releases oficiais...':
+        'Comparing with the official releases...',
+    'Conexões feitas nesta sessão ({n}):':
+        'Connections made in this session ({n}):',
+    'Conferindo arquivos...':
+        'Checking files...',
+    'Conferindo instalações interrompidas...':
+        'Checking for interrupted installs...',
+    'Configurações':
+        'Settings',
+    'Confirmar':
+        'Confirm',
+    'Conflito com addon já instalado: {donos}. Desinstale-o antes ({n} arquivo(s) em comum).':
+        'Conflict with an installed addon: {donos}. Uninstall it first ({n} file(s) in common).',
+    'Conflito com outro addon: {lista}':
+        'Conflict with another addon: {lista}',
+    'Consultando o GitHub...':
+        'Checking GitHub...',
+    'Consultar no VirusTotal':
+        'Look up on VirusTotal',
+    'Consultar o dinput8.dll no VirusTotal':
+        'Look up dinput8.dll on VirusTotal',
+    'Continuar':
+        'Continue',
+    'Copiar SHA-256':
+        'Copy SHA-256',
+    'Correção desconhecida: {codigo}':
+        'Unknown fix: {codigo}',
+    'Correção do diagnóstico: {resultado}':
+        'Diagnostics fix: {resultado}',
+    'Corrigindo...':
+        'Fixing...',
+    'Corrigir':
+        'Fix',
+    'Código nativo: roda dentro do jogo com as mesmas permissões dele.':
+        'Native code: runs inside the game with the same permissions as the game.',
+    'Código-fonte no GitHub':
+        'Source code on GitHub',
+    'DLL (código nativo)':
+        'DLL (native code)',
+    'DLLs rodam dentro do jogo com as mesmas permissões dele: podem fazer qualquer coisa no seu PC. Só continue se você confia no autor. O SHA-256 de cada uma está na lista; clique com o botão direito para consultar no VirusTotal (só o hash é consultado, o arquivo não sai do seu PC).':
+        "DLLs run inside the game with the same permissions as the game: they can do anything on your PC. Only continue if you trust the author. Each one's SHA-256 is in the list; right-click to look it up on VirusTotal (only the hash is checked, the file never leaves your PC).",
+    'Desatualizado: a versão {v} está disponível. Clique para abrir a página.':
+        'Outdated: version {v} is available. Click to open the page.',
+    'Descartar':
+        'Discard',
+    "Descartar a instalação pendente? O jogo não é mexido; o diário e os backups vão para a pasta 'alterados' dos dados do Mod Manager.":
+        "Discard the pending install? The game is not touched; the journal and backups go to the 'alterados' folder in the Mod Manager data.",
+    'Descartar pendência...':
+        'Discard pending install...',
+    'Descartou uma instalação pendente (arquivos do jogo não mexidos)':
+        'Discarded a pending install (game files untouched)',
+    'Desfez uma instalação que tinha sido interrompida':
+        'Undid an install that had been interrupted',
+    'Desinstalando REFramework...':
+        'Uninstalling REFramework...',
+    'Desinstalar':
+        'Uninstall',
+    'Desinstalar o BestaFera Mod Manager':
+        'Uninstall BestaFera Mod Manager',
+    'Desinstalar o REFramework? Mods de script param de funcionar até instalar de novo.':
+        'Uninstall REFramework? Script mods stop working until you install it again.',
+    'Desinstale antes os addons deste pacote: {lista}':
+        "Uninstall this package's addons first: {lista}",
+    'Desinstalou {nome} {versao}':
+        'Uninstalled {nome} {versao}',
+    'Diagnóstico':
+        'Diagnostics',
+    'Dica: arraste um .zip para esta janela':
+        'Tip: drag a .zip onto this window',
+    'Dê um nome ao perfil.':
+        'Give the profile a name.',
+    'Endereço fora da lista permitida, bloqueado: {host}':
+        'Address outside the allowed list, blocked: {host}',
+    'Entendo que DLLs rodam dentro do jogo e confio na origem deste mod':
+        "I understand that DLLs run inside the game and I trust this mod's source",
+    'Erro inesperado':
+        'Unexpected error',
+    'Erro inesperado: {erro}. Os detalhes estão no log (Configurações > Abrir logs).':
+        'Unexpected error: {erro}. Details are in the log (Settings > Open logs).',
+    'Erros recentes no log do REFramework':
+        'Recent errors in the REFramework log',
+    'Escolha a pasta do mod':
+        'Choose the mod folder',
+    'Escolha o mod':
+        'Choose the mod',
+    'Espere a operação em andamento terminar para fechar.':
+        'Wait for the current operation to finish before closing.',
+    'Esquecendo registro...':
+        'Forgetting record...',
+    'Esquecer registro':
+        'Forget record',
+    'Esquecer registro (não mexe no jogo)...':
+        "Forget record (doesn't touch the game)...",
+    'Esqueceu o registro de {chave} (arquivos do jogo não mexidos)':
+        'Forgot the record of {chave} (game files untouched)',
+    'Esse arquivo é o carregador do REFramework. Um mod que troca ele pode desligar o REFramework oficial. Prefira instalar o REFramework pela aba REFramework.':
+        'This file is the REFramework loader. A mod that replaces it can disable the official REFramework. Prefer installing REFramework from the REFramework tab.',
+    'Esse zip não parece ser o REFramework (não tem o dinput8.dll na raiz).':
+        "This zip doesn't look like REFramework (there's no dinput8.dll at the root).",
+    'Esse zip tem arquivos que não são do REFramework: {lista}':
+        "This zip has files that aren't part of REFramework: {lista}",
+    'Esta release não publicou o SHA-256, então o Mod Manager não consegue conferir o arquivo além da origem (github.com/{repo}). Instalar mesmo assim?':
+        "This release didn't publish a SHA-256, so the Mod Manager can't verify the file beyond its source (github.com/{repo}). Install anyway?",
+    'Esta versão do pacote não tem addons que estão instalados ({lista}). Desinstale-os antes de importar.':
+        "This version of the package doesn't include addons that are installed ({lista}). Uninstall them before importing.",
+    'Estado':
+        'Status',
+    "Este jogo ainda tem mods instalados pelo Mod Manager. Use 'Restaurar jogo original' antes de tirá-lo da lista.":
+        "This game still has mods installed by the Mod Manager. Use 'Restore original game' before removing it from the list.",
+    'Este lote tem {n} DLL (código nativo)':
+        'This batch has {n} DLL (native code)',
+    'Este pacote parece ser o REFramework. Instale-o pela aba REFramework, que confere a origem e o SHA-256.':
+        'This package looks like REFramework. Install it from the REFramework tab, which verifies its source and SHA-256.',
+    'Este zip é idêntico ao {nome} da release {versao} (github.com/{repo}). Instalar?':
+        'This zip is identical to {nome} from release {versao} (github.com/{repo}). Install?',
+    'Falhou: {detalhe}':
+        'Failed: {detalhe}',
+    'Formato não suportado: use .zip ou uma pasta ({nome}).':
+        'Unsupported format: use a .zip or a folder ({nome}).',
+    'Funciona, mas o Mod Manager não conferiu de onde ele veio. Para ter a origem e o SHA-256 conferidos, reinstale pela aba REFramework.':
+        "It works, but the Mod Manager didn't verify where it came from. To have its source and SHA-256 verified, reinstall it from the REFramework tab.",
+    'Há mods de script instalados que não vão rodar sem ele.':
+        "There are script mods installed that won't run without it.",
+    'Há uma instalação interrompida em {pasta}, mas a pasta do jogo não existe mais. Nada foi mexido; reinstale o jogo na mesma pasta ou descarte a pendência no Diagnóstico.':
+        "There's an interrupted install in {pasta}, but the game folder no longer exists. Nothing was touched; reinstall the game in the same folder or discard the pending install in Diagnostics.",
+    'Há uma versão nova: {v}.':
+        'A new version is available: {v}.',
+    'Idioma':
+        'Language',
+    'Importando {nome}...':
+        'Importing {nome}...',
+    'Importar .zip...':
+        'Import .zip...',
+    'Importar mod':
+        'Import mod',
+    'Importe um .zip (formato do Fluffy Mod Manager ou pastas reframework/ e natives/) ou arraste o arquivo para esta janela. Importar não mexe no jogo: só guarda o pacote na biblioteca do Mod Manager.':
+        "Import a .zip (Fluffy Mod Manager format, or reframework/ and natives/ folders) or drag the file onto this window. Importing doesn't touch the game: it only stores the package in the Mod Manager library.",
+    'Importou o pacote {nome} ({n} addon(s)) de {origem} {sha}':
+        'Imported the package {nome} ({n} addon(s)) from {origem} {sha}',
+    'Instalado pelo Mod Manager':
+        'Installed by the Mod Manager',
+    'Instalado por fora do Mod Manager':
+        'Installed outside the Mod Manager',
+    'Instalado, mas o pacote não está mais na biblioteca. Pode desinstalar normalmente.':
+        'Installed, but the package is no longer in the library. You can uninstall it normally.',
+    'Instalados':
+        'Installed',
+    'Instalando REFramework...':
+        'Installing REFramework...',
+    'Instalar':
+        'Install',
+    'Instalar a versão selecionada':
+        'Install the selected version',
+    'Instalar de um zip...':
+        'Install from a zip...',
+    'Instalar no jogo':
+        'Install in the game',
+    'Instalação interrompida desfeita em {jogo}.':
+        'Interrupted install undone in {jogo}.',
+    'Instalação interrompida pendente':
+        'Interrupted install pending',
+    'Instalou o REFramework de um zip escolhido: {arquivo} (SHA-256 {sha})':
+        'Installed REFramework from a chosen zip: {arquivo} (SHA-256 {sha})',
+    'Instalou {nome} {versao}':
+        'Installed {nome} {versao}',
+    'Instalou {nome} {versao} ({n} arquivo(s), {dll} DLL)':
+        'Installed {nome} {versao} ({n} file(s), {dll} DLL)',
+    'JOGOS':
+        'GAMES',
+    'Jogar':
+        'Play',
+    'Jogo':
+        'Game',
+    'Já existe um backup antigo de {arquivo} em {pasta}. Ele não será sobrescrito; confira essa pasta antes de instalar.':
+        "There's already an old backup of {arquivo} in {pasta}. It won't be overwritten; check that folder before installing.",
+    "Já existe um pacote diferente com o mesmo id ('{id}', vindo de {origem}) e com addons instalados. Renomeie o arquivo antes de importar.":
+        "A different package with the same id ('{id}', from {origem}) already has addons installed. Rename the file before importing.",
+    'Liberado em: {lista}':
+        'Enabled in: {lista}',
+    'Liberar arquivos soltos':
+        'Enable loose files',
+    'Manter os backups':
+        'Keep the backups',
+    'Manter os mods e desinstalar':
+        'Keep the mods and uninstall',
+    'Marcar como visto':
+        'Mark as seen',
+    'Mod':
+        'Mod',
+    'Mods':
+        'Mods',
+    'Mods de script precisam do REFramework. Clique para instalar.':
+        'Script mods need REFramework. Click to install.',
+    'Mods em .pak ainda não são suportados nesta versão.':
+        "Mods in .pak aren't supported in this version yet.",
+    'Mudanças pendentes':
+        'Pending changes',
+    'Mudanças pendentes: {i} para instalar ou atualizar, {r} para remover. Nada mudou no jogo ainda.':
+        'Pending changes: {i} to install or update, {r} to remove. Nothing has changed in the game yet.',
+    'Nada foi alterado no jogo ainda. Tudo o que substitui um arquivo original ganha backup e volta ao desinstalar.':
+        'Nothing has changed in the game yet. Everything that replaces an original file is backed up and comes back when you uninstall.',
+    'Nada para mudar.':
+        'Nothing to change.',
+    'Necessário para mods de script (Lua). Instale pela aba REFramework.':
+        'Required for script mods (Lua). Install it from the REFramework tab.',
+    'Nenhum erro no log (ou o jogo ainda não rodou com o REFramework).':
+        "No errors in the log (or the game hasn't run with REFramework yet).",
+    'Nenhum jogo encontrado':
+        'No games found',
+    "Nenhum jogo encontrado. Use 'Adicionar pasta...'.":
+        "No games found. Use 'Add folder...'.",
+    'Nenhum jogo selecionado':
+        'No game selected',
+    'Nenhum jogo suportado em {pasta} (procurei {lista}).':
+        'No supported game in {pasta} (looked for {lista}).',
+    'Nenhum mod importado para este jogo':
+        'No mods imported for this game',
+    'Nenhum perfil salvo':
+        'No saved profiles',
+    'Nenhuma conexão feita nesta sessão.':
+        'No connections made in this session.',
+    'Nenhuma versão do REFramework para este jogo nas releases oficiais.':
+        'No REFramework version for this game in the official releases.',
+    'Nome do perfil:':
+        'Profile name:',
+    'Novo perfil':
+        'New profile',
+    'Não aplicado:':
+        'Not applied:',
+    'Não deu certo':
+        'Something went wrong',
+    'Não deu para consultar o GitHub agora: {erro}':
+        "Couldn't reach GitHub right now: {erro}",
+    "Não deu para restaurar tudo:\n{falhas}\n\nSe o jogo estiver aberto, feche e tente de novo. Se mantiver os backups, a pasta de dados do Mod Manager fica no PC: instale o app de novo quando quiser e use 'Restaurar jogo original'.":
+        "Couldn't restore everything:\n{falhas}\n\nIf the game is open, close it and try again. If you keep the backups, the Mod Manager data folder stays on your PC: install the app again whenever you want and use 'Restore original game'.",
+    'Não há espaço livre para extrair este pacote ({mb} MB).':
+        "There isn't enough free space to extract this package ({mb} MB).",
+    'Não há instalação pendente.':
+        'No pending install.',
+    'Não instalado':
+        'Not installed',
+    'Não instalados':
+        'Not installed',
+    'Não reconheci o pacote: falta o modinfo.ini e não achei as pastas reframework/ nem natives/.':
+        'Package not recognized: the modinfo.ini is missing and there are no reframework/ or natives/ folders.',
+    'O BestaFera Mod Manager já está aberto.':
+        'BestaFera Mod Manager is already open.',
+    'O SHA-256 deste zip não bate com nenhuma release oficial recente.':
+        "This zip's SHA-256 doesn't match any recent official release.",
+    'O SHA-256 do arquivo baixado não confere com o publicado no GitHub. Nada foi instalado.':
+        "The downloaded file's SHA-256 doesn't match the one published on GitHub. Nothing was installed.",
+    'O Windows bloqueou a escrita em {pasta}. Feche o jogo e confira se a pasta permite escrita (veja a aba Diagnóstico).':
+        'Windows blocked writing to {pasta}. Close the game and check that the folder allows writing (see the Diagnostics tab).',
+    'O Windows bloqueou a remoção de {arquivo}. Feche o jogo e tente de novo.':
+        'Windows blocked removing {arquivo}. Close the game and try again.',
+    "O Windows não deixa gravar em {pasta}. No Game Pass, use a pasta 'Content' de um jogo instalado em XboxGames e confira as permissões da pasta.":
+        "Windows doesn't allow writing to {pasta}. On Game Pass, use the 'Content' folder of a game installed in XboxGames and check the folder permissions.",
+    "O addon '{nome}' tem arquivos repetidos para o mesmo destino: {lista}":
+        "The addon '{nome}' has repeated files for the same destination: {lista}",
+    "O addon em '{pasta}' não tem arquivos.":
+        "The addon in '{pasta}' has no files.",
+    'O addon não está instalado: {chave}':
+        'The addon is not installed: {chave}',
+    'O appxmanifest.xml do jogo está incompleto.':
+        "The game's appxmanifest.xml is incomplete.",
+    'O appxmanifest.xml do jogo tem um identificador inesperado; o jogo não foi aberto.':
+        "The game's appxmanifest.xml has an unexpected identifier; the game was not launched.",
+    'O arquivo baixado não tem o tamanho publicado no GitHub. Nada foi instalado.':
+        "The downloaded file doesn't have the size published on GitHub. Nothing was installed.",
+    'O arquivo passou do tamanho esperado. Download cancelado.':
+        'The file went over the expected size. Download canceled.',
+    'O arquivo é maior que o esperado ({mb} MB). Download cancelado.':
+        'The file is larger than expected ({mb} MB). Download canceled.',
+    'O backup de {arquivo} não conferiu. Nada foi instalado.':
+        "The backup of {arquivo} didn't check out. Nothing was installed.",
+    'O dinput8.dll instalado não é igual a uma release oficial conferida (ou foi trocado depois). Para ter a origem e o SHA-256 conferidos, instale pela lista da aba REFramework.':
+        "The installed dinput8.dll doesn't match a verified official release (or it was replaced afterwards). To have its source and SHA-256 verified, install it from the list in the REFramework tab.",
+    'O jogo está na mesma versão da última checagem':
+        'The game is on the same version as the last check',
+    'O jogo foi atualizado':
+        'The game was updated',
+    'O pacote mudou depois da prévia. Abra a prévia de novo.':
+        'The package changed after the preview. Open the preview again.',
+    'O pacote tem dois addons com o mesmo nome de pasta.':
+        'The package has two addons with the same folder name.',
+    'O que acontece':
+        'What happens',
+    'O que o Mod Manager fez':
+        'What the Mod Manager did',
+    'O servidor respondeu com erro {codigo}. Tente de novo mais tarde.':
+        'The server responded with error {codigo}. Try again later.',
+    'O zip extraído passaria de {gb} GB. Isso não parece um mod.':
+        "The extracted zip would exceed {gb} GB. This doesn't look like a mod.",
+    'O zip tem arquivos demais ({n}). Isso não parece um mod.':
+        "The zip has too many files ({n}). This doesn't look like a mod.",
+    'O zip tem arquivos repetidos que só mudam maiúsculas e minúsculas: {lista}':
+        'The zip has repeated files that only differ in upper and lower case: {lista}',
+    'Pacote recusado por segurança: tem programas ou scripts do Windows, ou arquivos que iriam soltos na raiz do jogo: {lista}':
+        'Package refused for safety: it contains Windows programs or scripts, or files that would land loose in the game root: {lista}',
+    'Pacotes de mod (*.zip)':
+        'Mod packages (*.zip)',
+    'Para jogos em outra pasta ou de outra loja.':
+        'For games in another folder or from another store.',
+    'Para quem já baixou. O Mod Manager compara o hash com as releases oficiais antes de instalar.':
+        "For when you've already downloaded it. The Mod Manager compares the hash with the official releases before installing.",
+    'Pasta do jogo (no Game Pass, a pasta do jogo ou a Content)':
+        'Game folder (on Game Pass, the game folder or its Content folder)',
+    'Pasta manual':
+        'Manual folder',
+    'Pasta...':
+        'Folder...',
+    'Pendência descartada sem mexer no jogo. Diário e backups guardados em {pasta}':
+        'Pending install discarded without touching the game. Journal and backups kept in {pasta}',
+    "Perfil '{nome}' salvo.":
+        "Profile '{nome}' saved.",
+    'Perfil não encontrado: {nome}':
+        'Profile not found: {nome}',
+    'Perfis':
+        'Profiles',
+    'Preparando a prévia...':
+        'Preparing the preview...',
+    'Privacidade e transparência':
+        'Privacy and transparency',
+    'Procura jogos suportados na Steam, no Game Pass, na Epic e no GOG.':
+        'Looks for supported games on Steam, Game Pass, Epic and GOG.',
+    'Procurando jogos...':
+        'Looking for games...',
+    'Procurar jogos':
+        'Find games',
+    'Pronto':
+        'Done',
+    'Provavelmente uma atualização do jogo apagou. Reinstale os addons afetados: {lista}':
+        'A game update probably deleted them. Reinstall the affected addons: {lista}',
+    'Página de releases':
+        'Releases page',
+    'Quando':
+        'When',
+    'REFramework':
+        'REFramework',
+    'REFramework instalado e conferido':
+        'REFramework installed and verified',
+    'REFramework instalado e conferido. Abra o jogo e aperte Insert para ver o menu dele.':
+        'REFramework installed and verified. Open the game and press Insert to see its menu.',
+    'REFramework instalado por fora do Mod Manager':
+        'REFramework installed outside the Mod Manager',
+    'REFramework instalado. Clique para ver detalhes.':
+        'REFramework installed. Click to see details.',
+    'REFramework não instalado':
+        'REFramework not installed',
+    'REFramework sem origem conferida':
+        'REFramework with unverified source',
+    'Recuperação':
+        'Recovery',
+    'Registro esquecido. Os arquivos do jogo não foram mexidos.':
+        'Record forgotten. The game files were not touched.',
+    'Registro esquecido. Os arquivos do jogo não foram mexidos; os originais guardados estão em {pasta}':
+        'Record forgotten. The game files were not touched; the saved originals are in {pasta}',
+    'Registro local de tudo que o Mod Manager fez nos seus jogos, com hash dos arquivos de origem. Fica só no seu PC.':
+        'Local record of everything the Mod Manager did to your games, with hashes of the source files. It stays on your PC only.',
+    'Remove tudo que o Mod Manager instalou neste jogo e devolve os arquivos originais.':
+        'Removes everything the Mod Manager installed in this game and restores the original files.',
+    'Removendo pacote...':
+        'Removing package...',
+    'Remover':
+        'Remove',
+    'Remover do jogo':
+        'Remove from the game',
+    'Removeu o pacote {pacote} da biblioteca':
+        'Removed the package {pacote} from the library',
+    'Resposta grande demais de {host}.':
+        'Response too large from {host}.',
+    'Restaurando os jogos. Não feche esta janela...':
+        "Restoring the games. Don't close this window...",
+    'Restaurar devolve os arquivos originais de cada jogo e tira tudo o que o Mod Manager instalou (mods e ferramentas como o REFramework). Depois disso, nada do Mod Manager fica no seu PC.\n\nSe mantiver os mods, eles continuam funcionando, mas os backups dos arquivos originais são apagados junto com o app. Para voltar um jogo ao original depois, só verificando os arquivos dele na loja (Steam, app Xbox, Epic ou GOG).':
+        "Restoring puts back each game's original files and removes everything the Mod Manager installed (mods and tools such as REFramework). After that, nothing from the Mod Manager is left on your PC.\n\nIf you keep the mods, they keep working, but the backups of the original files are deleted along with the app. To bring a game back to its original state later, you would have to verify its files in the store (Steam, Xbox app, Epic or GOG).",
+    'Restaurar jogo original...':
+        'Restore original game...',
+    'Restaurar os jogos e desinstalar':
+        'Restore the games and uninstall',
+    'Revisar e aplicar...':
+        'Review and apply...',
+    'Revisar mudanças':
+        'Review changes',
+    'Revise antes de aplicar':
+        'Review before applying',
+    'Revisão: {r}':
+        'Revision: {r}',
+    'SHA-256 publicado: {h}':
+        'Published SHA-256: {h}',
+    'Salvando perfil...':
+        'Saving profile...',
+    'Salvar o que está instalado agora...':
+        'Save what is installed now...',
+    'Salvou o perfil {nome}':
+        'Saved the profile {nome}',
+    'Scripts que merecem atenção':
+        'Scripts worth a look',
+    'Selecione um mod':
+        'Select a mod',
+    'Sem conexão com {host}. Confira a internet.':
+        'No connection to {host}. Check your internet.',
+    'Sem internet: não deu para comparar o zip com as releases oficiais.':
+        "No internet: couldn't compare the zip with the official releases.",
+    'Seus jogos ainda têm coisas instaladas pelo Mod Manager':
+        'Your games still have things installed by the Mod Manager',
+    'Sobre':
+        'About',
+    'Substitui o dinput8.dll':
+        'Replaces dinput8.dll',
+    'Tamanho':
+        'Size',
+    'Tentar de novo':
+        'Try again',
+    'Tipo':
+        'Type',
+    'Tirar da lista':
+        'Remove from list',
+    'Tirar da lista...':
+        'Remove from list...',
+    "Tirar o pacote '{pacote}' da biblioteca? O jogo não é alterado; para usar de novo, importe o arquivo outra vez.":
+        "Remove the package '{pacote}' from the library? The game isn't changed; to use it again, import the file again.",
+    'Tirar o pacote da biblioteca...':
+        'Remove the package from the library...',
+    "Tirar {jogo} da lista? O jogo não é alterado; 'Procurar jogos' acha ele de novo.":
+        "Remove {jogo} from the list? The game isn't changed; 'Find games' will find it again.",
+    'Todos':
+        'All',
+    'Um arquivo do pacote sumiu da biblioteca: {arquivo}. Importe o pacote de novo.':
+        'A package file disappeared from the library: {arquivo}. Import the package again.',
+    'Um perfil guarda quais addons estão instalados (por exemplo "zoeira" e "jogo limpo"). Aplicar um perfil mostra a prévia e então troca tudo de uma vez. O REFramework nunca entra em perfil.':
+        'A profile stores which addons are installed (for example "chaos" and "clean game"). Applying a profile shows the preview and then switches everything at once. REFramework is never part of a profile.',
+    'Uma instalação anterior ficou pela metade e não deu para desfazer tudo ({detalhes}). Feche o jogo e tente de novo.':
+        "A previous install was left halfway and it couldn't all be undone ({detalhes}). Close the game and try again.",
+    "Uma instalação ficou pela metade e não pôde ser desfeita sozinha. Feche o jogo e tente instalar ou desinstalar algo (o Mod Manager tenta desfazer antes). Se continuar, 'Corrigir' descarta a pendência SEM mexer no jogo e guarda o diário e os backups.":
+        "An install was left halfway and couldn't be undone automatically. Close the game and try installing or uninstalling something (the Mod Manager tries to undo it first). If it persists, 'Fix' discards the pending install WITHOUT touching the game and keeps the journal and backups.",
+    'Usa o REFramework de praydog (licença MIT) e o Qt for Python (PySide6, licença LGPL). Não é afiliado à Capcom.':
+        "Uses praydog's REFramework (MIT license) and Qt for Python (PySide6, LGPL license). Not affiliated with Capcom.",
+    "Use só se desinstalar não funciona.\n\nO Mod Manager vai parar de controlar '{nome}'. Os arquivos ficam no jogo como estão e os backups vão para a pasta 'alterados'.":
+        "Only use this if uninstalling doesn't work.\n\nThe Mod Manager will stop managing '{nome}'. The files stay in the game as they are and the backups go to the 'alterados' folder.",
+    'Vale ao abrir o Mod Manager de novo.':
+        'Takes effect the next time you open the Mod Manager.',
+    'Ver o projeto oficial no GitHub':
+        'See the official project on GitHub',
+    'Verificando...':
+        'Checking...',
+    'Verificar agora':
+        'Check now',
+    'Verificar de novo':
+        'Check again',
+    'Versão':
+        'Version',
+    'Versão instalada. Clique para verificar se há uma nova.':
+        'Installed version. Click to check for a new one.',
+    'Versão nova registrada.':
+        'New version recorded.',
+    'Versões oficiais disponíveis':
+        'Official versions available',
+    'Você está na versão mais recente.':
+        "You're on the latest version.",
+    'Zip do REFramework':
+        'REFramework zip',
+    'a unidade {unidade} não está conectada':
+        'the drive {unidade} is not connected',
+    'addon de {base}':
+        'addon for {base}',
+    'ainda há arquivos instalados':
+        'files are still installed',
+    'appxmanifest.xml não encontrado em {pasta}':
+        'appxmanifest.xml not found in {pasta}',
+    'arquivo novo':
+        'new file',
+    'arquivos novos':
+        'new files',
+    'atualização disponível':
+        'update available',
+    'conferido':
+        'verified',
+    'conferido com o publicado':
+        'matches the published hash',
+    'dados':
+        'data',
+    'específico deste jogo (release antiga)':
+        'specific to this game (old release)',
+    'estável':
+        'stable',
+    'instalado':
+        'installed',
+    'instalado, pacote removido':
+        'installed, package removed',
+    'necessário para mods de script':
+        'required for script mods',
+    'não será aplicado':
+        "won't be applied",
+    'origem não conferida':
+        'source not verified',
+    'originais vão para o backup':
+        'originals go to the backup',
+    'para instalar ou atualizar':
+        'to install or update',
+    'para remover':
+        'to remove',
+    'pode abrir programas do Windows':
+        'can launch Windows programs',
+    'pode apagar ou renomear arquivos':
+        'can delete or rename files',
+    'pode carregar DLL':
+        'can load a DLL',
+    'por {autor}':
+        'by {autor}',
+    'sai do jogo (o original volta, se havia)':
+        'leaves the game (the original comes back, if there was one)',
+    'script Lua':
+        'Lua script',
+    'script grande demais para conferir':
+        'script too large to check',
+    'sem REFramework':
+        'no REFramework',
+    'sem SHA-256 publicado nesta release':
+        'no SHA-256 published in this release',
+    'sem hash publicado':
+        'no published hash',
+    'será atualizado':
+        'will be updated',
+    'será instalado':
+        'will be installed',
+    'será removido':
+        'will be removed',
+    'substitui o original (vai para o backup)':
+        'replaces the original (goes to the backup)',
+    'universal, para todos os jogos':
+        'universal, for all games',
+    '{arquivo} foi alterado depois da instalação (edição ou atualização do jogo) e foi mantido. O original antigo está em {pasta}':
+        '{arquivo} was changed after the install (edit or game update) and was kept. The old original is in {pasta}',
+    '{arquivo} foi alterado por fora (talvez por uma atualização do jogo) e foi mantido no jogo.':
+        '{arquivo} was changed outside the Mod Manager (maybe by a game update) and was kept in the game.',
+    '{arquivo} não estava mais no jogo e o original antigo não foi devolvido. Ele está em {pasta}':
+        '{arquivo} was no longer in the game, so the old original was not put back. It is in {pasta}',
+    '{arquivo} tinha sido alterado por fora; cópia guardada em {pasta}':
+        '{arquivo} had been changed outside the Mod Manager; a copy was saved in {pasta}',
+    "{arquivo}: o backup do original está corrompido; o arquivo foi mantido no jogo. Use 'Verificar arquivos' da loja do jogo para recuperar o original.":
+        "{arquivo}: the original's backup is corrupted; the file was kept in the game. Use the store's 'Verify files' to recover the original.",
+    '{arquivo}: o backup do original não foi encontrado; o arquivo foi mantido no jogo.':
+        "{arquivo}: the original's backup was not found; the file was kept in the game.",
+    '{arquivo}: o original não confere com o backup; nada foi sobrescrito':
+        "{arquivo}: the original doesn't match the backup; nothing was overwritten",
+    '{erro}\n\nOs detalhes estão no log (Configurações > Abrir logs).':
+        '{erro}\n\nDetails are in the log (Settings > Open logs).',
+    '{erro}. Não deu para desfazer tudo agora ({detalhes}); o Mod Manager tenta de novo na próxima operação.':
+        "{erro}. It couldn't all be undone now ({detalhes}); the Mod Manager will try again on the next operation.",
+    '{lista}. Isso é só um sinal: há usos legítimos, e um script pode esconder o que faz. Na dúvida, pergunte ao autor.':
+        '{lista}. This is only a hint: there are legitimate uses, and a script can hide what it does. When in doubt, ask the author.',
+    '{nome}   ·   {n} addon(s)':
+        '{nome}   ·   {n} addon(s)',
+    '{nome} importado. Marque os addons e clique em Revisar e aplicar.':
+        '{nome} imported. Tick the addons and click Review and apply.',
+    '{nome} não é um REFramework oficial para {jogo}.':
+        '{nome} is not an official REFramework for {jogo}.',
+    '{n} DLL':
+        '{n} DLL',
+    '{n} arquivo(s)':
+        '{n} file(s)',
+    '{n} arquivo(s) de mod sumiram':
+        '{n} mod file(s) went missing',
+    '{n} arquivo(s), {tamanho}':
+        '{n} file(s), {tamanho}',
+    '{n} item(ns) não podem ser aplicados':
+        "{n} item(s) can't be applied",
+    '{n} jogo(s) encontrado(s).':
+        '{n} game(s) found.',
+    '{n} mod(s)':
+        '{n} mod(s)',
+    '{n} mod(s) e o REFramework':
+        '{n} mod(s) and REFramework',
+    '{n} mudança(s) aplicada(s).':
+        '{n} change(s) applied.',
+    '{n} script(s) Lua':
+        '{n} Lua script(s)',
+    '{opcao} está false em {arquivo}: os mods em natives/ não carregam.':
+        "{opcao} is false in {arquivo}: mods in natives/ won't load.",
+    '{pacote} (fora da biblioteca)':
+        '{pacote} (outside the library)',
+    '• Sem telemetria, sem conta, sem anúncio. Nada sobre você é enviado.\n• O Mod Manager só acessa a internet quando você baixa uma ferramenta de jogo (como o REFramework) ou verifica atualizações, e só nos endereços api.github.com e github.com.\n• Tudo o que ele fez fica na aba Atividade. Backups, biblioteca e logs ficam na pasta de dados.':
+        '• No telemetry, no account, no ads. Nothing about you is sent.\n• The Mod Manager only goes online when you download a game tool (such as REFramework) or check for updates, and only to api.github.com and github.com.\n• Everything it did is in the Activity tab. Backups, library and logs are in the data folder.',
+}

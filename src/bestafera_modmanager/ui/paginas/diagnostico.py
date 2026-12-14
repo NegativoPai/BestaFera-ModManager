@@ -1,0 +1,156 @@
+"""Aba Diagnóstico: checagens antes de jogar (cada uma com sua correção), erros do log do
+REFramework e a saída "Restaurar jogo original".
+
+Cada jogo tem o seu diagnóstico: o último resultado fica guardado por jogo, então trocar de jogo
+mostra na hora o diagnóstico dele (e verifica de novo em segundo plano), e uma verificação que
+termina depois da troca nunca aparece no jogo errado."""
+
+from __future__ import annotations
+
+from PySide6.QtCore import Qt
+from PySide6.QtGui import QColor
+from PySide6.QtWidgets import QListWidget, QListWidgetItem, QScrollArea, QVBoxLayout, QWidget
+
+from ...aplicacao import EntradaLog, ModManager
+from ...dominio.modelos import JogoInstalado, Verificacao
+from ...i18n import marcar, t
+from .. import dialogos, tema
+from ..executor import Executor
+from ..widgets import Cartao, botao, linha, rotulo
+from .base import Pagina
+
+_ROTULO_CORRECAO = {
+    "loose": marcar("Liberar arquivos soltos"),
+    "atualizacao_vista": marcar("Marcar como visto"),
+    "descartar_diario": marcar("Descartar pendência..."),
+}
+
+
+Resultado = tuple[list[Verificacao], list[EntradaLog]]
+
+
+class PaginaDiagnostico(Pagina):
+    titulo = marcar("Diagnóstico")
+
+    def __init__(self, mm: ModManager, executor: Executor, parent: QWidget | None = None):
+        super().__init__(mm, executor, parent)
+        self._por_jogo: dict[str, Resultado] = {}  # último diagnóstico de cada jogo, pela chave do jogo
+        verificar = botao(t("Verificar de novo"), "primario")
+        verificar.clicked.connect(self.atualizar)
+        restaurar = botao(
+            t("Restaurar jogo original..."),
+            "perigo",
+            t("Remove tudo que o Mod Manager instalou neste jogo e devolve os arquivos originais."),
+        )
+        restaurar.clicked.connect(self._restaurar)
+
+        self.cartoes = QWidget()
+        self.lista_cartoes = QVBoxLayout(self.cartoes)
+        self.lista_cartoes.setContentsMargins(0, 0, 4, 0)
+        self.lista_cartoes.setSpacing(8)
+        rolagem = QScrollArea()
+        rolagem.setWidgetResizable(True)
+        rolagem.setFrameShape(QScrollArea.Shape.NoFrame)
+        rolagem.setWidget(self.cartoes)
+
+        self.log = QListWidget()
+        self.log.setWordWrap(True)
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(16, 14, 16, 14)
+        layout.setSpacing(10)
+        layout.addLayout(linha(verificar, restaurar))
+        layout.addWidget(rolagem, 3)
+        layout.addWidget(rotulo(t("Erros recentes no log do REFramework"), "secao"))
+        layout.addWidget(self.log, 2)
+
+    def definir_jogo(self, jogo: JogoInstalado | None) -> None:
+        if jogo != self.jogo:
+            guardado = self._por_jogo.get(jogo.chave) if jogo else None
+            if guardado:
+                self._mostrar(guardado)
+            else:
+                self._limpar(t("Verificando...") if jogo else "")
+        super().definir_jogo(jogo)
+
+    def atualizar(self) -> None:
+        jogo = self.jogo
+        if jogo:
+            self.rodar(
+                t("Verificando..."),
+                lambda: (self.mm.verificar(jogo), self.mm.erros_do_log(jogo)),
+                ao_concluir=lambda resultado: self._guardar(jogo, resultado),
+                recarregar=False,
+            )
+
+    def _guardar(self, jogo: JogoInstalado, resultado: Resultado) -> None:
+        """Guarda o resultado no jogo dele; só mostra se esse jogo ainda é o selecionado."""
+        self._por_jogo[jogo.chave] = resultado
+        self.se_ainda_for(jogo, self._mostrar)(resultado)
+
+    def _esvaziar(self) -> None:
+        while self.lista_cartoes.count():
+            w = self.lista_cartoes.takeAt(0).widget()
+            if w:
+                w.deleteLater()
+        self.log.clear()
+
+    def _limpar(self, aviso: str) -> None:
+        """Tela sem diagnóstico (jogo ainda não verificado nesta sessão, ou nenhum jogo)."""
+        self._esvaziar()
+        if aviso:
+            self.lista_cartoes.addWidget(rotulo(aviso, "fraco"))
+        self.lista_cartoes.addStretch(1)
+
+    def _mostrar(self, resultado: Resultado) -> None:
+        verificacoes, erros = resultado
+        self._esvaziar()
+        for v in sorted(verificacoes, key=lambda v: ["erro", "aviso", "ok"].index(v.gravidade.value)):
+            self.lista_cartoes.addWidget(self._cartao(v))
+        self.lista_cartoes.addStretch(1)
+        if not erros:
+            self.log.addItem(t("Nenhum erro no log (ou o jogo ainda não rodou com o REFramework)."))
+        for e in reversed(erros):
+            item = QListWidgetItem("[%s] %s" % (e.quando, e.mensagem))
+            item.setForeground(QColor(tema.ERRO if e.e_script else tema.TEXTO_FRACO))
+            self.log.addItem(item)
+
+    def _cartao(self, v: Verificacao) -> Cartao:
+        cor = tema.COR_GRAVIDADE[v.gravidade.value]
+        c = Cartao(margem=12)
+        c.setStyleSheet("QFrame#cartao { border-left: 3px solid %s; }" % cor)
+        titulo = rotulo(v.titulo, "secao")
+        titulo.setStyleSheet("color: %s;" % cor)
+        c.corpo.addWidget(titulo)
+        if v.detalhe:
+            detalhe = rotulo(v.detalhe, "fraco", quebra=True)
+            detalhe.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+            c.corpo.addWidget(detalhe)
+        if v.corrigivel:
+            corrigir = botao(t(_ROTULO_CORRECAO.get(v.codigo, marcar("Corrigir"))))
+            corrigir.clicked.connect(lambda _=False, codigo=v.codigo: self._corrigir(codigo))
+            c.corpo.addLayout(linha(corrigir))
+        return c
+
+    def _corrigir(self, codigo: str) -> None:
+        jogo = self.jogo
+        if not jogo:
+            return
+        if codigo == "descartar_diario" and not dialogos.confirmar(
+            self,
+            t(
+                "Descartar a instalação pendente? O jogo não é mexido; o diário e os backups vão para a "
+                "pasta 'alterados' dos dados do Mod Manager."
+            ),
+            sim=t("Descartar"),
+        ):
+            return
+        self.rodar(
+            t("Corrigindo..."),
+            lambda: self.mm.corrigir(jogo, codigo),
+            ao_concluir=lambda msg: (self.mensagem.emit(msg), self.jogo_alterado.emit()),
+        )
+
+    def _restaurar(self) -> None:
+        jogo = self.jogo
+        if jogo:
+            self.revisar_e_aplicar(lambda: self.mm.restaurar_original(jogo), ao_terminar=self.atualizar)

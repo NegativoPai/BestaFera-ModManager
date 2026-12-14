@@ -1,0 +1,393 @@
+"""Janela principal: jogos na lateral, cabeçalho do jogo, abas e barra de status com a versão."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+from PySide6.QtCore import QByteArray, QFileInfo, QPoint, QSize, Qt
+from PySide6.QtGui import QCloseEvent, QDragEnterEvent, QDropEvent, QPixmap
+from PySide6.QtWidgets import (
+    QFileDialog,
+    QFileIconProvider,
+    QFrame,
+    QHBoxLayout,
+    QListWidget,
+    QListWidgetItem,
+    QMainWindow,
+    QMenu,
+    QTabWidget,
+    QVBoxLayout,
+    QWidget,
+)
+
+from .. import NOME_APP, __version__
+from ..aplicacao import ModManager, NovaVersao
+from ..dominio.erros import ModManagerErro
+from ..dominio.modelos import JogoInstalado
+from ..i18n import t
+from ..nucleo import reframework
+from . import dialogos, tema
+from .executor import Executor
+from .paginas.atividade import PaginaAtividade
+from .paginas.base import Pagina
+from .paginas.configuracoes import PaginaConfiguracoes
+from .paginas.diagnostico import PaginaDiagnostico
+from .paginas.mods import PaginaMods
+from .paginas.perfis import PaginaPerfis
+from .paginas.reframework import PaginaREFramework
+from .recursos import caminho as caminho_recurso
+from .widgets import Selo, abrir_link, abrir_pasta, botao, dica_segura, nome_loja, rotulo
+
+
+class JanelaPrincipal(QMainWindow):
+    def __init__(self, mm: ModManager):
+        super().__init__()
+        self.mm = mm
+        self.executor = Executor(self)
+        self.executor.ocupado.connect(self._ocupado)
+        self._jogos: list[JogoInstalado] = []
+        self._nova_versao: NovaVersao | None = None
+        self.setWindowTitle(NOME_APP)
+        self.setMinimumSize(980, 620)
+        self.resize(1240, 780)
+        self.setAcceptDrops(True)
+        self._montar()
+        self._restaurar_janela()
+        self.executor.rodar(
+            t("Conferindo instalações interrompidas..."),
+            self.mm.recuperar_pendencias,
+            self._avisar_recuperacao,
+            lambda m: dialogos.erro(self, m),
+        )
+        self._carregar_jogos(detectar=not self.mm.jogos())
+        if self.mm.config().verificar_atualizacoes:
+            self._checar_atualizacao(automatico=True)
+
+    # ---- montagem -----------------------------------------------------------------------
+    def _montar(self) -> None:
+        self.mods = PaginaMods(self.mm, self.executor)
+        self.config = PaginaConfiguracoes(self.mm, self.executor)
+        self.paginas: list[Pagina] = [
+            self.mods,
+            PaginaPerfis(self.mm, self.executor),
+            PaginaREFramework(self.mm, self.executor),
+            PaginaDiagnostico(self.mm, self.executor),
+            PaginaAtividade(self.mm, self.executor),
+            self.config,
+        ]
+        self.abas = QTabWidget()
+        self.abas.setDocumentMode(True)
+        self.abas.tabBar().setDrawBase(False)
+        for p in self.paginas:
+            self.abas.addTab(p, p.titulo_traduzido())
+            p.mensagem.connect(lambda m: self.statusBar().showMessage(m, 8000))
+            p.jogo_alterado.connect(self._jogo_alterado)
+        self.abas.currentChanged.connect(lambda i: self.paginas[i].atualizar())
+        self.config.verificar_atualizacao.connect(lambda: self._checar_atualizacao(automatico=False))
+
+        corpo = QWidget()
+        cv = QVBoxLayout(corpo)
+        cv.setContentsMargins(0, 0, 0, 0)
+        cv.setSpacing(0)
+        cv.addWidget(self._cabecalho())
+        cv.addWidget(self.abas, 1)
+
+        raiz = QWidget()
+        rh = QHBoxLayout(raiz)
+        rh.setContentsMargins(0, 0, 0, 0)
+        rh.setSpacing(0)
+        rh.addWidget(self._barra_lateral())
+        rh.addWidget(corpo, 1)
+        self.setCentralWidget(raiz)
+
+        self.versao = botao("v" + __version__, "link")
+        self.versao.clicked.connect(self._clicar_versao)
+        self.statusBar().addPermanentWidget(self.versao)
+        self._pintar_versao(None)
+
+    def _barra_lateral(self) -> QFrame:
+        barra = QFrame()
+        self.barra_lateral = barra
+        barra.setObjectName("barraLateral")
+        barra.setFixedWidth(260)
+        self.lista_jogos = QListWidget()
+        self.lista_jogos.setObjectName("listaJogos")
+        self.lista_jogos.setIconSize(QSize(32, 32))
+        self.lista_jogos.currentRowChanged.connect(self._selecionar_jogo)
+        self.lista_jogos.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+        self.lista_jogos.customContextMenuRequested.connect(self._menu_jogo)
+        detectar = botao(
+            t("Procurar jogos"), dica=t("Procura jogos suportados na Steam, no Game Pass, na Epic e no GOG.")
+        )
+        detectar.clicked.connect(lambda: self._carregar_jogos(detectar=True))
+        adicionar = botao(t("Adicionar pasta..."), dica=t("Para jogos em outra pasta ou de outra loja."))
+        adicionar.clicked.connect(self._adicionar_pasta)
+        v = QVBoxLayout(barra)
+        v.setContentsMargins(14, 18, 14, 14)
+        v.setSpacing(8)
+        marca = QHBoxLayout()
+        marca.setSpacing(10)
+        icone = rotulo("")
+        arquivo_icone = caminho_recurso("marca.png")  # só o símbolo: a barra lateral já é escura
+        if arquivo_icone.exists():
+            icone.setPixmap(
+                QPixmap(str(arquivo_icone)).scaled(
+                    40, 40, Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation
+                )
+            )
+        nomes = QVBoxLayout()
+        nomes.setSpacing(0)
+        nomes.addWidget(rotulo("BESTA FERA", "marca"))
+        nomes.addWidget(rotulo("MOD MANAGER", "marcaSub"))
+        marca.addWidget(icone)
+        marca.addLayout(nomes, 1)
+        v.addLayout(marca)
+        v.addSpacing(14)
+        v.addWidget(rotulo(t("JOGOS"), "rotuloLateral"))
+        v.addWidget(self.lista_jogos, 1)
+        v.addWidget(detectar)
+        v.addWidget(adicionar)
+        return barra
+
+    def _cabecalho(self) -> QFrame:
+        cab = QFrame()
+        cab.setObjectName("cabecalho")
+        self.titulo = rotulo(t("Nenhum jogo selecionado"), "titulo")
+        self.subtitulo = rotulo("", "fraco")
+        self.selo_rf = Selo()
+        self.selo_rf.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.selo_rf.mousePressEvent = lambda _e: self.abas.setCurrentWidget(self.paginas[2])
+        textos = QVBoxLayout()
+        textos.setSpacing(2)
+        topo = QHBoxLayout()
+        topo.setSpacing(10)
+        topo.addWidget(self.titulo)
+        topo.addWidget(self.selo_rf)
+        topo.addStretch(1)
+        textos.addLayout(topo)
+        textos.addWidget(self.subtitulo)
+        self.abrir_pasta = botao(t("Abrir pasta do jogo"))
+        self.abrir_pasta.clicked.connect(lambda: self._jogo_atual() and abrir_pasta(self._jogo_atual().pasta))
+        self.jogar = botao(t("Jogar"), "primario")
+        self.jogar.setMinimumWidth(130)
+        self.jogar.clicked.connect(self._jogar)
+        h = QHBoxLayout(cab)
+        h.setContentsMargins(22, 16, 22, 16)
+        h.addLayout(textos, 1)
+        h.addWidget(self.abrir_pasta)
+        h.addWidget(self.jogar)
+        return cab
+
+    # ---- jogos ---------------------------------------------------------------------------
+    def _carregar_jogos(self, detectar: bool) -> None:
+        if detectar:
+            self.executor.rodar(
+                t("Procurando jogos..."),
+                self.mm.detectar_jogos,
+                lambda jogos: self._mostrar_jogos(jogos, avisar=True),
+                lambda m: dialogos.erro(self, m),
+            )
+        else:
+            self._mostrar_jogos(self.mm.jogos())
+
+    def _mostrar_jogos(self, jogos: list[JogoInstalado], avisar: bool = False, selecionar: str = "") -> None:
+        anterior = self._jogo_atual()
+        alvo = selecionar or (anterior.chave if anterior else self.mm.config().ultimo_jogo)
+        self._jogos = jogos
+        self.lista_jogos.blockSignals(True)
+        self.lista_jogos.clear()
+        icones = QFileIconProvider()
+        linha_alvo = 0
+        for i, j in enumerate(jogos):
+            item = QListWidgetItem("%s\n%s" % (j.definicao.nome, nome_loja(j.loja)))
+            exe = j.pasta / j.definicao.executaveis[0]
+            if exe.exists():
+                item.setIcon(icones.icon(QFileInfo(str(exe))))
+            item.setToolTip(dica_segura(str(j.pasta)))
+            self.lista_jogos.addItem(item)
+            if j.chave == alvo:
+                linha_alvo = i
+        self.lista_jogos.blockSignals(False)
+        if jogos:
+            self.lista_jogos.setCurrentRow(linha_alvo)
+            self._selecionar_jogo(linha_alvo)
+        else:
+            self._selecionar_jogo(-1)
+        if avisar:
+            self.statusBar().showMessage(
+                t("{n} jogo(s) encontrado(s).", n=len(jogos))
+                if jogos
+                else t("Nenhum jogo encontrado. Use 'Adicionar pasta...'."),
+                8000,
+            )
+
+    def _adicionar_pasta(self) -> None:
+        caminho = QFileDialog.getExistingDirectory(
+            self, t("Pasta do jogo (no Game Pass, a pasta do jogo ou a Content)")
+        )
+        if caminho:
+            self.executor.rodar(
+                t("Adicionando jogo..."),
+                lambda: self.mm.adicionar_jogo(Path(caminho)),
+                lambda jogo: self._mostrar_jogos(self.mm.jogos(), selecionar=jogo.chave),
+                lambda m: dialogos.erro(self, m),
+            )
+
+    def _jogo_atual(self) -> JogoInstalado | None:
+        linha = self.lista_jogos.currentRow()
+        return self._jogos[linha] if 0 <= linha < len(self._jogos) else None
+
+    def _selecionar_jogo(self, linha: int) -> None:
+        jogo = self._jogos[linha] if 0 <= linha < len(self._jogos) else None
+        self.titulo.setText(
+            jogo.definicao.nome
+            if jogo
+            else (t("Nenhum jogo selecionado") if self._jogos else t("Nenhum jogo encontrado"))
+        )
+        self.subtitulo.setText(
+            "%s  ·  %s" % (nome_loja(jogo.loja), jogo.pasta)
+            if jogo
+            else t("Clique em Procurar jogos ou em Adicionar pasta.")
+        )
+        for w in (self.jogar, self.abrir_pasta):
+            w.setEnabled(jogo is not None)
+        for i, p in enumerate(self.paginas):
+            p.definir_jogo(jogo)
+            self.abas.setTabVisible(i, p.aplica_a(jogo))
+        self._pintar_selo_rf(jogo)
+        if jogo:
+            config = self.mm.config()
+            config.ultimo_jogo = jogo.chave
+            self.mm.salvar_config(config)
+        self.paginas[self.abas.currentIndex()].atualizar()
+
+    def _pintar_selo_rf(self, jogo: JogoInstalado | None) -> None:
+        situacao = self.mm.reframework_situacao(jogo) if jogo and jogo.definicao.usa_reframework else ""
+        if not situacao:
+            self.selo_rf.definir("")
+        elif situacao != reframework.AUSENTE:
+            self.selo_rf.definir("REFramework", "ok" if situacao == reframework.CONFERIDO else "aviso")
+            self.selo_rf.setToolTip(t("REFramework instalado. Clique para ver detalhes."))
+        else:
+            self.selo_rf.definir(t("sem REFramework"), "neutro")
+            self.selo_rf.setToolTip(t("Mods de script precisam do REFramework. Clique para instalar."))
+
+    def _jogo_alterado(self) -> None:
+        self._pintar_selo_rf(self._jogo_atual())
+        atual = self.paginas[self.abas.currentIndex()]
+        if atual is not self.mods:
+            self.mods.atualizar()
+        atual.atualizar()
+
+    def _menu_jogo(self, pos: QPoint) -> None:
+        item = self.lista_jogos.itemAt(pos)
+        if not item:
+            return
+        jogo = self._jogos[self.lista_jogos.row(item)]
+        menu = QMenu(self)
+        menu.addAction(t("Abrir pasta do jogo"), lambda: abrir_pasta(jogo.pasta))
+        menu.addAction(t("Tirar da lista..."), lambda: self._tirar_da_lista(jogo))
+        menu.exec(self.lista_jogos.viewport().mapToGlobal(pos))
+
+    def _tirar_da_lista(self, jogo: JogoInstalado) -> None:
+        if dialogos.confirmar(
+            self,
+            t(
+                "Tirar {jogo} da lista? O jogo não é alterado; 'Procurar jogos' acha ele de novo.",
+                jogo=jogo.definicao.nome,
+            ),
+            sim=t("Tirar da lista"),
+        ):
+            try:
+                self.mm.remover_jogo_da_lista(jogo)
+            except ModManagerErro as e:
+                dialogos.erro(self, str(e))
+                return
+            self._mostrar_jogos(self.mm.jogos())
+
+    def _jogar(self) -> None:
+        jogo = self._jogo_atual()
+        if not jogo:
+            return
+        try:
+            self.mm.lancar(jogo)
+            self.statusBar().showMessage(t("Abrindo {jogo}...", jogo=jogo.definicao.nome), 5000)
+        except (ModManagerErro, OSError) as e:  # abrir depende do Windows e do launcher: vira aviso
+            dialogos.erro(self, str(e))
+
+    def _avisar_recuperacao(self, feitos: list[str]) -> None:
+        if feitos:
+            dialogos.info(self, "\n".join(feitos), t("Recuperação"))
+
+    # ---- versão ----------------------------------------------------------------------------
+    def _checar_atualizacao(self, automatico: bool) -> None:
+        def ok(nova: NovaVersao | None) -> None:
+            self._pintar_versao(nova, conferido=True)
+            if not automatico:
+                dialogos.info(
+                    self,
+                    t("Há uma versão nova: {v}.", v=nova.versao) if nova else t("Você está na versão mais recente."),
+                )
+
+        def falha(msg: str) -> None:
+            if not automatico:
+                dialogos.erro(self, msg)
+
+        self.executor.rodar_sem_bloquear(self.mm.verificar_atualizacao, ok, falha)
+
+    def _pintar_versao(self, nova: NovaVersao | None, conferido: bool = False) -> None:
+        self._nova_versao = nova
+        if nova:
+            cor, dica = (
+                tema.ERRO,
+                t("Desatualizado: a versão {v} está disponível. Clique para abrir a página.", v=nova.versao),
+            )
+        elif conferido:
+            cor, dica = tema.OK, t("Você está na versão mais recente.")
+        else:
+            cor, dica = tema.TEXTO_APAGADO, t("Versão instalada. Clique para verificar se há uma nova.")
+        self.versao.setStyleSheet("QPushButton#link { color: %s; font-weight: 600; padding: 0 8px; }" % cor)
+        self.versao.setToolTip(dica_segura(dica))
+
+    def _clicar_versao(self) -> None:
+        if self._nova_versao:
+            abrir_link(self._nova_versao.pagina)
+        else:
+            self._checar_atualizacao(automatico=False)
+
+    # ---- estado ocupado, janela e arrastar ---------------------------------------------------
+    def _ocupado(self, ocupado: bool, descricao: str) -> None:
+        for w in (self.abas, self.barra_lateral, self.jogar, self.abrir_pasta):
+            w.setEnabled(not ocupado)
+        if not ocupado:
+            jogo = self._jogo_atual()
+            for w in (self.jogar, self.abrir_pasta):
+                w.setEnabled(jogo is not None)
+        self.setCursor(Qt.CursorShape.BusyCursor if ocupado else Qt.CursorShape.ArrowCursor)
+        if ocupado:
+            self.statusBar().showMessage(descricao)
+        else:
+            self.statusBar().clearMessage()
+
+    def _restaurar_janela(self) -> None:
+        geometria = self.mm.config().geometria
+        if geometria:
+            self.restoreGeometry(QByteArray.fromHex(geometria.encode("ascii")))
+
+    def closeEvent(self, evento: QCloseEvent) -> None:
+        if self.executor.trabalhando:  # fechar no meio de uma instalação: o diário desfaria, mas é melhor esperar
+            evento.ignore()
+            self.statusBar().showMessage(t("Espere a operação em andamento terminar para fechar."), 6000)
+            return
+        config = self.mm.config()
+        config.geometria = bytes(self.saveGeometry().toHex()).decode("ascii")
+        self.mm.salvar_config(config)
+        super().closeEvent(evento)
+
+    def dragEnterEvent(self, evento: QDragEnterEvent) -> None:
+        if evento.mimeData().hasUrls() and self._jogo_atual():
+            evento.acceptProposedAction()
+
+    def dropEvent(self, evento: QDropEvent) -> None:
+        self.abas.setCurrentWidget(self.mods)
+        self.mods.dropEvent(evento)

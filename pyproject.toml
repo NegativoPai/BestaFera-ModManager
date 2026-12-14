@@ -1,0 +1,48 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "bestafera-modmanager"
+version = "0.1.0"
+description = "Gerenciador de mods com backup, prévia transparente e segurança (RE Engine primeiro)."
+authors = [{ name = "NegativoPai" }]
+requires-python = ">=3.12"
+dependencies = ["PySide6-Essentials>=6.6"]  # só QtCore, QtGui e QtWidgets: exe menor
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "pyinstaller>=6", "ruff>=0.15"]
+
+[project.scripts]
+bestafera-modmanager = "bestafera_modmanager.__main__:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+extend-exclude = ["src/bestafera_modmanager/idiomas"]  # catálogo gerado: uma entrada por par de linhas
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "B", "SIM", "UP", "RUF", "I", "ANN"]
+ignore = [
+    "UP031",  # % é usado de propósito nos logs (formatação preguiçosa) e em textos curtos
+    "SIM105", # try/except/pass com comentário explicando o motivo é mais claro que contextlib.suppress
+    "SIM112", # nomes de variável de ambiente do Windows são escritos como o Windows mostra
+    "UP042",  # str + Enum: valores gravados em JSON continuam texto puro
+    "ANN401", # Any só onde a assinatura vem de biblioteca de fora (urllib)
+]
+
+[tool.ruff.lint.flake8-annotations]
+mypy-init-return = true  # __init__ com parâmetros anotados não precisa de "-> None"
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["ANN"]  # testes sem anotação: fixtures do pytest já dizem o tipo
+"ferramentas/**" = ["ANN"]
+"ferramentas/captura_telas.py" = ["E402", "ANN"]  # o caminho do src entra no sys.path antes dos imports
+"tests/test_ui.py" = ["E402"]  # QT_QPA_PLATFORM precisa estar definido antes de importar o Qt

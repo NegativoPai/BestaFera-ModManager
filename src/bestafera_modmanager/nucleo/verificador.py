@@ -1,0 +1,230 @@
+"""Diagnóstico antes de jogar. Cada checagem é uma função pequena que devolve Verificacao.
+
+Para acrescentar uma checagem: escreva `_checar_x(ctx) -> Verificacao | None` e
+coloque na lista CHECAGENS. Se ela for corrigível, trate o código em `corrigir`.
+"""
+
+from __future__ import annotations
+
+import re
+from collections.abc import Callable
+from dataclasses import dataclass
+from pathlib import Path
+
+from ..dominio.erros import ModManagerErro
+from ..dominio.modelos import EstadoJogo, Gravidade, JogoInstalado, Verificacao
+from ..i18n import t
+from ..infra import arquivos as fs
+from ..infra.armazenamento import Armazenamento
+from . import reframework
+from .instalador import Instalador
+
+LOOSE = "LooseFileLoader_Enabled"
+_LOOSE_FALSE = re.compile(rb"^(\s*%s\s*=\s*)false(\s*)$" % LOOSE.encode(), re.M | re.I)
+
+
+@dataclass
+class _Contexto:
+    jogo: JogoInstalado
+    estado: EstadoJogo
+    pendencia: bool = False
+
+    def tem_arquivos(self, prefixo: str) -> bool:
+        return any(a.caminho.lower().startswith(prefixo) for r in self.estado.registros.values() for a in r.arquivos)
+
+
+def configs_reframework(pasta: Path) -> list[Path]:
+    return sorted(pasta.glob("*_fw_config.txt"))
+
+
+# ---- checagens ------------------------------------------------------------
+def _checar_pendencia(ctx: _Contexto) -> Verificacao | None:
+    if not ctx.pendencia:
+        return None
+    return Verificacao(
+        t("Instalação interrompida pendente"),
+        Gravidade.ERRO,
+        t(
+            "Uma instalação ficou pela metade e não pôde ser desfeita sozinha. Feche o jogo e tente instalar "
+            "ou desinstalar algo (o Mod Manager tenta desfazer antes). Se continuar, 'Corrigir' descarta a "
+            "pendência SEM mexer no jogo e guarda o diário e os backups."
+        ),
+        corrigivel=True,
+        codigo="descartar_diario",
+    )
+
+
+def _checar_escrita(ctx: _Contexto) -> Verificacao:
+    if fs.pode_escrever(ctx.jogo.pasta):
+        return Verificacao(t("A pasta do jogo aceita escrita"), Gravidade.OK, str(ctx.jogo.pasta))
+    return Verificacao(
+        t("A pasta do jogo está bloqueada para escrita"),
+        Gravidade.ERRO,
+        t(
+            "O Windows não deixa gravar em {pasta}. No Game Pass, use a pasta 'Content' de um jogo instalado "
+            "em XboxGames e confira as permissões da pasta.",
+            pasta=ctx.jogo.pasta,
+        ),
+    )
+
+
+def _checar_reframework(ctx: _Contexto) -> Verificacao | None:
+    if not ctx.jogo.definicao.usa_reframework:
+        return None
+    situacao = reframework.situacao(ctx.jogo, ctx.estado)
+    if situacao == reframework.CONFERIDO:
+        return Verificacao(
+            t("REFramework instalado e conferido"), Gravidade.OK, reframework.revisao_instalada(ctx.jogo)
+        )
+    if situacao == reframework.SEM_CONFERENCIA:
+        return Verificacao(
+            t("REFramework sem origem conferida"),
+            Gravidade.AVISO,
+            t(
+                "O dinput8.dll instalado não é igual a uma release oficial conferida (ou foi trocado depois). Para "
+                "ter a origem e o SHA-256 conferidos, instale pela lista da aba REFramework."
+            ),
+        )
+    if situacao == reframework.POR_FORA:
+        return Verificacao(
+            t("REFramework instalado por fora do Mod Manager"),
+            Gravidade.AVISO,
+            t(
+                "Funciona, mas o Mod Manager não conferiu de onde ele veio. Para ter a origem e o SHA-256 conferidos, "
+                "reinstale pela aba REFramework."
+            ),
+        )
+    precisa = ctx.tem_arquivos("reframework/")
+    return Verificacao(
+        t("REFramework não instalado"),
+        Gravidade.ERRO if precisa else Gravidade.AVISO,
+        t("Há mods de script instalados que não vão rodar sem ele.")
+        if precisa
+        else t("Necessário para mods de script (Lua). Instale pela aba REFramework."),
+    )
+
+
+def _checar_loose(ctx: _Contexto) -> Verificacao | None:
+    if not ctx.tem_arquivos("natives/"):
+        return None
+    for cfg in configs_reframework(ctx.jogo.pasta):
+        if _LOOSE_FALSE.search(cfg.read_bytes()):
+            return Verificacao(
+                t("Arquivos soltos desligados no REFramework"),
+                Gravidade.ERRO,
+                t("{opcao} está false em {arquivo}: os mods em natives/ não carregam.", opcao=LOOSE, arquivo=cfg.name),
+                corrigivel=True,
+                codigo="loose",
+            )
+    return Verificacao(t("Arquivos soltos (natives) liberados"), Gravidade.OK, "")
+
+
+def _checar_atualizacao(ctx: _Contexto) -> Verificacao | None:
+    exe = ctx.jogo.pasta / ctx.jogo.definicao.executaveis[0]
+    if not exe.exists() or not ctx.estado.hash_executavel:
+        return None
+    if _assinatura(exe) == ctx.estado.assinatura_executavel or fs.hash_arquivo(exe) == ctx.estado.hash_executavel:
+        return Verificacao(t("O jogo está na mesma versão da última checagem"), Gravidade.OK, "")
+    return Verificacao(
+        t("O jogo foi atualizado"),
+        Gravidade.AVISO,
+        t(
+            "Atualizações costumam quebrar o REFramework e mods de script. Se der erro, instale o REFramework "
+            "mais novo. Marque como visto para parar este aviso."
+        ),
+        corrigivel=True,
+        codigo="atualizacao_vista",
+    )
+
+
+def _checar_integridade(ctx: _Contexto) -> Verificacao | None:
+    if not ctx.estado.registros:
+        return None
+    faltando = [
+        a.caminho
+        for r in ctx.estado.registros.values()
+        for a in r.arquivos
+        if not fs.juntar_seguro(ctx.jogo.pasta, a.caminho).exists()
+    ]
+    if not faltando:
+        return Verificacao(t("Arquivos dos mods no lugar"), Gravidade.OK, "")
+    return Verificacao(
+        t("{n} arquivo(s) de mod sumiram", n=len(faltando)),
+        Gravidade.AVISO,
+        t(
+            "Provavelmente uma atualização do jogo apagou. Reinstale os addons afetados: {lista}",
+            lista=", ".join(faltando[:5]) + (" ..." if len(faltando) > 5 else ""),
+        ),
+    )
+
+
+def _assinatura(exe: Path) -> str:
+    """Tamanho e data do exe: se não mudaram, nem precisa recalcular o hash (exe tem dezenas de MB)."""
+    st = exe.stat()
+    return "%d:%d" % (st.st_size, st.st_mtime_ns)
+
+
+CHECAGENS: tuple[Callable[[_Contexto], Verificacao | None], ...] = (
+    _checar_pendencia,
+    _checar_escrita,
+    _checar_reframework,
+    _checar_loose,
+    _checar_atualizacao,
+    _checar_integridade,
+)
+
+
+class Verificador:
+    def __init__(self, armazenamento: Armazenamento):
+        self._arm = armazenamento
+
+    def verificar(self, jogo: JogoInstalado) -> list[Verificacao]:
+        estado = self._arm.carregar_estado(jogo)
+        self._registrar_versao_inicial(jogo, estado)
+        self._sincronizar_assinatura(jogo, estado)
+        ctx = _Contexto(jogo, estado, self._arm.arquivo_diario(jogo).exists())
+        return [v for v in (c(ctx) for c in CHECAGENS) if v is not None]
+
+    def corrigir(self, jogo: JogoInstalado, codigo: str) -> str:
+        if codigo == "loose":
+            return self._liberar_loose(jogo)
+        if codigo == "descartar_diario":
+            return Instalador(self._arm).descartar_diario(jogo)
+        if codigo == "atualizacao_vista":
+            estado = self._arm.carregar_estado(jogo)
+            self._registrar_versao(jogo, estado)
+            return t("Versão nova registrada.")
+        raise ModManagerErro(t("Correção desconhecida: {codigo}", codigo=codigo))
+
+    # ---- versão do executável -----------------------------------------------
+    def _sincronizar_assinatura(self, jogo: JogoInstalado, estado: EstadoJogo) -> None:
+        """Exe com data nova mas mesmo conteúdo: guarda a data nova para não recalcular sempre."""
+        exe = jogo.pasta / jogo.definicao.executaveis[0]
+        mudou_data = exe.exists() and estado.hash_executavel and _assinatura(exe) != estado.assinatura_executavel
+        if mudou_data and fs.hash_arquivo(exe) == estado.hash_executavel:
+            estado.assinatura_executavel = _assinatura(exe)
+            self._arm.salvar_estado(jogo, estado)
+
+    def _registrar_versao_inicial(self, jogo: JogoInstalado, estado: EstadoJogo) -> None:
+        if not estado.hash_executavel:
+            self._registrar_versao(jogo, estado)
+
+    def _registrar_versao(self, jogo: JogoInstalado, estado: EstadoJogo) -> None:
+        exe = jogo.pasta / jogo.definicao.executaveis[0]
+        if exe.exists():
+            estado.hash_executavel = fs.hash_arquivo(exe)
+            estado.assinatura_executavel = _assinatura(exe)
+            self._arm.salvar_estado(jogo, estado)
+
+    @staticmethod
+    def _liberar_loose(jogo: JogoInstalado) -> str:
+        """Edita em bytes (sem depender da codificação do arquivo) e grava de forma atômica."""
+        alterados = []
+        for cfg in configs_reframework(jogo.pasta):
+            original = cfg.read_bytes()
+            novo = _LOOSE_FALSE.sub(rb"\g<1>true\g<2>", original)
+            if novo != original:
+                fs.gravar_bytes_atomico(cfg.with_name(cfg.name + ".bak"), original)
+                fs.gravar_bytes_atomico(cfg, novo)
+                alterados.append(cfg.name)
+        return t("Liberado em: {lista}", lista=", ".join(alterados)) if alterados else t("Nada para mudar.")

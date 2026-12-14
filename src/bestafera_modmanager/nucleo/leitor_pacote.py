@@ -1,0 +1,346 @@
+"""Lê pacotes de mod no formato do Fluffy Mod Manager (e pacotes soltos simples).
+
+Formato Fluffy: cada pasta que tem um `modinfo.ini` é um addon. Os arquivos da pasta
+(menos o modinfo e a capa) espelham a raiz do jogo: reframework/..., natives/...
+Sem modinfo.ini, o pacote inteiro vira um addon, desde que a raiz (ou a única
+subpasta) tenha cara de raiz de jogo.
+
+Segurança (regras em `dominio/seguranca.py`): extração com limites contra zip bomba,
+pasta com link simbólico recusada, programa do Windows ou arquivo fora da lista na
+raiz do jogo recusam o pacote inteiro, documentação solta na raiz é ignorada.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import os
+import re
+import shutil
+import zipfile
+from collections.abc import Callable
+from pathlib import Path
+from typing import IO
+
+from ..dominio import seguranca
+from ..dominio.erros import ModManagerErro, PacoteBloqueadoErro, PacoteInvalidoErro
+from ..dominio.modelos import Addon, Pacote
+from ..i18n import t
+from ..infra.arquivos import e_link, gravar_json_atomico, juntar_seguro, ler_json, normalizar_relativo
+
+MODINFO = "modinfo.ini"
+METADADOS = ".bf_pacote.json"  # gravado pelo Mod Manager na importação (nome original)
+IGNORAR = {"desktop.ini", "thumbs.db", ".ds_store", METADADOS}
+MARCAS_RAIZ_JOGO = ("reframework", "natives", "dinput8.dll")
+_EXT_CAPA = (".jpg", ".jpeg", ".png")
+
+
+def slug(texto: str) -> str:
+    """Id legível e estável. Se o texto perde informação (acentos, japonês, russo...),
+    ganha um sufixo de hash para dois nomes diferentes nunca virarem o mesmo id."""
+    s = re.sub(r"[^a-z0-9]+", "-", texto.lower()).strip("-")
+    perdeu = re.sub(r"[^a-z0-9]", "", texto.lower()) != re.sub(r"[^a-z0-9]", "", s) or not texto.isascii()
+    if not s or perdeu:
+        sufixo = hashlib.sha1(texto.encode("utf-8")).hexdigest()[:6]
+        s = (s + "-" + sufixo) if s else "pacote-" + sufixo
+    return s
+
+
+Validador = Callable[[Pacote], None]
+
+
+def importar(
+    origem: Path,
+    biblioteca: Path,
+    pacote_id: str | None = None,
+    nome: str | None = None,
+    validar: Validador | None = None,
+) -> Pacote:
+    """Copia/extrai o pacote para a biblioteca e devolve o Pacote lido de lá.
+
+    O id do pacote vem, nesta ordem: do argumento, do nome do mod base (modinfo sem
+    AddonFor; assim a v9.7 substitui a v9.6 em vez de virar outro pacote) ou do nome
+    do arquivo. `validar` roda ANTES de substituir a cópia antiga: se levantar erro,
+    a biblioteca fica como estava."""
+    if not origem.exists():
+        raise PacoteInvalidoErro(t("Arquivo não encontrado: {caminho}", caminho=origem))
+    nome = nome or (origem.stem if origem.is_file() else origem.name)
+    temporario = biblioteca / (".importando_" + slug(nome))
+    if temporario.exists():
+        shutil.rmtree(temporario)
+    try:
+        if origem.is_dir():
+            _copiar_pasta(origem, temporario)
+        elif zipfile.is_zipfile(origem):
+            _extrair_zip(origem, temporario)
+        else:
+            raise PacoteInvalidoErro(t("Formato não suportado: use .zip ou uma pasta ({nome}).", nome=origem.name))
+        _recusar_programas(temporario)
+        provisorio = ler(temporario, "tmp", nome=nome)
+        pacote_id = pacote_id or _id_do_pacote(provisorio, nome)
+        pacote = ler(temporario, pacote_id, nome=nome)
+        if validar:
+            validar(pacote)
+    except BaseException:
+        shutil.rmtree(temporario, ignore_errors=True)
+        raise
+    destino = biblioteca / pacote_id
+    gravar_json_atomico(temporario / METADADOS, {"nome": pacote.nome, "origem": origem.name})
+    antigo = biblioteca / (".antigo_" + pacote_id)
+    if antigo.exists():
+        shutil.rmtree(antigo)
+    if destino.exists():
+        destino.rename(antigo)  # troca em dois passos: nunca fica sem nenhuma cópia
+    temporario.rename(destino)
+    shutil.rmtree(antigo, ignore_errors=True)
+    return ler(destino, pacote_id)
+
+
+def id_vem_do_mod_base(pacote: Pacote) -> bool:
+    """Pacote Fluffy com um mod base e addons: o id e o nome do mod, estável entre versoes."""
+    return len([a for a in pacote.addons if not a.addon_de]) == 1 and len(pacote.addons) > 1
+
+
+def _id_do_pacote(pacote: Pacote, nome_arquivo: str) -> str:
+    if id_vem_do_mod_base(pacote):
+        return slug(next(a.nome for a in pacote.addons if not a.addon_de))
+    return slug(nome_arquivo)
+
+
+def ler(pasta: Path, pacote_id: str, nome: str | None = None) -> Pacote:
+    """Lê um pacote já extraido. O nome vem do argumento ou dos metadados da importação."""
+    nome = nome or ler_json(pasta / METADADOS, {}).get("nome")
+    raizes = sorted(p.parent for p in pasta.rglob("*") if p.is_file() and p.name.lower() == MODINFO)
+    if raizes:
+        addons = tuple(_addon_fluffy(raiz, pasta) for raiz in raizes)
+    else:
+        addons = (_addon_solto(pasta, nome or pacote_id),)
+    ids = [a.id for a in addons]
+    if len(ids) != len(set(ids)):
+        raise PacoteInvalidoErro(t("O pacote tem dois addons com o mesmo nome de pasta."))
+    return Pacote(id=pacote_id, nome=nome or pacote_id, addons=addons)
+
+
+# ---- extração segura ---------------------------------------------------------
+def _extrair_zip(zip_path: Path, destino: Path) -> None:
+    with zipfile.ZipFile(zip_path) as z:
+        infos = [i for i in z.infolist() if not i.is_dir()]
+        total = _conferir_limites(infos)
+        _recusar_repetidos(infos)
+        destino.mkdir(parents=True, exist_ok=True)
+        livre = shutil.disk_usage(destino).free
+        if total + 512 * 1024**2 > livre:  # sobra meio GB: encher o disco derruba o Windows
+            raise PacoteInvalidoErro(t("Não há espaço livre para extrair este pacote ({mb} MB).", mb=total // 10**6))
+        for info in infos:
+            alvo = juntar_seguro(destino, info.filename)  # bloqueia "../" (zip slip)
+            alvo.parent.mkdir(parents=True, exist_ok=True)
+            with z.open(info) as src, open(alvo, "wb") as dst:
+                _copiar_com_teto(src, dst, info.file_size, info.filename)
+
+
+def _conferir_limites(infos: list[zipfile.ZipInfo]) -> int:
+    """O cabeçalho do zip diz o tamanho de cada arquivo; confere antes de extrair."""
+    if len(infos) > seguranca.MAX_ARQUIVOS:
+        raise PacoteBloqueadoErro(t("O zip tem arquivos demais ({n}). Isso não parece um mod.", n=len(infos)))
+    total = sum(i.file_size for i in infos)
+    if total > seguranca.MAX_TOTAL_BYTES:
+        raise PacoteBloqueadoErro(
+            t("O zip extraído passaria de {gb} GB. Isso não parece um mod.", gb=seguranca.MAX_TOTAL_BYTES // 1024**3)
+        )
+    for i in infos:
+        if seguranca.taxa_suspeita(i.file_size, i.compress_size):
+            raise PacoteBloqueadoErro(
+                t(
+                    "'{nome}' está comprimido de um jeito anormal (possível zip bomba). Nada foi extraído.",
+                    nome=i.filename,
+                )
+            )
+    if seguranca.taxa_suspeita(total, sum(i.compress_size for i in infos)):  # muitos arquivos médios somados
+        raise PacoteBloqueadoErro(
+            t("'{nome}' está comprimido de um jeito anormal (possível zip bomba). Nada foi extraído.", nome="zip")
+        )
+    return total
+
+
+def _recusar_repetidos(infos: list[zipfile.ZipInfo]) -> None:
+    """No Windows "A.tex" e "a.tex" são o mesmo arquivo: extrair os dois faria um sumir em silêncio."""
+    vistos: dict[str, str] = {}
+    repetidos = []
+    for i in infos:
+        chave = i.filename.replace("\\", "/").casefold()
+        if chave in vistos:
+            repetidos.append("%s / %s" % (vistos[chave], i.filename))
+        vistos.setdefault(chave, i.filename)
+    if repetidos:
+        raise PacoteInvalidoErro(
+            t(
+                "O zip tem arquivos repetidos que só mudam maiúsculas e minúsculas: {lista}",
+                lista=", ".join(repetidos[:3]),
+            )
+        )
+
+
+def _copiar_com_teto(src: IO[bytes], dst: IO[bytes], declarado: int, nome: str) -> None:
+    """O tamanho do cabeçalho pode mentir: para de gravar se passar do declarado."""
+    gravado = 0
+    while bloco := src.read(1024 * 1024):
+        gravado += len(bloco)
+        if gravado > declarado:
+            raise PacoteBloqueadoErro(t("'{nome}' é maior do que o zip declara. Nada foi instalado.", nome=nome))
+        dst.write(bloco)
+
+
+def _copiar_pasta(origem: Path, destino: Path) -> None:
+    """Pasta com link simbólico ou junção pode puxar arquivos de qualquer lugar do PC.
+    Confere item por item ANTES de descer (os.walk sem seguir links), para uma junção
+    apontando para C:\\ não fazer o programa varrer o disco inteiro."""
+    if e_link(origem):
+        _recusar_link(origem)
+    quantidade = 0
+    for raiz, pastas, arquivos in os.walk(origem, followlinks=False):
+        for nome in pastas + arquivos:
+            if e_link(Path(raiz) / nome):
+                _recusar_link(Path(raiz) / nome)
+        quantidade += len(arquivos)
+        if quantidade > seguranca.MAX_ARQUIVOS:
+            raise PacoteBloqueadoErro(t("A pasta tem arquivos demais ({n}). Isso não parece um mod.", n=quantidade))
+    shutil.copytree(origem, destino, symlinks=True)
+
+
+def _recusar_link(item: Path) -> None:
+    raise PacoteBloqueadoErro(
+        t(
+            "A pasta tem um atalho de sistema (link) em '{nome}'. Por segurança, importe um "
+            ".zip ou copie os arquivos de verdade.",
+            nome=item.name,
+        )
+    )
+
+
+def _recusar_programas(pasta: Path) -> None:
+    """Vale para o pacote inteiro, não só para os addons: nada perigoso fica nem na biblioteca
+    (o usuário pode abrir a pasta do pacote no Explorer)."""
+    achados = [
+        p.relative_to(pasta).as_posix()
+        for p in pasta.rglob("*")
+        if p.is_file() and seguranca.extensao_bloqueada(p.name)
+    ]
+    if achados:
+        raise PacoteBloqueadoErro(
+            t(
+                "Pacote recusado por segurança: tem programas ou scripts do Windows, ou arquivos que iriam soltos na "
+                "raiz do jogo: {lista}",
+                lista=", ".join(achados[:5]) + (" ..." if len(achados) > 5 else ""),
+            )
+        )
+
+
+def ler_modinfo(caminho: Path) -> dict[str, str]:
+    """modinfo.ini do Fluffy: linhas 'chave = valor', sem seções. Chaves em minúsculas."""
+    dados: dict[str, str] = {}
+    texto = caminho.read_bytes().decode("utf-8-sig", errors="replace")
+    for linha in texto.splitlines():
+        if "=" in linha and not linha.lstrip().startswith((";", "#", "[")):
+            chave, valor = linha.split("=", 1)
+            dados[chave.strip().lower()] = valor.strip()
+    return dados
+
+
+def _arquivos_do_addon(raiz: Path, excluir: set[Path]) -> tuple[str, ...]:
+    arquivos, recusados = [], []
+    for p in sorted(raiz.rglob("*")):
+        if not p.is_file() or p in excluir or p.name.lower() in IGNORAR:
+            continue
+        if _tem_modinfo_entre(p, raiz):
+            continue  # pertence a um addon aninhado
+        rel = normalizar_relativo(p.relative_to(raiz).as_posix())
+        categoria = seguranca.classificar(rel)
+        if categoria in (seguranca.Categoria.BLOQUEADO, seguranca.Categoria.RAIZ_PROIBIDA):
+            recusados.append(rel)
+        elif categoria != seguranca.Categoria.DOC:
+            arquivos.append(rel)
+    _rejeitar_pak(arquivos + recusados)  # .pak solto tem mensagem própria, mais útil
+    if recusados:
+        raise PacoteBloqueadoErro(
+            t(
+                "Pacote recusado por segurança: tem programas ou scripts do Windows, ou arquivos que "
+                "iriam soltos na raiz do jogo: {lista}",
+                lista=", ".join(recusados[:5]) + (" ..." if len(recusados) > 5 else ""),
+            )
+        )
+    if not arquivos:
+        raise PacoteInvalidoErro(t("O addon em '{pasta}' não tem arquivos.", pasta=raiz.name))
+    return tuple(arquivos)
+
+
+def _tem_modinfo_entre(arquivo: Path, raiz: Path) -> bool:
+    """True se o arquivo está dentro de uma subpasta que é outro addon."""
+    pasta = arquivo.parent
+    while pasta != raiz:
+        if (pasta / MODINFO).exists():
+            return True
+        pasta = pasta.parent
+    return False
+
+
+def _rejeitar_pak(arquivos: list[str]) -> None:
+    if any(a.lower().endswith(".pak") and "/" not in a for a in arquivos):
+        raise PacoteInvalidoErro(t("Mods em .pak ainda não são suportados nesta versão."))
+
+
+def _capa(raiz: Path, info: dict[str, str]) -> Path | None:
+    nome = info.get("screenshot")
+    if nome and Path(nome).suffix.lower() in _EXT_CAPA:  # capa só png/jpg: outros formatos nem são lidos
+        try:
+            capa = juntar_seguro(raiz, nome)  # "../" no modinfo não sai da pasta do addon
+            if capa.is_file() and capa.parent == raiz.resolve():
+                return capa
+        except ModManagerErro:
+            pass
+    for ext in _EXT_CAPA:
+        if (raiz / ("screenshot" + ext)).is_file():
+            return raiz / ("screenshot" + ext)
+    return None
+
+
+def _addon_fluffy(raiz: Path, pasta_pacote: Path) -> Addon:
+    info = ler_modinfo(raiz / MODINFO)
+    capa = _capa(raiz, info)
+    excluir = {raiz / MODINFO} | ({capa} if capa else set())
+    rel = raiz.relative_to(pasta_pacote).as_posix()
+    return Addon(
+        id=slug(rel if rel != "." else info.get("name", "addon")),
+        nome=info.get("name") or raiz.name,
+        pasta_origem=raiz,
+        arquivos=_arquivos_do_addon(raiz, excluir),
+        autor=info.get("author", ""),
+        versao=info.get("version", ""),
+        descricao=info.get("description", ""),
+        addon_de=info.get("addonfor", ""),
+        capa=capa,
+    )
+
+
+def _addon_solto(pasta: Path, nome: str) -> Addon:
+    raiz = _achar_raiz_jogo(pasta)
+    return Addon(
+        id=slug(nome),
+        nome=nome,
+        pasta_origem=raiz,
+        arquivos=_arquivos_do_addon(raiz, set()),
+    )
+
+
+def _achar_raiz_jogo(pasta: Path) -> Path:
+    atual = pasta
+    for _ in range(3):  # aceita até 3 pastas "embrulhando" o conteúdo
+        nomes = {p.name.lower() for p in atual.iterdir()}
+        if any(m in nomes for m in MARCAS_RAIZ_JOGO):
+            return atual
+        subpastas = [p for p in atual.iterdir() if p.is_dir()]
+        arquivos = [p for p in atual.iterdir() if p.is_file() and p.name.lower() not in IGNORAR]
+        if len(subpastas) != 1 or arquivos:
+            break
+        atual = subpastas[0]
+    raise PacoteInvalidoErro(
+        t("Não reconheci o pacote: falta o modinfo.ini e não achei as pastas reframework/ nem natives/.")
+    )

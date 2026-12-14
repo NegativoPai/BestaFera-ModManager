@@ -1,0 +1,7 @@
+# O repositório guarda tudo com LF; o que o Windows exige com CRLF sai assim no checkout.
+* text=auto
+*.bat text eol=crlf
+*.iss text eol=crlf
+instalador/*.txt text eol=crlf
+*.png binary
+*.ico binary

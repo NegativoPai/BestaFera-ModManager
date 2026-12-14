@@ -1,0 +1,201 @@
+"""Modelos do domínio: dados puros, sem nenhum acesso a disco ou rede.
+
+Glossário
+---------
+Jogo       um jogo suportado instalado numa pasta do PC.
+Pacote     o que o usuário baixa (zip ou pasta). Pode ter vários addons.
+Addon      uma parte instalável de um pacote (no Fluffy: uma pasta com modinfo.ini).
+Registro   o que o Mod Manager instalou de um addon: cada arquivo, hash e backup.
+Perfil     uma lista de addons ligados, com nome, para trocar de uma vez.
+Atividade  histórico do que o Mod Manager fez, para o usuário conferir.
+"""
+
+from __future__ import annotations
+
+import hashlib
+from dataclasses import dataclass, field
+from enum import Enum
+from pathlib import Path
+
+
+class Loja(str, Enum):
+    GAME_PASS = "game_pass"  # app Xbox no PC
+    STEAM = "steam"
+    EPIC = "epic"
+    GOG = "gog"
+    MANUAL = "manual"  # pasta indicada pelo usuário, de loja não reconhecida
+
+
+class Motor(str, Enum):
+    """Motor gráfico do jogo. Decide o que faz sentido oferecer: o REFramework, a pasta
+    natives/ e o formato Fluffy só existem no RE Engine. Um motor novo entra aqui e no
+    catálogo, e a interface esconde o que não se aplica a ele."""
+
+    RE_ENGINE = "re_engine"
+    OUTRO = "outro"  # só arquivos soltos, sem carregador de scripts
+
+
+@dataclass(frozen=True)
+class DefinicaoJogo:
+    """O que o Mod Manager sabe sobre um jogo suportado (vem do catálogo)."""
+
+    id: str
+    nome: str
+    executaveis: tuple[str, ...]
+    steam_appid: int | None
+    motor: Motor = Motor.OUTRO
+    prefixo_reframework: str = ""  # prefixo dos zips antigos por jogo no GitHub (ex.: "RE3")
+
+    @property
+    def usa_reframework(self) -> bool:
+        return self.motor == Motor.RE_ENGINE
+
+
+@dataclass(frozen=True)
+class JogoInstalado:
+    definicao: DefinicaoJogo
+    pasta: Path  # pasta onde fica o executável (no Game Pass, a "Content")
+    loja: Loja
+    id_loja: str = ""  # Epic: AppName; GOG: gameID. Usado só para abrir o jogo pelo launcher
+
+    @property
+    def id(self) -> str:
+        return self.definicao.id
+
+    @property
+    def chave(self) -> str:
+        """Identifica ESTA pasta: o mesmo jogo pode estar em duas lojas ou em duas cópias.
+        Cada uma tem estado e backups próprios."""
+        marca = hashlib.sha1(str(self.pasta).lower().encode("utf-8")).hexdigest()[:8]
+        return "%s-%s-%s" % (self.definicao.id, self.loja.value, marca)
+
+
+@dataclass(frozen=True)
+class Addon:
+    """Uma parte instalável. `arquivos` são caminhos relativos à raiz do jogo."""
+
+    id: str
+    nome: str
+    pasta_origem: Path
+    arquivos: tuple[str, ...]
+    autor: str = ""
+    versao: str = ""
+    descricao: str = ""
+    addon_de: str = ""  # AddonFor do Fluffy: nome do mod base
+    capa: Path | None = None
+
+    @property
+    def e_opcional(self) -> bool:
+        return bool(self.addon_de)
+
+
+def chave_addon(pacote_id: str, addon_id: str) -> str:
+    """Identificador único de um addon dentro de um jogo."""
+    return "%s/%s" % (pacote_id, addon_id)
+
+
+@dataclass(frozen=True)
+class Pacote:
+    id: str
+    nome: str
+    addons: tuple[Addon, ...]
+
+    def addon(self, addon_id: str) -> Addon | None:
+        return next((a for a in self.addons if a.id == addon_id), None)
+
+
+@dataclass
+class ArquivoInstalado:
+    caminho: str  # relativo a raiz do jogo, sempre com "/"
+    hash: str  # sha256 do arquivo que o Mod Manager escreveu
+    backup: str | None = None  # relativo à pasta de backup, se havia original
+    hash_original: str | None = None  # do original que foi para o backup: conferido antes de voltar
+
+
+@dataclass
+class RegistroAddon:
+    addon_id: str
+    pacote_id: str
+    nome: str
+    versao: str
+    arquivos: list[ArquivoInstalado] = field(default_factory=list)
+    pastas_criadas: list[str] = field(default_factory=list)
+    transacao: str = ""  # id do diário que instalou: diz se uma instalação chegou ao fim
+    verificacao: str = ""  # só no REFramework: "oficial", "zip_oficial" ou "nao_conferido"
+    sha_verificado: str = ""  # SHA-256 do dinput8.dll no momento da verificação
+
+    @property
+    def chave(self) -> str:
+        return chave_addon(self.pacote_id, self.addon_id)
+
+
+@dataclass
+class EstadoJogo:
+    """Tudo que o Mod Manager instalou num jogo. E a fonte da verdade para desinstalar."""
+
+    registros: dict[str, RegistroAddon] = field(default_factory=dict)
+    hash_executavel: str = ""
+    assinatura_executavel: str = ""  # "tamanho:mtime" do exe quando o hash foi calculado
+    # Pastas que o Mod Manager criou e não pôde apagar ainda (outro addon usava). Tenta de novo
+    # a cada desinstalação; sem isso, sobrariam pastas vazias no jogo.
+    pastas_pendentes: list[str] = field(default_factory=list)
+
+    def dono_de(self, caminho: str) -> str | None:
+        """Chave do addon que instalou este arquivo (comparação sem diferenciar maiúsculas,
+        como o Windows faz)."""
+        alvo = caminho.casefold()
+        for chave, reg in self.registros.items():
+            if any(a.caminho.casefold() == alvo for a in reg.arquivos):
+                return chave
+        return None
+
+
+@dataclass
+class ResultadoInstalacao:
+    registro: RegistroAddon
+    avisos: list[str] = field(default_factory=list)
+
+
+@dataclass
+class Perfil:
+    nome: str
+    addons: list[str] = field(default_factory=list)  # ids no formato "pacote_id/addon_id"
+
+
+class Gravidade(str, Enum):
+    OK = "ok"
+    AVISO = "aviso"
+    ERRO = "erro"
+
+
+@dataclass(frozen=True)
+class Verificacao:
+    """Resultado de uma checagem do diagnóstico."""
+
+    titulo: str
+    gravidade: Gravidade
+    detalhe: str
+    corrigivel: bool = False
+    codigo: str = ""  # usado para pedir a correção automática
+
+
+@dataclass
+class Configuracao:
+    """Preferências do usuário (config.json). Campos novos sempre com valor padrão."""
+
+    idioma: str = ""  # vazio = idioma do sistema
+    verificar_atualizacoes: bool = False  # nada de rede sem o usuário ligar
+    geometria: str = ""  # tamanho e posição da janela (hex do Qt)
+    ultimo_jogo: str = ""  # JogoInstalado.chave
+    boas_vindas_vista: bool = False
+
+
+@dataclass(frozen=True)
+class EventoAtividade:
+    """Uma linha do histórico. `texto` é o texto-fonte em português e `valores` os
+    campos dele: a tela traduz na hora de mostrar, no idioma escolhido."""
+
+    quando: float
+    jogo: str  # nome do jogo, ou vazio para eventos do app
+    texto: str
+    valores: dict[str, str] = field(default_factory=dict)
