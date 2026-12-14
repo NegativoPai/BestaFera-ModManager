@@ -31,9 +31,9 @@ from .dominio.modelos import (
 )
 from .i18n import marcar, t
 from .infra import arquivos as fs
-from .infra import rede
+from .infra import instancia, rede
 from .infra.armazenamento import Armazenamento
-from .nucleo import analise, atualizacoes, categorias, detector, lancador, leitor_log, reframework
+from .nucleo import analise, app_instalado, atualizacoes, categorias, detector, lancador, leitor_log, reframework
 from .nucleo.analise import AnaliseAddon
 from .nucleo.atualizacoes import NovaVersao
 from .nucleo.biblioteca import Biblioteca
@@ -546,10 +546,54 @@ class ModManager:
     def erros_do_log(self, jogo: JogoInstalado) -> list[EntradaLog]:
         return leitor_log.erros(jogo)
 
-    # ---- atualizações do próprio Mod Manager ------------------------------------------------
+    # ---- o próprio Mod Manager: atualizar e desinstalar --------------------------------------
     @staticmethod
     def verificar_atualizacao() -> NovaVersao | None:
         return atualizacoes.verificar(__version__)
+
+    @staticmethod
+    def instalado_pelo_instalador() -> bool:
+        """Só a cópia instalada pelo instalador se atualiza e se desinstala por dentro do app."""
+        return app_instalado.instalado()
+
+    def baixar_atualizacao(self, nova: NovaVersao, progresso: Callable[[int, int], None] | None = None) -> Path:
+        if not app_instalado.instalado():
+            raise ModManagerErro(
+                t(
+                    "Esta cópia não foi instalada pelo instalador, então não se atualiza sozinha. "
+                    "Baixe a versão nova pela página do GitHub."
+                )
+            )
+        caminho = atualizacoes.baixar(nova, self._arm.pasta_atualizacao, progresso)
+        log.info("atualizacao %s baixada e conferida: %s", nova.versao, caminho.name)
+        return caminho
+
+    def abrir_instalador(self, nova: NovaVersao, caminho: Path) -> None:
+        """Abre o instalador conferido. Quem chama fecha o app logo em seguida."""
+        if nova.instalador is None:
+            raise ModManagerErro(
+                t("Esta versão não tem um instalador que o Mod Manager consiga conferir. Baixe pela página da release.")
+            )
+        self._abrir_fora(lambda: atualizacoes.iniciar(caminho, nova.instalador.sha256))
+        log.info("instalador da versao %s aberto; o app vai fechar", nova.versao)
+
+    def abrir_desinstalador(self) -> None:
+        """Abre o desinstalador do Windows. Quem chama fecha o app logo em seguida."""
+        self._abrir_fora(app_instalado.abrir_desinstalador)
+        log.info("desinstalador aberto; o app vai fechar")
+
+    @staticmethod
+    def _abrir_fora(abrir: Callable[[], None]) -> None:
+        # solta a marca de "app aberto" antes: o instalador e o desinstalador esperam por ela
+        instancia.soltar()
+        try:
+            abrir()
+        except BaseException:
+            instancia.segurar()  # não abriu: o app continua aberto e volta a se marcar
+            raise
+
+    def limpar_atualizacao_baixada(self) -> None:
+        atualizacoes.limpar(self._arm.pasta_atualizacao)
 
 
 def _chave_pasta(pasta: Path) -> str:

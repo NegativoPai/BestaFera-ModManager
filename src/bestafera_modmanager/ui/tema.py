@@ -13,6 +13,9 @@ from ..i18n import marcar
 from .recursos import caminho
 
 _CHECK = caminho("check.svg").as_posix()
+# seta das caixas de escolha: sem ela, um QComboBox estilizado parece um botão comum
+_SETA_BAIXO = caminho("seta_baixo.svg").as_posix()
+_SETA_CIMA = caminho("seta_cima.svg").as_posix()
 
 FONTE = '"Segoe UI", "Inter", "Noto Sans", sans-serif'
 
@@ -103,8 +106,14 @@ QPushButton#link:hover {{ color: {DESTAQUE_HOVER}; text-decoration: underline; }
 QPushButton::menu-indicator {{ subcontrol-position: right center; right: 8px; }}
 
 QLineEdit, QComboBox {{ background: {PAINEL}; border: 1px solid {BORDA}; border-radius: 6px; padding: 6px 10px; }}
+QComboBox:hover {{ border-color: {BORDA_FORTE}; }}
 QLineEdit:focus, QComboBox:focus {{ border-color: {DESTAQUE}; }}
-QComboBox::drop-down {{ border: none; width: 22px; }}
+QComboBox {{ padding-right: 30px; }}
+QComboBox::drop-down {{ subcontrol-origin: padding; subcontrol-position: center right; width: 26px;
+    border: none; border-left: 1px solid {BORDA}; }}
+QComboBox::down-arrow {{ image: url("{_SETA_BAIXO}"); width: 12px; height: 12px; }}
+QComboBox::down-arrow:on {{ image: url("{_SETA_CIMA}"); }}
+QTextBrowser#notas {{ background: {PAINEL}; border: 1px solid {BORDA}; border-radius: 6px; padding: 10px; }}
 QComboBox QAbstractItemView {{ background: {ELEVADO}; border: 1px solid {BORDA_FORTE};
     selection-background-color: {DESTAQUE_FUNDO}; }}
 QCheckBox {{ background: transparent; spacing: 8px; }}

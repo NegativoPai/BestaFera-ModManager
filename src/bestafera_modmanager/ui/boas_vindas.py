@@ -47,7 +47,7 @@ class DialogoBoasVindas(QDialog):
             ),
             t(
                 "4. Sem telemetria. Ele só usa a internet quando você pede (baixar uma ferramenta de jogo, como "
-                "o REFramework, ou procurar atualizações), e só no GitHub."
+                "o REFramework, ou procurar e baixar atualizações), e só no GitHub."
             ),
         ):
             cartao.corpo.addWidget(rotulo(texto, quebra=True))

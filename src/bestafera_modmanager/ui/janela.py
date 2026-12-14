@@ -27,6 +27,7 @@ from ..dominio.modelos import JogoInstalado
 from ..i18n import t
 from ..nucleo import reframework
 from . import dialogos, tema
+from .atualizacao import DialogoAtualizacao
 from .executor import Executor
 from .paginas.atividade import PaginaAtividade
 from .paginas.base import Pagina
@@ -36,7 +37,7 @@ from .paginas.mods import PaginaMods
 from .paginas.perfis import PaginaPerfis
 from .paginas.reframework import PaginaREFramework
 from .recursos import caminho as caminho_recurso
-from .widgets import Selo, abrir_link, abrir_pasta, botao, dica_segura, nome_loja, rotulo
+from .widgets import Selo, abrir_pasta, botao, dica_segura, nome_loja, rotulo
 
 
 class JanelaPrincipal(QMainWindow):
@@ -60,6 +61,10 @@ class JanelaPrincipal(QMainWindow):
             lambda m: dialogos.erro(self, m),
         )
         self._carregar_jogos(detectar=not self.mm.jogos())
+        try:
+            self.mm.limpar_atualizacao_baixada()  # instalador da última atualização, se ainda estiver lá
+        except OSError:
+            pass
         if self.mm.config().verificar_atualizacoes:
             self._checar_atualizacao(automatico=True)
 
@@ -84,6 +89,7 @@ class JanelaPrincipal(QMainWindow):
             p.jogo_alterado.connect(self._jogo_alterado)
         self.abas.currentChanged.connect(lambda i: self.paginas[i].atualizar())
         self.config.verificar_atualizacao.connect(lambda: self._checar_atualizacao(automatico=False))
+        self.config.desinstalar_app.connect(self._desinstalar_app)
 
         corpo = QWidget()
         cv = QVBoxLayout(corpo)
@@ -329,11 +335,12 @@ class JanelaPrincipal(QMainWindow):
     def _checar_atualizacao(self, automatico: bool) -> None:
         def ok(nova: NovaVersao | None) -> None:
             self._pintar_versao(nova, conferido=True)
-            if not automatico:
-                dialogos.info(
-                    self,
-                    t("Há uma versão nova: {v}.", v=nova.versao) if nova else t("Você está na versão mais recente."),
-                )
+            if automatico:
+                return
+            if nova:
+                self._mostrar_atualizacao(nova)
+            else:
+                dialogos.info(self, t("Você está na versão mais recente."))
 
         def falha(msg: str) -> None:
             if not automatico:
@@ -346,7 +353,10 @@ class JanelaPrincipal(QMainWindow):
         if nova:
             cor, dica = (
                 tema.ERRO,
-                t("Desatualizado: a versão {v} está disponível. Clique para abrir a página.", v=nova.versao),
+                t(
+                    "Desatualizado: a versão {v} está disponível. Clique para ver as novidades e atualizar.",
+                    v=nova.versao,
+                ),
             )
         elif conferido:
             cor, dica = tema.OK, t("Você está na versão mais recente.")
@@ -357,9 +367,42 @@ class JanelaPrincipal(QMainWindow):
 
     def _clicar_versao(self) -> None:
         if self._nova_versao:
-            abrir_link(self._nova_versao.pagina)
+            self._mostrar_atualizacao(self._nova_versao)
         else:
             self._checar_atualizacao(automatico=False)
+
+    def _mostrar_atualizacao(self, nova: NovaVersao) -> None:
+        dialogo = DialogoAtualizacao(self.mm, self.executor, nova, self)
+        if not dialogo.exec() or dialogo.instalador is None:
+            return
+        try:
+            self.mm.abrir_instalador(nova, dialogo.instalador)
+        except ModManagerErro as e:
+            dialogos.erro(self, str(e))
+            return
+        self.close()  # o instalador espera o app fechar e abre a versão nova no fim
+
+    # ---- desinstalar o próprio app -------------------------------------------------------------
+    def _desinstalar_app(self) -> None:
+        if self.executor.trabalhando:
+            dialogos.info(self, t("Espere a operação em andamento terminar para desinstalar."))
+            return
+        if not dialogos.confirmar(
+            self,
+            t(
+                "O Mod Manager vai fechar e abrir o desinstalador do Windows. Lá você escolhe se devolve os "
+                "jogos ao original ou mantém os mods instalados. Continuar?"
+            ),
+            t("Desinstalar o BestaFera Mod Manager"),
+            sim=t("Desinstalar"),
+        ):
+            return
+        try:
+            self.mm.abrir_desinstalador()
+        except ModManagerErro as e:
+            dialogos.erro(self, str(e))
+            return
+        self.close()
 
     # ---- estado ocupado, janela e arrastar ---------------------------------------------------
     def _ocupado(self, ocupado: bool, descricao: str) -> None:

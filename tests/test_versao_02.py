@@ -218,6 +218,7 @@ def test_notas_da_release_saem_com_versao_hash_e_novidades(tmp_path):
     texto = notas.montar(__version__, setup)
     assert "{" not in texto.replace("{B}", "")  # nenhum campo do modelo ficou sem preencher
     assert __version__ in texto and notas.sha256(setup) in texto
-    assert "Desinstalar na hora" in texto  # veio do CHANGELOG
+    secao = notas.novidades((raiz / "CHANGELOG.md").read_text(encoding="utf-8"), __version__)
+    assert secao.strip() and secao.strip() in texto  # a seção da versão veio do CHANGELOG
     with pytest.raises(SystemExit):
         notas.novidades("# Changelog\n## 0.1.0\n- x", "9.9.9")

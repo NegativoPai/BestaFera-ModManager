@@ -12,7 +12,7 @@ WHAT THE MOD MANAGER DOES AFTERWARDS
 - It only changes a game folder when you apply a change, after reviewing the preview file by file.
 - Every original file that gets replaced is backed up in %LOCALAPPDATA%\BestaFera Mod Manager.
 - No telemetry, no account, no ads.
-- Internet: only when you ask (downloading a game tool such as REFramework, or checking for updates), and only to api.github.com and github.com.
+- Internet: only when you ask (downloading a game tool such as REFramework, or checking for and downloading updates), and only to GitHub addresses.
 - When you close the window, the program closes. Nothing keeps running in the background.
 
 WHEN YOU UNINSTALL

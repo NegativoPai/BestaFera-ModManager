@@ -10,11 +10,14 @@
 ;   mantém os mods, como o usuário escolher, e depois a pasta de dados é apagada. Ela só fica se
 ;   ainda guardar backups que não puderam ser usados (jogo aberto, por exemplo), e o usuário é avisado.
 ; - três idiomas: português (Brasil), inglês (EUA) e espanhol (América Latina).
+; - atualização pelo próprio app: ele baixa este instalador, confere o SHA-256 e o abre com
+;   /SILENT /NOCANCEL /ATUALIZACAO=1. Só a barra de progresso aparece, o idioma e as opções da instalação
+;   anterior são mantidos e o app abre de novo no fim. A pasta de dados não é tocada.
 
 #define AppNome "BestaFera Mod Manager"
 #define AppExe "BestaFera Mod Manager.exe"
 #ifndef AppVersao
-  #define AppVersao "0.2.0"
+  #define AppVersao "0.2.1"
 #endif
 
 [Setup]
@@ -73,6 +76,10 @@ spanish.DadosMantidos=La carpeta de datos del Mod Manager se conservó porque to
 [Tasks]
 Name: "atalho"; Description: "{cm:AtalhoArea}"; Flags: unchecked
 
+[InstallDelete]
+; os arquivos do programa da versão anterior saem antes: nada velho fica misturado com o novo
+Type: filesandordirs; Name: "{app}\_internal"
+
 [Files]
 Source: "..\dist\{#AppNome}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "..\LICENSE"; DestDir: "{app}"; Flags: ignoreversion
@@ -91,6 +98,8 @@ Type: filesandordirs; Name: "{app}"
 
 [Run]
 Filename: "{app}\{#AppExe}"; Description: "{cm:LaunchProgram,{#AppNome}}"; Flags: nowait postinstall skipifsilent
+; atualização pelo próprio app (instalação silenciosa): abre a versão nova no fim
+Filename: "{app}\{#AppExe}"; Flags: nowait skipifnotsilent; Check: VeioDoAtualizador
 
 [Code]
 var
@@ -98,6 +107,12 @@ var
     0 = pode apagar os dados; 3 = dados guardam backups ainda necessários; 4 = app aberto;
     -1 = o app não rodou }
   Decisao: Integer;
+
+{ /ATUALIZACAO=1: o próprio app abriu este instalador para se atualizar }
+function VeioDoAtualizador: Boolean;
+begin
+  Result := ExpandConstant('{param:ATUALIZACAO|0}') = '1';
+end;
 
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 var
