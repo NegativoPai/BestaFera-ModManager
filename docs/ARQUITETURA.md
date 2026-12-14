@@ -1,0 +1,106 @@
+# Arquitetura do BestaFera Mod Manager
+
+## Camadas
+
+```
+ui/            PySide6: janela, abas, prévia, tema. Só conversa com a fachada.
+aplicacao.py   Fachada (Mod Manager): o único ponto que a interface conhece. Registra a Atividade.
+nucleo/        Regras do programa: instalar, prévia, análise, REFramework, perfis, diagnóstico...
+infra/         Disco, rede e serialização: arquivos seguros, internet com allowlist, onde guardar.
+dominio/       Dados puros, erros e política de segurança. Não importa nada das outras camadas.
+i18n.py        Tradução (pt_BR é o idioma-fonte; en_US e es_419 em idiomas/).
+```
+
+Regra de dependência: `ui → aplicacao → nucleo → infra → dominio`. Nada importa `ui`.
+`i18n` pode ser usado por todas (só traduz texto).
+
+## Pastas
+
+| Caminho | Responsabilidade |
+|---|---|
+| `dominio/modelos.py` | Jogo, Motor, Pacote, Addon, Registro, Perfil, Verificação, Configuração, Atividade |
+| `dominio/seguranca.py` | o que nunca entra no jogo (programas e scripts do Windows), o que é código (DLL, Lua), limites contra zip bomba, arquivos permitidos na raiz do jogo |
+| `dominio/catalogo.py` | jogos suportados (**jogo novo = uma linha aqui**, com o motor dele) |
+| `dominio/erros.py` | erros esperados; a mensagem já nasce traduzida e vai direto ao usuário |
+| `infra/arquivos.py` | hash, cópia atômica, JSON atômico, caminho seguro (bloqueia `../`, `C:`, `CON`, `a:b`, ponto final) |
+| `infra/rede.py` | **única** porta para a internet: só HTTPS, só hosts da lista, redirecionamento conferido, teto de tamanho, histórico de conexões |
+| `infra/armazenamento.py` | onde cada dado fica (config, atividade, estado, backups, biblioteca) |
+| `infra/instancia.py` | uma instância só (mutex `BestaFeraModManager`, o mesmo do `AppMutex` do instalador) |
+| `nucleo/leitor_pacote.py` | lê pacote Fluffy ou solto; extrai zip com limites; recusa pasta com link |
+| `nucleo/analise.py` | o que um addon grava: categoria, tamanho, SHA-256 de código, sinais em Lua |
+| `nucleo/plano.py` | prévia transparente (arquivo por arquivo) e aplicação em lote (remove antes, instala depois) |
+| `nucleo/instalador.py` | instalar e desinstalar com diário, backup conferido por hash e recuperação |
+| `nucleo/reframework.py` | releases oficiais, SHA-256 publicado conferido, zip próprio comparado com as oficiais |
+| `nucleo/atualizacoes.py` | consulta (opcional, desligada por padrão) de versão nova do Mod Manager |
+| `nucleo/perfis.py` | salvar perfis e calcular a diferença para a prévia |
+| `nucleo/detector.py` | acha jogos na Steam, no Game Pass, na Epic (manifestos do launcher, `.egstore`) e no GOG (registro, `goggame-<id>.info`) |
+| `nucleo/lancador.py`, `verificador.py`, `leitor_log.py` | abrir o jogo pelo launcher certo, diagnóstico, log do REFramework |
+| `ui/tema.py` | sistema visual inteiro (cores, tamanhos, QSS) |
+| `ui/widgets.py` | selo, cartão, estado vazio, links e dicas seguros |
+| `ui/previa.py` | diálogo da prévia |
+| `ui/desinstalacao.py` | tela do `--desinstalar`: restaurar os jogos ou manter os mods |
+| `ui/traducao_qt.py` | traduções do próprio Qt (menu de clique direito, botões padrão) |
+| `ui/paginas/*.py` | uma aba por arquivo, todas herdam de `paginas/base.py` |
+
+## Segurança
+
+**Pacotes de mod** (`dominio/seguranca.py` + `leitor_pacote.py`):
+1. Zip conferido antes de extrair: até 50 mil arquivos, até 16 GB, taxa de compressão anormal recusada, e a extração para se o arquivo passar do tamanho declarado.
+2. Caminhos: nada sai da pasta (`juntar_seguro`), e nomes que só quebram no Windows são recusados.
+3. Pasta importada com link simbólico ou junção é recusada (poderia puxar arquivos de qualquer lugar do PC).
+4. Programas e scripts do Windows (`.exe`, `.bat`, `.ps1`, `.vbs`, `.lnk`...) recusam o pacote inteiro.
+5. Na raiz do jogo só entram os arquivos do REFramework; documentação solta é ignorada; o resto recusa o pacote.
+6. DLLs são mostradas na prévia com SHA-256 e exigem confirmação reforçada.
+
+**Instalação** (`instalador.py`):
+1. O **estado** é a fonte da verdade: só é desinstalado o que está registrado.
+2. O **diário** guarda o plano e o hash de cada original antes de tocar no disco; queda no meio é desfeita na próxima operação, e um backup só volta se o hash conferir.
+3. Cópias atômicas: arquivo pela metade nunca fica no lugar.
+4. Conflito com outro addon: nada é instalado. Arquivo mudado por fora é preservado.
+5. Backups só saem depois do estado gravado. Pastas criadas pelo app são apagadas quando ficam vazias, mesmo que outro addon segurasse.
+
+**REFramework conferido**: o registro do REFramework guarda como ele foi conferido (`oficial`, `zip_oficial`
+ou `nao_conferido`) e o SHA-256 do dinput8.dll. A tela só diz "conferido" se o arquivo de agora for o mesmo.
+O id de pacote `reframework` é reservado (`dominio/seguranca.IDS_RESERVADOS`).
+
+**Internet** (`infra/rede.py`): só `api.github.com`, `github.com` e os dois domínios de download do GitHub, por HTTPS. O REFramework só é instalado se o SHA-256 bater com o publicado pelo GitHub.
+
+**Interface**: texto de terceiros nunca vira HTML (rótulos, selos e caixas em texto puro; dicas escapadas). Links só abrem `github.com` e `www.virustotal.com`.
+
+## Vários jogos e motores
+
+`DefinicaoJogo.motor` diz o que o jogo suporta. Hoje há `Motor.RE_ENGINE` (REFramework, formato Fluffy,
+`natives/STM` ↔ `natives/MSG`) e `Motor.OUTRO` (só arquivos com backup). A aba REFramework e as checagens
+dele só aparecem para RE Engine (`Pagina.aplica_a`). Para um motor novo com carregador próprio: um valor
+em `Motor`, um módulo em `nucleo/` como o `reframework.py`, e uma aba que responde `aplica_a`.
+
+## Idiomas
+
+Todo texto que o usuário lê passa por `t("texto em português", campo=valor)`. Constantes de módulo usam
+`marcar("...")` e são traduzidas na hora de mostrar. O teste `tests/test_i18n.py` falha se algum texto
+ficar sem tradução, se sobrar tradução ou se os campos `{x}` não baterem.
+
+## Como estender
+
+- **Jogo novo:** uma linha em `dominio/catalogo.py`.
+- **Checagem nova:** `_checar_x(ctx)` em `nucleo/verificador.py`, em `CHECAGENS`; se corrigível, trate em `corrigir`.
+- **Aba nova:** `ui/paginas/x.py` herdando de `Pagina`, com `titulo = marcar("...")`, e registrada em `ui/janela.py`.
+- **Formato de pacote novo:** `nucleo/leitor_pacote.py`, que devolve sempre `Pacote` e `Addon`.
+
+## Distribuição
+
+- `ferramentas/gerar_exe.py`: PyInstaller em pasta (sem UPX), com informações de versão no .exe.
+- `instalador/BestaFera-ModManager.iss`: Inno Setup por usuário, sem administrador, com a tela "antes de instalar".
+- `.github/workflows/release.yml`: a cada tag `vX.Y.Z`, testa, gera .exe e instalador, `SHA256SUMS.txt`
+  e atestado de origem, e cria a release em **rascunho**. Só o instalador é publicado: uma versão
+  portátil não teria desinstalador e deixaria dados para trás.
+
+## Desinstalação sem resto
+
+O desinstalador (`instalador/BestaFera-ModManager.iss`) roda `"BestaFera Mod Manager.exe" --desinstalar`
+antes de apagar o programa. O app lista o que ainda está instalado nos jogos e, se houver algo,
+pergunta se devolve os jogos ao original ou mantém os mods (`--silencioso`: restaura sem perguntar).
+O código de saída (`SaidaDesinstalacao` em `aplicacao.py`) diz ao desinstalador o que fazer com a pasta
+de dados: `0` apaga, `3` mantém (há backups que ainda servem, por exemplo jogo aberto ou HD desconectado)
+e avisa, `4` mantém porque o app estava aberto. Jogo cuja pasta sumiu com a unidade presente conta como
+desinstalado da loja e não segura os dados.

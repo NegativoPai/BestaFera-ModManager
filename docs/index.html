@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-idioma="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BestaFera Mod Manager</title>
+<meta name="description" content="Gerenciador de mods para jogos de Windows com prévia arquivo por arquivo, backup de tudo e downloads conferidos. Grátis e de código aberto.">
+<link rel="icon" href="assets/icone.png">
+<meta property="og:title" content="BestaFera Mod Manager">
+<meta property="og:description" content="Mods sem surpresa: prévia arquivo por arquivo, backup de tudo e desinstalação que não deixa nada para trás.">
+<meta property="og:image" content="https://negativopai.github.io/BestaFera-ModManager/assets/pt/mods.png">
+<!-- Página sem nenhum recurso de fora (fonte, script ou rastreador): quem abre não é rastreado. -->
+<style>
+  :root {
+    --fundo: #121418; --painel: #1a1d23; --elevado: #23272f; --borda: #2f343e; --borda-forte: #3d4350;
+    --texto: #e8eaed; --texto-fraco: #9ba3af; --texto-apagado: #6b7280;
+    --destaque: #4ea8de; --destaque-hover: #6bb9e6; --destaque-fundo: #16303f; --sobre-destaque: #0b1a24;
+    --ok: #3ecf8e; --aviso: #f2c94c; --erro: #f2545b;
+    --largura: 1120px;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: var(--fundo); color: var(--texto); line-height: 1.6;
+    font: 16px/1.6 "Segoe UI", Inter, system-ui, -apple-system, "Noto Sans", sans-serif; }
+  html[data-idioma="pt"] [lang="en"], html[data-idioma="pt"] [lang="es"],
+  html[data-idioma="en"] [lang="pt"], html[data-idioma="en"] [lang="es"],
+  html[data-idioma="es"] [lang="pt"], html[data-idioma="es"] [lang="en"] { display: none !important; }
+  a { color: var(--destaque); text-decoration: none; }
+  a:hover { color: var(--destaque-hover); text-decoration: underline; }
+  .conteudo { max-width: var(--largura); margin: 0 auto; padding: 0 24px; }
+
+  /* topo */
+  header { position: sticky; top: 0; z-index: 10; background: rgba(18, 20, 24, .92);
+    backdrop-filter: blur(6px); border-bottom: 1px solid var(--borda); }
+  .barra { display: flex; align-items: center; gap: 24px; height: 64px; }
+  .marca { display: flex; align-items: center; gap: 10px; color: var(--texto); font-weight: 700; letter-spacing: .5px; }
+  .marca:hover { color: var(--texto); text-decoration: none; }
+  .marca img { width: 36px; height: 36px; }
+  /* nome em duas linhas, igual à barra lateral do app */
+  .marca .nome { display: flex; flex-direction: column; line-height: 1.15; }
+  .marca .nome strong { font-size: 17px; font-weight: 700; letter-spacing: 1px; }
+  .marca .nome small { font-size: 11px; font-weight: 400; letter-spacing: 2.5px; color: var(--texto-apagado); }
+  nav { display: flex; gap: 22px; margin-left: auto; }
+  nav a { color: var(--texto-fraco); font-size: 15px; }
+  nav a:hover { color: var(--texto); text-decoration: none; }
+  .idiomas { display: flex; border: 1px solid var(--borda); border-radius: 6px; overflow: hidden; }
+  .idiomas button { background: transparent; color: var(--texto-fraco); border: 0; padding: 6px 10px;
+    font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+  .idiomas button[aria-pressed="true"] { background: var(--elevado); color: var(--texto); }
+
+  /* botões */
+  .botao { display: inline-flex; align-items: center; gap: 8px; padding: 12px 20px; border-radius: 6px;
+    font-weight: 600; border: 1px solid var(--borda); background: var(--elevado); color: var(--texto); }
+  .botao:hover { text-decoration: none; color: var(--texto); border-color: var(--borda-forte); }
+  .botao.primario { background: var(--destaque); border-color: var(--destaque); color: var(--sobre-destaque); }
+  .botao.primario:hover { background: var(--destaque-hover); color: var(--sobre-destaque); }
+
+  /* abertura */
+  .abertura { padding-top: 72px; padding-bottom: 40px; text-align: center; }
+  .abertura h1 { font-size: clamp(34px, 5vw, 52px); line-height: 1.1; margin: 0 0 18px; letter-spacing: -.5px; }
+  .abertura h1 em { font-style: normal; color: var(--destaque); }
+  .abertura p.sub { max-width: 680px; margin: 0 auto 28px; color: var(--texto-fraco); font-size: 18px; }
+  .acoes { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+  .miudo { color: var(--texto-apagado); font-size: 14px; margin-top: 14px; }
+  .tela { display: block; width: 100%; height: auto; border: 1px solid var(--borda); border-radius: 10px;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, .45); }
+  .abertura .tela { margin-top: 48px; }
+
+  /* seções */
+  section { padding: 64px 0; border-top: 1px solid var(--borda); }
+  h2 { font-size: 30px; line-height: 1.2; margin: 0 0 12px; }
+  .intro { color: var(--texto-fraco); max-width: 720px; margin: 0 0 36px; }
+  .grade { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .cartao { background: var(--painel); border: 1px solid var(--borda); border-radius: 8px; padding: 22px; }
+  .cartao h3 { font-size: 17px; margin: 0 0 8px; }
+  .cartao p { margin: 0; color: var(--texto-fraco); font-size: 15px; }
+  .cartao .marcador { width: 28px; height: 3px; background: var(--destaque); border-radius: 2px; margin-bottom: 14px; }
+  .lado-a-lado { display: grid; grid-template-columns: 1fr 1.25fr; gap: 40px; align-items: center; margin-bottom: 56px; }
+  .lado-a-lado:last-child { margin-bottom: 0; }
+  .lado-a-lado.invertido { grid-template-columns: 1.25fr 1fr; }
+  .lado-a-lado.invertido .texto { order: 2; }
+  .lado-a-lado h3 { font-size: 22px; margin: 0 0 10px; }
+  .lado-a-lado p, .lado-a-lado li { color: var(--texto-fraco); }
+  ul.lista { padding-left: 18px; margin: 12px 0 0; }
+  ul.lista li { margin: 6px 0; }
+
+  /* conferir download */
+  ol.passos { counter-reset: passo; list-style: none; padding: 0; margin: 0; display: grid; gap: 14px; }
+  ol.passos li { min-width: 0; counter-increment: passo; background: var(--painel); border: 1px solid var(--borda);
+    border-radius: 8px; padding: 18px 20px 18px 64px; position: relative; color: var(--texto-fraco); }
+  ol.passos li::before { content: counter(passo); position: absolute; left: 20px; top: 18px; width: 28px; height: 28px;
+    border-radius: 50%; background: var(--destaque-fundo); color: var(--destaque); font-weight: 700;
+    display: grid; place-items: center; font-size: 14px; }
+  ol.passos strong { color: var(--texto); }
+  code, pre { font-family: "Cascadia Code", Consolas, "SFMono-Regular", monospace; font-size: 14px; }
+  pre { background: var(--fundo); border: 1px solid var(--borda); border-radius: 6px; padding: 10px 14px;
+    overflow-x: auto; margin: 10px 0 0; color: var(--texto); }
+  code { background: var(--elevado); padding: 1px 6px; border-radius: 4px; color: var(--texto); }
+  pre code { background: none; padding: 0; }
+
+  /* jogos e perguntas */
+  .jogos { display: flex; flex-wrap: wrap; gap: 10px; }
+  .jogos span { background: var(--painel); border: 1px solid var(--borda); border-radius: 6px; padding: 10px 16px; font-weight: 600; }
+  details { background: var(--painel); border: 1px solid var(--borda); border-radius: 8px; padding: 0 20px; margin-bottom: 10px; }
+  summary { cursor: pointer; padding: 16px 0; font-weight: 600; list-style: none; }
+  summary::-webkit-details-marker { display: none; }
+  summary::after { content: "+"; float: right; color: var(--texto-apagado); font-weight: 400; }
+  details[open] summary::after { content: "\2212"; }
+  details p { color: var(--texto-fraco); margin: 0 0 16px; }
+
+  .final { text-align: center; }
+  .final p { color: var(--texto-fraco); margin: 0 0 24px; }
+  footer { border-top: 1px solid var(--borda); padding: 28px 0 40px; color: var(--texto-apagado); font-size: 14px; }
+  footer .conteudo { display: flex; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+
+  .grade > *, .lado-a-lado > * { min-width: 0; }
+  @media (max-width: 860px) {
+    .abertura { padding-top: 48px; }
+    nav { display: none; }
+    .idiomas { margin-left: auto; }
+    .grade { grid-template-columns: 1fr; }
+    .lado-a-lado, .lado-a-lado.invertido { grid-template-columns: 1fr; gap: 20px; }
+    .lado-a-lado.invertido .texto { order: 0; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="conteudo barra">
+    <a class="marca" href="#" aria-label="BestaFera Mod Manager"><img src="assets/marca.png" alt=""><span class="nome"><strong>BESTA FERA</strong><small>MOD MANAGER</small></span></a>
+    <nav>
+      <a href="#recursos"><span lang="pt">Recursos</span><span lang="en">Features</span><span lang="es">Funciones</span></a>
+      <a href="#seguranca"><span lang="pt">Segurança</span><span lang="en">Security</span><span lang="es">Seguridad</span></a>
+      <a href="#conferir"><span lang="pt">Conferir o download</span><span lang="en">Verify the download</span><span lang="es">Verificar la descarga</span></a>
+      <a href="#perguntas"><span lang="pt">Perguntas</span><span lang="en">FAQ</span><span lang="es">Preguntas</span></a>
+      <a href="https://github.com/NegativoPai/BestaFera-ModManager">GitHub</a>
+    </nav>
+    <div class="idiomas" role="group" aria-label="Idioma / Language">
+      <button type="button" data-escolher="pt" aria-pressed="true">PT</button>
+      <button type="button" data-escolher="en" aria-pressed="false">EN</button>
+      <button type="button" data-escolher="es" aria-pressed="false">ES</button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="conteudo abertura">
+    <h1>
+      <span lang="pt">Mods sem <em>surpresa</em>.</span><span lang="en">Mods without <em>surprises</em>.</span><span lang="es">Mods sin <em>sorpresas</em>.</span>
+    </h1>
+    <p class="sub">
+      <span lang="pt">Gerenciador de mods para jogos de Windows que mostra arquivo por arquivo o que vai mudar, guarda backup de tudo o que substitui e desfaz com um clique.</span><span lang="en">A mod manager for Windows games that shows file by file what will change, backs up everything it replaces, and undoes it in one click.</span><span lang="es">Gestor de mods para juegos de Windows que muestra archivo por archivo lo que va a cambiar, respalda todo lo que reemplaza y lo deshace con un clic.</span>
+    </p>
+    <div class="acoes">
+      <a class="botao primario" href="https://github.com/NegativoPai/BestaFera-ModManager/releases/latest">
+        <span lang="pt">Baixar para Windows</span><span lang="en">Download for Windows</span><span lang="es">Descargar para Windows</span>
+      </a>
+      <a class="botao" href="https://github.com/NegativoPai/BestaFera-ModManager">
+        <span lang="pt">Ver o código-fonte</span><span lang="en">View the source code</span><span lang="es">Ver el código fuente</span>
+      </a>
+    </div>
+    <p class="miudo">
+      <span lang="pt">Grátis e de código aberto (MIT) · Windows 10 e 11, 64 bits · Não pede administrador</span><span lang="en">Free and open source (MIT) · Windows 10 and 11, 64-bit · No administrator rights needed</span><span lang="es">Gratis y de código abierto (MIT) · Windows 10 y 11, 64 bits · No pide administrador</span>
+    </p>
+        <img class="tela" lang="pt" src="assets/pt/mods.png" width="1240" height="780" alt="Aba Mods do BestaFera Mod Manager com a lista de addons e as mudanças pendentes">
+        <img class="tela" lang="en" src="assets/en/mods.png" width="1240" height="780" alt="BestaFera Mod Manager Mods tab with the addon list and pending changes">
+        <img class="tela" lang="es" src="assets/es/mods.png" width="1240" height="780" alt="Pestaña Mods de BestaFera Mod Manager con la lista de addons y los cambios pendientes">
+  </div>
+
+  <section id="recursos">
+    <div class="conteudo">
+      <h2><span lang="pt">Feito para você saber o que está acontecendo</span><span lang="en">Built so you always know what is happening</span><span lang="es">Hecho para que sepas lo que está pasando</span></h2>
+      <p class="intro">
+        <span lang="pt">Um gerenciador para vários jogos, com as mesmas regras de segurança em todos. Os primeiros suportados são os da RE Engine; outros entram com o tempo.</span><span lang="en">One manager for many games, with the same safety rules for all of them. The first supported ones are RE Engine games; more will come over time.</span><span lang="es">Un gestor para varios juegos, con las mismas reglas de seguridad en todos. Los primeros compatibles son los de RE Engine; otros llegarán con el tiempo.</span>
+      </p>
+      <div class="grade">
+        <div class="cartao"><div class="marcador"></div>
+          <h3><span lang="pt">Prévia arquivo por arquivo</span><span lang="en">File-by-file preview</span><span lang="es">Vista previa archivo por archivo</span></h3>
+          <p><span lang="pt">Marcar um mod só agenda. Antes de aplicar você vê o que é novo, o que substitui um original e o que é código.</span><span lang="en">Ticking a mod only schedules it. Before applying you see what is new, what replaces an original and what is code.</span><span lang="es">Marcar un mod solo lo agenda. Antes de aplicar ves qué es nuevo, qué reemplaza un original y qué es código.</span></p></div>
+        <div class="cartao"><div class="marcador"></div>
+          <h3><span lang="pt">Tudo tem volta</span><span lang="en">Everything is reversible</span><span lang="es">Todo tiene vuelta atrás</span></h3>
+          <p><span lang="pt">Todo original ganha backup conferido por hash. "Restaurar jogo original" desfaz tudo de uma vez, e uma instalação interrompida se desfaz sozinha.</span><span lang="en">Every original gets a hash-checked backup. "Restore original game" undoes everything at once, and an interrupted install rolls itself back.</span><span lang="es">Cada original recibe un respaldo verificado por hash. "Restaurar juego original" deshace todo de una vez, y una instalación interrumpida se deshace sola.</span></p></div>
+        <div class="cartao"><div class="marcador"></div>
+          <h3><span lang="pt">Downloads conferidos</span><span lang="en">Verified downloads</span><span lang="es">Descargas verificadas</span></h3>
+          <p><span lang="pt">Quando um jogo precisa de uma ferramenta extra (como o REFramework nos jogos da RE Engine), ela vem só da fonte oficial e só é instalada se o SHA-256 bater com o publicado.</span><span lang="en">When a game needs an extra tool (like REFramework for RE Engine games), it only comes from the official source and is only installed if the SHA-256 matches the published one.</span><span lang="es">Cuando un juego necesita una herramienta extra (como REFramework en los juegos de RE Engine), solo viene de la fuente oficial y solo se instala si el SHA-256 coincide con el publicado.</span></p></div>
+        <div class="cartao"><div class="marcador"></div>
+          <h3><span lang="pt">Pacotes conferidos</span><span lang="en">Checked packages</span><span lang="es">Paquetes revisados</span></h3>
+          <p><span lang="pt">Programas e scripts do Windows são recusados, zip bomba é barrado e nada é gravado fora da pasta do jogo.</span><span lang="en">Windows programs and scripts are refused, zip bombs are stopped and nothing is written outside the game folder.</span><span lang="es">Los programas y scripts de Windows se rechazan, las zip bomba se bloquean y no se escribe nada fuera de la carpeta del juego.</span></p></div>
+        <div class="cartao"><div class="marcador"></div>
+          <h3><span lang="pt">Perfis e diagnóstico</span><span lang="en">Profiles and diagnostics</span><span lang="es">Perfiles y diagnóstico</span></h3>
+          <p><span lang="pt">Salve combinações de mods e troque de uma vez. O diagnóstico acha problemas comuns e corrige com um clique.</span><span lang="en">Save mod combinations and switch in one go. Diagnostics find common problems and fix them in one click.</span><span lang="es">Guarda combinaciones de mods y cambia de una vez. El diagnóstico encuentra problemas comunes y los corrige con un clic.</span></p></div>
+        <div class="cartao"><div class="marcador"></div>
+          <h3><span lang="pt">Sem telemetria, sem resto</span><span lang="en">No telemetry, no leftovers</span><span lang="es">Sin telemetría, sin restos</span></h3>
+          <p><span lang="pt">Sem conta e sem anúncio. Só usa a internet quando você pede, e só no GitHub. Ao desinstalar, devolve seus jogos ao original e não deixa nada no PC.</span><span lang="en">No account and no ads. It only goes online when you ask, and only to GitHub. When you uninstall, it restores your games and leaves nothing on your PC.</span><span lang="es">Sin cuenta y sin anuncios. Solo usa internet cuando tú lo pides, y solo en GitHub. Al desinstalar, devuelve tus juegos al original y no deja nada en tu PC.</span></p></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="seguranca">
+    <div class="conteudo">
+      <div class="lado-a-lado">
+        <div class="texto">
+          <h3><span lang="pt">Revise antes de mexer no jogo</span><span lang="en">Review before touching the game</span><span lang="es">Revisa antes de tocar el juego</span></h3>
+          <p><span lang="pt">A prévia lista cada arquivo e o que acontece com ele. DLLs (código que roda dentro do jogo) aparecem em destaque, com SHA-256 e consulta no VirusTotal, e pedem uma confirmação a mais.</span><span lang="en">The preview lists every file and what happens to it. DLLs (code that runs inside the game) are highlighted, with SHA-256 and a VirusTotal lookup, and require an extra confirmation.</span><span lang="es">La vista previa lista cada archivo y lo que pasa con él. Las DLL (código que se ejecuta dentro del juego) aparecen destacadas, con SHA-256 y consulta en VirusTotal, y piden una confirmación extra.</span></p>
+          <ul class="lista">
+            <li><span lang="pt">Scripts que podem abrir programas ou carregar DLL ganham um alerta.</span><span lang="en">Scripts that can launch programs or load DLLs get a warning.</span><span lang="es">Los scripts que pueden abrir programas o cargar DLL reciben una alerta.</span></li>
+            <li><span lang="pt">Se o pacote mudar depois da prévia, nada é instalado.</span><span lang="en">If the package changes after the preview, nothing is installed.</span><span lang="es">Si el paquete cambia después de la vista previa, no se instala nada.</span></li>
+          </ul>
+        </div>
+        <img class="tela" lang="pt" src="assets/pt/previa.png" width="900" height="640" alt="Prévia das mudanças, arquivo por arquivo" loading="lazy">
+        <img class="tela" lang="en" src="assets/en/previa.png" width="900" height="640" alt="File-by-file preview of the changes" loading="lazy">
+        <img class="tela" lang="es" src="assets/es/previa.png" width="900" height="640" alt="Vista previa de los cambios, archivo por archivo" loading="lazy">
+      </div>
+      <div class="lado-a-lado invertido">
+        <div class="texto">
+          <h3><span lang="pt">Ferramentas de jogo com origem e hash conferidos</span><span lang="en">Game tools with verified source and hash</span><span lang="es">Herramientas de juego con origen y hash verificados</span></h3>
+          <p><span lang="pt">Alguns jogos precisam de uma ferramenta extra para rodar mods, como o REFramework na RE Engine. O Mod Manager baixa só da fonte oficial, explica na tela como confere e, se você preferir um arquivo baixado por conta própria, compara o hash com as versões oficiais e avisa com destaque quando não bate.</span><span lang="en">Some games need an extra tool to run mods, like REFramework on RE Engine. The Mod Manager only downloads from the official source, explains on screen how it verifies it and, if you prefer a file you downloaded yourself, compares the hash with the official versions and warns you clearly when it doesn't match.</span><span lang="es">Algunos juegos necesitan una herramienta extra para usar mods, como REFramework en RE Engine. El Mod Manager solo descarga de la fuente oficial, explica en pantalla cómo la verifica y, si prefieres un archivo que descargaste por tu cuenta, compara el hash con las versiones oficiales y te avisa claramente cuando no coincide.</span></p>
+        </div>
+        <img class="tela" lang="pt" src="assets/pt/reframework.png" width="1240" height="780" alt="Aba da ferramenta do jogo com versões oficiais e SHA-256 publicado" loading="lazy">
+        <img class="tela" lang="en" src="assets/en/reframework.png" width="1240" height="780" alt="Game tool tab with official versions and published SHA-256" loading="lazy">
+        <img class="tela" lang="es" src="assets/es/reframework.png" width="1240" height="780" alt="Pestaña de la herramienta del juego con versiones oficiales y SHA-256 publicado" loading="lazy">
+      </div>
+    </div>
+  </section>
+
+  <section id="conferir">
+    <div class="conteudo">
+      <h2><span lang="pt">Conferir o download</span><span lang="en">Verify the download</span><span lang="es">Verificar la descarga</span></h2>
+      <p class="intro">
+        <span lang="pt">Cada versão é gerada pelo GitHub Actions a partir do código público deste repositório. Você não precisa confiar em ninguém: dá para conferir.</span><span lang="en">Every version is built by GitHub Actions from this repository's public source code. You don't have to trust anyone: you can check.</span><span lang="es">Cada versión la genera GitHub Actions a partir del código público de este repositorio. No tienes que confiar en nadie: puedes verificarlo.</span>
+      </p>
+      <ol class="passos">
+        <li><span lang="pt"><strong>Baixe</strong> o instalador na página de releases, junto com o <code>SHA256SUMS.txt</code>.</span><span lang="en"><strong>Download</strong> the installer from the releases page, together with <code>SHA256SUMS.txt</code>.</span><span lang="es"><strong>Descarga</strong> el instalador en la página de releases, junto con el <code>SHA256SUMS.txt</code>.</span></li>
+        <li><span lang="pt"><strong>Compare o hash</strong> no PowerShell com o que está no <code>SHA256SUMS.txt</code>:</span><span lang="en"><strong>Compare the hash</strong> in PowerShell with the one in <code>SHA256SUMS.txt</code>:</span><span lang="es"><strong>Compara el hash</strong> en PowerShell con el que está en el <code>SHA256SUMS.txt</code>:</span>
+          <pre><code>Get-FileHash .\BestaFera-ModManager-0.1.0-Setup.exe -Algorithm SHA256</code></pre></li>
+        <li><span lang="pt"><strong>Opcional:</strong> confira o atestado de origem com o GitHub CLI. Ele prova que o arquivo saiu deste repositório:</span><span lang="en"><strong>Optional:</strong> check the build provenance with the GitHub CLI. It proves the file came from this repository:</span><span lang="es"><strong>Opcional:</strong> verifica la atestación de origen con GitHub CLI. Prueba que el archivo salió de este repositorio:</span>
+          <pre><code>gh attestation verify .\BestaFera-ModManager-0.1.0-Setup.exe --repo NegativoPai/BestaFera-ModManager</code></pre></li>
+      </ol>
+    </div>
+  </section>
+
+  <section id="jogos">
+    <div class="conteudo">
+      <h2><span lang="pt">Jogos suportados</span><span lang="en">Supported games</span><span lang="es">Juegos compatibles</span></h2>
+      <p class="intro"><span lang="pt">Detectados sozinhos na Steam, no Game Pass, na Epic e no GOG; de outro lugar, é só indicar a pasta. O Mod Manager foi feito para receber jogos de outros motores: estes são só os primeiros.</span><span lang="en">Found automatically on Steam, Game Pass, Epic and GOG; from anywhere else, just point to the folder. The Mod Manager was built to take in games from other engines: these are just the first ones.</span><span lang="es">Se detectan solos en Steam, Game Pass, Epic y GOG; de otro lugar, solo indica la carpeta. El Mod Manager se hizo para recibir juegos de otros motores: estos son solo los primeros.</span></p>
+      <div class="jogos">
+        <span>Resident Evil 2</span><span>Resident Evil 3</span><span>Resident Evil 4</span>
+        <span>Resident Evil 7</span><span>Resident Evil Village</span>
+      </div>
+    </div>
+  </section>
+
+  <section id="perguntas">
+    <div class="conteudo">
+      <h2><span lang="pt">Perguntas</span><span lang="en">FAQ</span><span lang="es">Preguntas</span></h2>
+      <details>
+        <summary><span lang="pt">O Windows mostrou "Editor desconhecido". É normal?</span><span lang="en">Windows says "Unknown publisher". Is that normal?</span><span lang="es">Windows muestra "Editor desconocido". ¿Es normal?</span></summary>
+        <p><span lang="pt">Sim. O programa ainda não tem assinatura digital paga, então o SmartScreen avisa. Confira o hash (seção acima) e clique em "Mais informações" e "Executar assim mesmo".</span><span lang="en">Yes. The program doesn't have a paid code-signing certificate yet, so SmartScreen warns you. Check the hash (section above), then click "More info" and "Run anyway".</span><span lang="es">Sí. El programa todavía no tiene firma digital paga, así que SmartScreen avisa. Verifica el hash (sección de arriba) y haz clic en "Más información" y "Ejecutar de todas formas".</span></p>
+      </details>
+      <details>
+        <summary><span lang="pt">Funciona com mods feitos para o Fluffy Mod Manager?</span><span lang="en">Does it work with Fluffy Mod Manager mods?</span><span lang="es">¿Funciona con mods hechos para Fluffy Mod Manager?</span></summary>
+        <p><span lang="pt">Sim. Pacotes com <code>modinfo.ini</code> e addons são lidos do mesmo jeito. Mods em <code>.pak</code> ainda não são suportados.</span><span lang="en">Yes. Packages with <code>modinfo.ini</code> and addons are read the same way. Mods in <code>.pak</code> aren't supported yet.</span><span lang="es">Sí. Los paquetes con <code>modinfo.ini</code> y addons se leen igual. Los mods en <code>.pak</code> todavía no son compatibles.</span></p>
+      </details>
+      <details>
+        <summary><span lang="pt">Onde ficam os backups?</span><span lang="en">Where are the backups?</span><span lang="es">¿Dónde quedan los respaldos?</span></summary>
+        <p><span lang="pt">Em <code>%LOCALAPPDATA%\BestaFera Mod Manager</code>. O botão "Abrir pasta de dados" nas Configurações leva até lá.</span><span lang="en">In <code>%LOCALAPPDATA%\BestaFera Mod Manager</code>. The "Open data folder" button in Settings takes you there.</span><span lang="es">En <code>%LOCALAPPDATA%\BestaFera Mod Manager</code>. El botón "Abrir carpeta de datos" en Configuración te lleva ahí.</span></p>
+      </details>
+      <details>
+        <summary><span lang="pt">Desinstalar deixa alguma coisa para trás?</span><span lang="en">Does uninstalling leave anything behind?</span><span lang="es">¿Desinstalar deja algo atrás?</span></summary>
+        <p><span lang="pt">Não. Se algum jogo ainda tiver mods, o desinstalador pergunta se você quer devolver os jogos ao original ou manter os mods. Depois apaga o programa, os atalhos e a pasta de dados. A pasta só fica se um jogo não puder ser restaurado naquela hora (aberto, por exemplo), e aí ele avisa.</span><span lang="en">No. If any game still has mods, the uninstaller asks whether you want to restore the games or keep the mods. Then it deletes the program, the shortcuts and the data folder. The folder only stays if a game can't be restored at that moment (because it's running, for example), and it tells you.</span><span lang="es">No. Si algún juego todavía tiene mods, el desinstalador pregunta si quieres devolver los juegos al original o conservar los mods. Después borra el programa, los accesos directos y la carpeta de datos. La carpeta solo se queda si un juego no se puede restaurar en ese momento (por ejemplo, porque está abierto), y te avisa.</span></p>
+      </details>
+      <details>
+        <summary><span lang="pt">É de código aberto? Foi feito com IA?</span><span lang="en">Is it open source? Was it made with AI?</span><span lang="es">¿Es de código abierto? ¿Se hizo con IA?</span></summary>
+        <p><span lang="pt">Sim para as duas. O código é aberto (MIT) e qualquer pessoa pode ajudar. Ele foi escrito com bastante ajuda de IA, e cada mudança passa por testes automáticos e revisão de segurança. Os detalhes estão no <a href="https://github.com/NegativoPai/BestaFera-ModManager#readme">README</a>.</span><span lang="en">Yes to both. The code is open (MIT) and anyone can help. It was written with heavy AI assistance, and every change goes through automated tests and a security review. Details are in the <a href="https://github.com/NegativoPai/BestaFera-ModManager#readme">README</a>.</span><span lang="es">Sí a las dos. El código es abierto (MIT) y cualquiera puede ayudar. Se escribió con mucha ayuda de IA, y cada cambio pasa por pruebas automáticas y revisión de seguridad. Los detalles están en el <a href="https://github.com/NegativoPai/BestaFera-ModManager#readme">README</a>.</span></p>
+      </details>
+    </div>
+  </section>
+
+  <section class="final">
+    <div class="conteudo">
+      <h2><span lang="pt">Pronto para testar?</span><span lang="en">Ready to try it?</span><span lang="es">¿Listo para probarlo?</span></h2>
+      <p><span lang="pt">Grátis, sem conta e sem anúncio.</span><span lang="en">Free, no account and no ads.</span><span lang="es">Gratis, sin cuenta y sin anuncios.</span></p>
+      <a class="botao primario" href="https://github.com/NegativoPai/BestaFera-ModManager/releases/latest">
+        <span lang="pt">Baixar para Windows</span><span lang="en">Download for Windows</span><span lang="es">Descargar para Windows</span>
+      </a>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="conteudo">
+    <span><span lang="pt">Feito por NegativoPai · Licença MIT</span><span lang="en">Made by NegativoPai · MIT License</span><span lang="es">Hecho por NegativoPai · Licencia MIT</span></span>
+    <span><span lang="pt">Usa ferramentas de terceiros, como o REFramework de praydog. Não é afiliado a nenhuma empresa de jogos.</span><span lang="en">Uses third-party tools, such as praydog's REFramework. Not affiliated with any game company.</span><span lang="es">Usa herramientas de terceros, como REFramework de praydog. No está afiliado a ninguna empresa de juegos.</span></span>
+  </div>
+</footer>
+
+<script>
+  // Idioma: escolha salva no navegador (se ele deixar) ou o idioma do sistema.
+  (function () {
+    var raiz = document.documentElement;
+    var IDIOMAS = { pt: "pt-BR", en: "en-US", es: "es-419" };
+    function aplicar(idioma) {
+      raiz.setAttribute("data-idioma", idioma);
+      raiz.setAttribute("lang", IDIOMAS[idioma]);
+      document.querySelectorAll("[data-escolher]").forEach(function (b) {
+        b.setAttribute("aria-pressed", String(b.getAttribute("data-escolher") === idioma));
+      });
+    }
+    var salvo = null;
+    try { salvo = localStorage.getItem("bf-idioma"); } catch (e) { /* janela privada: segue sem salvar */ }
+    var navegador = (navigator.language || "").toLowerCase().slice(0, 2);
+    var sistema = IDIOMAS.hasOwnProperty(navegador) ? navegador : "en";
+    aplicar(IDIOMAS.hasOwnProperty(salvo) ? salvo : sistema);
+    document.querySelectorAll("[data-escolher]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var idioma = b.getAttribute("data-escolher");
+        aplicar(idioma);
+        try { localStorage.setItem("bf-idioma", idioma); } catch (e) { /* sem armazenamento: só nesta visita */ }
+      });
+    });
+  })();
+</script>
+</body>
+</html>
