@@ -1,0 +1,99 @@
+# Gera a release a partir do código público, sem passar pelo PC de ninguém.
+#
+# Dois jobs, de propósito:
+# - "build" roda o código de terceiros (pip, PyInstaller, Inno Setup) SÓ com permissão de
+#   leitura e sem credencial do git: um pacote comprometido não consegue escrever no repositório.
+#   As dependências vêm travadas com hash (requirements-lock.txt).
+# - "release" não roda nada de terceiros: baixa os arquivos, atesta a origem e cria a release
+#   em RASCUNHO, que é revisada e publicada à mão.
+# As actions estão fixadas por SHA (o comentário diz a versão).
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:  # gera os arquivos para teste; atestado e release só saem de tag
+
+permissions: {}
+
+jobs:
+  build:
+    runs-on: windows-latest
+    permissions:
+      contents: read
+    outputs:
+      versao: ${{ steps.versao.outputs.versao }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065  # v5
+        with:
+          python-version: "3.12"
+      - name: Dependências (travadas com hash)
+        run: |
+          python -m pip install --upgrade pip
+          pip install --require-hashes -r requirements-lock.txt
+          pip install --no-deps --no-build-isolation -e .
+      - name: Versão
+        id: versao
+        shell: pwsh
+        run: |
+          $versao = python ferramentas/versao.py
+          if ($env:GITHUB_REF_TYPE -eq "tag" -and $env:GITHUB_REF_NAME -ne "v$versao") {
+            throw "A tag $env:GITHUB_REF_NAME nao bate com a versao do codigo ($versao)."
+          }
+          "versao=$versao" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+      - name: Testes
+        run: python -m pytest -q
+      - name: Executável
+        run: python ferramentas/gerar_exe.py
+      - name: Instalador
+        shell: pwsh
+        env:
+          VERSAO: ${{ steps.versao.outputs.versao }}
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          # a imagem windows-2025 não traz o Inno Setup; versão fixa (o pacote do Chocolatey confere o checksum)
+          if (-not (Test-Path $iscc)) { choco install innosetup --version 6.7.1 -y --no-progress }
+          & $iscc "/DAppVersao=$env:VERSAO" instalador\BestaFera-ModManager.iss
+          Get-ChildItem dist -File -Filter "BestaFera-ModManager-*" | ForEach-Object {
+            "{0}  {1}" -f (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower(), $_.Name
+          } | Out-File -FilePath dist\SHA256SUMS.txt -Encoding ascii
+          Get-Content dist\SHA256SUMS.txt
+          Copy-Item instalador\NOTAS_RELEASE.md dist\NOTAS_RELEASE.md
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4
+        with:
+          name: release
+          path: |
+            dist/BestaFera-ModManager-*
+            dist/SHA256SUMS.txt
+            dist/NOTAS_RELEASE.md
+          if-no-files-found: error
+
+  release:
+    needs: build
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write  # criar o rascunho da release
+      id-token: write  # atestado de origem
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4
+        with:
+          name: release
+          path: dist
+      - name: Conferir SHA256SUMS
+        run: cd dist && tr -d "\r" < SHA256SUMS.txt | sha256sum -c -
+      - uses: actions/attest-build-provenance@e8998f949152b193b063cb0ec769d69d929409be  # v2
+        with:
+          subject-path: "dist/BestaFera-ModManager-*"
+      - name: Rascunho da release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSAO: ${{ needs.build.outputs.versao }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" --draft --title "BestaFera Mod Manager $GITHUB_REF_NAME" --notes-file dist/NOTAS_RELEASE.md \
+            "dist/BestaFera-ModManager-${VERSAO}-Setup.exe" dist/SHA256SUMS.txt

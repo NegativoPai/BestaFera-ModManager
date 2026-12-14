@@ -1,0 +1,13 @@
+# Avisa quando sai versão nova das actions usadas nos workflows (abre um pull request).
+# As actions ficam fixadas por SHA; sem isto elas nunca seriam atualizadas.
+# As dependências Python ficam de fora: o requirements-lock.txt é regerado à mão, com hash
+# (comando no topo do arquivo), e revisado antes de entrar.
+version: 2
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "monthly"
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "actions"
