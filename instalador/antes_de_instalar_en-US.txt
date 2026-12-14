@@ -1,0 +1,29 @@
+﻿WHAT THIS INSTALLER DOES
+
+- Copies BestaFera Mod Manager to:
+  %LOCALAPPDATA%\Programs\BestaFera Mod Manager
+- Creates a Start menu shortcut (and a desktop shortcut, if you tick it).
+- Registers the uninstaller in Windows "Installed apps".
+
+It doesn't ask for administrator rights, doesn't install a service, doesn't run anything in the background and doesn't touch your games during installation.
+
+WHAT THE MOD MANAGER DOES AFTERWARDS
+
+- It only changes a game folder when you apply a change, after reviewing the preview file by file.
+- Every original file that gets replaced is backed up in %LOCALAPPDATA%\BestaFera Mod Manager.
+- No telemetry, no account, no ads.
+- Internet: only when you ask (downloading a game tool such as REFramework, or checking for updates), and only to api.github.com and github.com.
+- When you close the window, the program closes. Nothing keeps running in the background.
+
+WHEN YOU UNINSTALL
+
+- If any game still has mods installed by the Mod Manager, it asks whether you want to restore the games to their original state or keep the mods.
+- After that, the program, the shortcuts and the data folder are deleted. Nothing is left behind.
+- The only exception: if a game can't be restored (for example, because it's running), you choose whether to keep the backups to try again later.
+
+HOW TO VERIFY THIS IS THE OFFICIAL INSTALLER
+
+It is built by GitHub Actions from the public source code at github.com/NegativoPai/BestaFera-ModManager. The release page lists the SHA-256 of every file (SHA256SUMS.txt) and a build provenance attestation you can check with:
+  gh attestation verify <file> --repo NegativoPai/BestaFera-ModManager
+
+The program doesn't have a paid code-signing certificate yet, so Windows SmartScreen may show "Unknown publisher". Click "More info" and "Run anyway" if the hash matches.

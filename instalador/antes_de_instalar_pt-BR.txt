@@ -1,0 +1,29 @@
+﻿O QUE ESTE INSTALADOR FAZ
+
+- Copia o BestaFera Mod Manager para:
+  %LOCALAPPDATA%\Programs\BestaFera Mod Manager
+- Cria um atalho no menu Iniciar (e na área de trabalho, se você marcar).
+- Registra o desinstalador em "Aplicativos instalados" do Windows.
+
+Não pede administrador, não instala serviço, não roda nada em segundo plano e não mexe nos seus jogos durante a instalação.
+
+O QUE O MOD MANAGER FAZ DEPOIS
+
+- Só altera a pasta de um jogo quando você aplica uma mudança, depois de ver a prévia arquivo por arquivo.
+- Todo arquivo original substituído ganha backup em %LOCALAPPDATA%\BestaFera Mod Manager.
+- Sem telemetria, sem conta, sem anúncios.
+- Internet: só quando você pede (baixar uma ferramenta de jogo, como o REFramework, ou procurar atualização), e só em api.github.com e github.com.
+- Fechou a janela, o programa fecha. Não fica nada rodando escondido.
+
+AO DESINSTALAR
+
+- Se algum jogo ainda tiver mods instalados pelo Mod Manager, ele pergunta se você quer devolver os jogos ao original ou manter os mods.
+- Depois disso, o programa, os atalhos e a pasta de dados são apagados. Nada fica para trás.
+- A única exceção: se um jogo não puder ser restaurado (por exemplo, porque está aberto), você escolhe se guarda os backups para tentar de novo depois.
+
+COMO CONFERIR QUE ESTE INSTALADOR É O OFICIAL
+
+Ele é gerado pelo GitHub Actions a partir do código público em github.com/NegativoPai/BestaFera-ModManager. Na página da release há o SHA-256 de cada arquivo (SHA256SUMS.txt) e um atestado de origem que pode ser conferido com:
+  gh attestation verify <arquivo> --repo NegativoPai/BestaFera-ModManager
+
+O programa ainda não tem assinatura digital paga; por isso o Windows SmartScreen pode mostrar "Editor desconhecido". Clique em "Mais informações" e "Executar assim mesmo" se o hash conferir.

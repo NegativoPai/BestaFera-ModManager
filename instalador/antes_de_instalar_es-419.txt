@@ -1,0 +1,29 @@
+﻿QUÉ HACE ESTE INSTALADOR
+
+- Copia BestaFera Mod Manager a:
+  %LOCALAPPDATA%\Programs\BestaFera Mod Manager
+- Crea un acceso directo en el menú Inicio (y en el escritorio, si lo marcas).
+- Registra el desinstalador en "Aplicaciones instaladas" de Windows.
+
+No pide permisos de administrador, no instala servicios, no ejecuta nada en segundo plano y no toca tus juegos durante la instalación.
+
+QUÉ HACE EL MOD MANAGER DESPUÉS
+
+- Solo cambia la carpeta de un juego cuando aplicas un cambio, después de revisar la vista previa archivo por archivo.
+- Cada archivo original que se reemplaza recibe un respaldo en %LOCALAPPDATA%\BestaFera Mod Manager.
+- Sin telemetría, sin cuenta, sin anuncios.
+- Internet: solo cuando tú lo pides (descargar una herramienta de juego, como REFramework, o buscar actualizaciones), y solo en api.github.com y github.com.
+- Si cierras la ventana, el programa se cierra. No queda nada ejecutándose a escondidas.
+
+AL DESINSTALAR
+
+- Si algún juego todavía tiene mods instalados por el Mod Manager, te pregunta si quieres devolver los juegos al original o conservar los mods.
+- Después, se borran el programa, los accesos directos y la carpeta de datos. No queda nada.
+- La única excepción: si un juego no se puede restaurar (por ejemplo, porque está abierto), eliges si guardas los respaldos para intentarlo de nuevo después.
+
+CÓMO VERIFICAR QUE ESTE INSTALADOR ES EL OFICIAL
+
+Lo genera GitHub Actions a partir del código público en github.com/NegativoPai/BestaFera-ModManager. En la página de la release está el SHA-256 de cada archivo (SHA256SUMS.txt) y una atestación de origen que puedes verificar con:
+  gh attestation verify <archivo> --repo NegativoPai/BestaFera-ModManager
+
+El programa todavía no tiene firma digital paga; por eso Windows SmartScreen puede mostrar "Editor desconocido". Haz clic en "Más información" y "Ejecutar de todas formas" si el hash coincide.
