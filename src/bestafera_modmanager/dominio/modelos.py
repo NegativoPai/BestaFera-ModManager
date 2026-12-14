@@ -4,7 +4,7 @@ Glossário
 ---------
 Jogo       um jogo suportado instalado numa pasta do PC.
 Pacote     o que o usuário baixa (zip ou pasta). Pode ter vários addons.
-Addon      uma parte instalável de um pacote (no Fluffy: uma pasta com modinfo.ini).
+Addon      uma parte instalável de um pacote (quando há modinfo.ini, cada pasta com ele).
 Registro   o que o Mod Manager instalou de um addon: cada arquivo, hash e backup.
 Perfil     uma lista de addons ligados, com nome, para trocar de uma vez.
 Atividade  histórico do que o Mod Manager fez, para o usuário conferir.
@@ -28,7 +28,7 @@ class Loja(str, Enum):
 
 class Motor(str, Enum):
     """Motor gráfico do jogo. Decide o que faz sentido oferecer: o REFramework, a pasta
-    natives/ e o formato Fluffy só existem no RE Engine. Um motor novo entra aqui e no
+    natives/ e os pacotes com modinfo.ini só existem no RE Engine. Um motor novo entra aqui e no
     catálogo, e a interface esconde o que não se aplica a ele."""
 
     RE_ENGINE = "re_engine"
@@ -81,7 +81,7 @@ class Addon:
     autor: str = ""
     versao: str = ""
     descricao: str = ""
-    addon_de: str = ""  # AddonFor do Fluffy: nome do mod base
+    addon_de: str = ""  # AddonFor do modinfo.ini: nome do mod base
     capa: Path | None = None
 
     @property

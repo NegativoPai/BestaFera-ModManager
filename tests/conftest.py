@@ -47,8 +47,8 @@ def criar_zip(destino: Path, arquivos: dict[str, bytes | str]) -> Path:
 
 
 @pytest.fixture
-def zip_fluffy(tmp_path: Path) -> Path:
-    """Pacote no formato do Fluffy: base + 2 addons opcionais."""
+def zip_modinfo(tmp_path: Path) -> Path:
+    """Pacote com modinfo.ini: base + 2 addons opcionais."""
     return criar_zip(
         tmp_path / "BESTA FERA SCRIPT v9.zip",
         {

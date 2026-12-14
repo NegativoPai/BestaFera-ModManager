@@ -28,14 +28,14 @@ def test_texto_de_mod_nunca_vira_html(app):
 
 
 @pytest.mark.parametrize("idioma", ["pt_BR", "en_US", "es_419"])
-def test_janela_monta_em_cada_idioma(app, mm, jogo, idioma, zip_fluffy, monkeypatch):
+def test_janela_monta_em_cada_idioma(app, mm, jogo, idioma, zip_modinfo, monkeypatch):
     from bestafera_modmanager.ui.janela import JanelaPrincipal
     from bestafera_modmanager.ui.previa import DialogoPrevia
 
     monkeypatch.setattr(mm, "reframework_downloads", lambda _jogo: [])  # teste nunca usa a internet
     try:
         definir_idioma(idioma)
-        mm.importar(jogo, zip_fluffy)
+        mm.importar(jogo, zip_modinfo)
         janela = JanelaPrincipal(mm)
         for i in range(janela.abas.count()):
             janela.abas.setCurrentIndex(i)

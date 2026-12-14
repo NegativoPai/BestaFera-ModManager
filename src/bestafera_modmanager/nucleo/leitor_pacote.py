@@ -1,6 +1,6 @@
-"""Lê pacotes de mod no formato do Fluffy Mod Manager (e pacotes soltos simples).
+"""Lê pacotes de mod com modinfo.ini (e pacotes soltos simples).
 
-Formato Fluffy: cada pasta que tem um `modinfo.ini` é um addon. Os arquivos da pasta
+Pacote com modinfo.ini: cada pasta que tem um `modinfo.ini` é um addon. Os arquivos da pasta
 (menos o modinfo e a capa) espelham a raiz do jogo: reframework/..., natives/...
 Sem modinfo.ini, o pacote inteiro vira um addon, desde que a raiz (ou a única
 subpasta) tenha cara de raiz de jogo.
@@ -96,7 +96,7 @@ def importar(
 
 
 def id_vem_do_mod_base(pacote: Pacote) -> bool:
-    """Pacote Fluffy com um mod base e addons: o id e o nome do mod, estável entre versoes."""
+    """Pacote com um mod base e addons: o id é o nome do mod, estável entre versões."""
     return len([a for a in pacote.addons if not a.addon_de]) == 1 and len(pacote.addons) > 1
 
 
@@ -111,7 +111,7 @@ def ler(pasta: Path, pacote_id: str, nome: str | None = None) -> Pacote:
     nome = nome or ler_json(pasta / METADADOS, {}).get("nome")
     raizes = sorted(p.parent for p in pasta.rglob("*") if p.is_file() and p.name.lower() == MODINFO)
     if raizes:
-        addons = tuple(_addon_fluffy(raiz, pasta) for raiz in raizes)
+        addons = tuple(_addon_com_modinfo(raiz, pasta) for raiz in raizes)
     else:
         addons = (_addon_solto(pasta, nome or pacote_id),)
     ids = [a.id for a in addons]
@@ -235,7 +235,7 @@ def _recusar_programas(pasta: Path) -> None:
 
 
 def ler_modinfo(caminho: Path) -> dict[str, str]:
-    """modinfo.ini do Fluffy: linhas 'chave = valor', sem seções. Chaves em minúsculas."""
+    """modinfo.ini: linhas 'chave = valor', sem seções. Chaves em minúsculas."""
     dados: dict[str, str] = {}
     texto = caminho.read_bytes().decode("utf-8-sig", errors="replace")
     for linha in texto.splitlines():
@@ -302,7 +302,7 @@ def _capa(raiz: Path, info: dict[str, str]) -> Path | None:
     return None
 
 
-def _addon_fluffy(raiz: Path, pasta_pacote: Path) -> Addon:
+def _addon_com_modinfo(raiz: Path, pasta_pacote: Path) -> Addon:
     info = ler_modinfo(raiz / MODINFO)
     capa = _capa(raiz, info)
     excluir = {raiz / MODINFO} | ({capa} if capa else set())

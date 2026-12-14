@@ -117,8 +117,8 @@ def test_acha_mods_de_fora_e_ignora_os_nossos(tmp_path, jogo_steam):
     arm = Armazenamento(tmp_path / "dados2")
     arm.salvar_jogos([jogo_steam])
     mm = ModManager(arm)
-    (jogo_steam.pasta / "natives/STM/fluffy").mkdir(parents=True)
-    (jogo_steam.pasta / "natives/STM/fluffy/roupa.tex.30").write_bytes(b"f")
+    (jogo_steam.pasta / "natives/STM/outro").mkdir(parents=True)
+    (jogo_steam.pasta / "natives/STM/outro/roupa.tex.30").write_bytes(b"f")
     (jogo_steam.pasta / "reframework/autorun").mkdir(parents=True)
     (jogo_steam.pasta / "reframework/autorun/de_fora.lua").write_text("--")
     (jogo_steam.pasta / "reframework/data").mkdir(parents=True)
@@ -127,7 +127,7 @@ def test_acha_mods_de_fora_e_ignora_os_nossos(tmp_path, jogo_steam):
     mm.instalar(jogo_steam, mm.situacao(jogo_steam)[0].chave)
 
     achados = mods_de_fora.procurar(jogo_steam, arm.carregar_estado(jogo_steam))
-    assert sorted(achados) == ["natives/STM/fluffy/roupa.tex.30", "reframework/autorun/de_fora.lua"]
+    assert sorted(achados) == ["natives/STM/outro/roupa.tex.30", "reframework/autorun/de_fora.lua"]
     titulos = [v.titulo for v in mm.verificar(jogo_steam)]
     assert any("2" in t and "fora" in t for t in titulos)
 
@@ -144,13 +144,13 @@ def test_previa_avisa_quando_substitui_arquivo_de_outro_mod(tmp_path, jogo_steam
     mm = ModManager(arm)
     alvo = jogo_steam.pasta / "natives/STM/a.tex.30"
     alvo.parent.mkdir(parents=True)
-    alvo.write_bytes(b"do fluffy")
+    alvo.write_bytes(b"de outro gerenciador")
     mm.importar(jogo_steam, criar_zip(tmp_path / "m.zip", {"natives/STM/a.tex.30": b"meu"}))
     plano = mm.prever(jogo_steam, [mm.situacao(jogo_steam)[0].chave], [])
     assert plano.itens[0].arquivos[0].situacao == Situacao.SUBSTITUI_DE_FORA
     assert mm.aplicar(jogo_steam, plano).feitos
     mm.aplicar(jogo_steam, mm.prever_desinstalacao(jogo_steam, mm.mods_instalados(jogo_steam)))
-    assert alvo.read_bytes() == b"do fluffy"  # o arquivo do outro gerenciador voltou
+    assert alvo.read_bytes() == b"de outro gerenciador"  # o arquivo do outro gerenciador voltou
 
 
 # ---- configurações -----------------------------------------------------------------------------
