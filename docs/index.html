@@ -188,7 +188,7 @@
           <h3><span lang="pt">Pacotes conferidos</span><span lang="en">Checked packages</span><span lang="es">Paquetes revisados</span></h3>
           <p><span lang="pt">Programas e scripts do Windows são recusados, zip bomba é barrado e nada é gravado fora da pasta do jogo.</span><span lang="en">Windows programs and scripts are refused, zip bombs are stopped and nothing is written outside the game folder.</span><span lang="es">Los programas y scripts de Windows se rechazan, las zip bomba se bloquean y no se escribe nada fuera de la carpeta del juego.</span></p></div>
         <div class="cartao"><div class="marcador"></div>
-          <h3><span lang="pt">Perfis e diagnóstico</span><span lang="en">Profiles and diagnostics</span><span lang="es">Perfiles y diagnóstico</span></h3>
+          <h3><span lang="pt">Categorias, perfis e diagnóstico</span><span lang="en">Categories, profiles and diagnostics</span><span lang="es">Categorías, perfiles y diagnóstico</span></h3>
           <p><span lang="pt">Salve combinações de mods e troque de uma vez. O diagnóstico acha problemas comuns e corrige com um clique.</span><span lang="en">Save mod combinations and switch in one go. Diagnostics find common problems and fix them in one click.</span><span lang="es">Guarda combinaciones de mods y cambia de una vez. El diagnóstico encuentra problemas comunes y los corrige con un clic.</span></p></div>
         <div class="cartao"><div class="marcador"></div>
           <h3><span lang="pt">Sem telemetria, sem resto</span><span lang="en">No telemetry, no leftovers</span><span lang="es">Sin telemetría, sin restos</span></h3>
@@ -233,9 +233,9 @@
       <ol class="passos">
         <li><span lang="pt"><strong>Baixe</strong> o instalador na página de releases, junto com o <code>SHA256SUMS.txt</code>.</span><span lang="en"><strong>Download</strong> the installer from the releases page, together with <code>SHA256SUMS.txt</code>.</span><span lang="es"><strong>Descarga</strong> el instalador en la página de releases, junto con el <code>SHA256SUMS.txt</code>.</span></li>
         <li><span lang="pt"><strong>Compare o hash</strong> no PowerShell com o que está no <code>SHA256SUMS.txt</code>:</span><span lang="en"><strong>Compare the hash</strong> in PowerShell with the one in <code>SHA256SUMS.txt</code>:</span><span lang="es"><strong>Compara el hash</strong> en PowerShell con el que está en el <code>SHA256SUMS.txt</code>:</span>
-          <pre><code>Get-FileHash .\BestaFera-ModManager-0.1.0-Setup.exe -Algorithm SHA256</code></pre></li>
+          <pre><code>Get-FileHash .\BestaFera-ModManager-0.2.0-Setup.exe -Algorithm SHA256</code></pre></li>
         <li><span lang="pt"><strong>Opcional:</strong> confira o atestado de origem com o GitHub CLI. Ele prova que o arquivo saiu deste repositório:</span><span lang="en"><strong>Optional:</strong> check the build provenance with the GitHub CLI. It proves the file came from this repository:</span><span lang="es"><strong>Opcional:</strong> verifica la atestación de origen con GitHub CLI. Prueba que el archivo salió de este repositorio:</span>
-          <pre><code>gh attestation verify .\BestaFera-ModManager-0.1.0-Setup.exe --repo NegativoPai/BestaFera-ModManager</code></pre></li>
+          <pre><code>gh attestation verify .\BestaFera-ModManager-0.2.0-Setup.exe --repo NegativoPai/BestaFera-ModManager</code></pre></li>
       </ol>
     </div>
   </section>

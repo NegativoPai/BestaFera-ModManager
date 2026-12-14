@@ -27,7 +27,9 @@ Regra de dependência: `ui → aplicacao → nucleo → infra → dominio`. Nada
 | `infra/armazenamento.py` | onde cada dado fica (config, atividade, estado, backups, biblioteca) |
 | `infra/instancia.py` | uma instância só (mutex `BestaFeraModManager`, o mesmo do `AppMutex` do instalador) |
 | `nucleo/leitor_pacote.py` | lê pacote Fluffy ou solto; extrai zip com limites; recusa pasta com link |
-| `nucleo/analise.py` | o que um addon grava: categoria, tamanho, SHA-256 de código, sinais em Lua |
+| `nucleo/analise.py` | o que um addon grava: categoria, tamanho, SHA-256 de código, sinais em Lua (inclusive os de mods com vírus) |
+| `nucleo/categorias.py` | categoria de um mod (Scripts, Modelos, Texturas, Sons, Textos, Outros) pelos arquivos dele |
+| `nucleo/mods_de_fora.py` | mods no jogo que não são do Mod Manager (outro gerenciador ou cópia à mão) |
 | `nucleo/plano.py` | prévia transparente (arquivo por arquivo) e aplicação em lote (remove antes, instala depois) |
 | `nucleo/instalador.py` | instalar e desinstalar com diário, backup conferido por hash e recuperação |
 | `nucleo/reframework.py` | releases oficiais, SHA-256 publicado conferido, zip próprio comparado com as oficiais |
