@@ -21,10 +21,10 @@ from bestafera_modmanager.dominio.modelos import JogoInstalado, Loja
 from bestafera_modmanager.i18n import definir_idioma
 from bestafera_modmanager.infra.armazenamento import Armazenamento
 from bestafera_modmanager.nucleo.reframework import Download
+from bestafera_modmanager.ui import tema
 from bestafera_modmanager.ui.boas_vindas import DialogoBoasVindas
 from bestafera_modmanager.ui.janela import JanelaPrincipal
 from bestafera_modmanager.ui.previa import DialogoPrevia
-from bestafera_modmanager.ui.tema import QSS
 
 
 def esperar(app, segundos=1.0):
@@ -81,7 +81,7 @@ def main(pacote: Path, saida: Path, idioma: str) -> None:
     mm.reframework_downloads = lambda _j: falso
 
     app = QApplication([])
-    app.setStyleSheet(QSS)
+    app.setStyleSheet(tema.qss())
     boas = DialogoBoasVindas()
     boas.show()
     esperar(app, 0.5)

@@ -11,7 +11,7 @@ import logging
 import shutil
 import time
 from collections.abc import Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from enum import IntEnum
 from pathlib import Path
 
@@ -33,10 +33,11 @@ from .i18n import marcar, t
 from .infra import arquivos as fs
 from .infra import rede
 from .infra.armazenamento import Armazenamento
-from .nucleo import analise, atualizacoes, detector, lancador, leitor_log, reframework
+from .nucleo import analise, atualizacoes, categorias, detector, lancador, leitor_log, reframework
 from .nucleo.analise import AnaliseAddon
 from .nucleo.atualizacoes import NovaVersao
 from .nucleo.biblioteca import Biblioteca
+from .nucleo.categorias import Categoria
 from .nucleo.instalador import Instalador
 from .nucleo.leitor_log import EntradaLog
 from .nucleo.perfis import GerenciadorPerfis
@@ -47,11 +48,13 @@ from .nucleo.verificador import Verificador
 __all__ = [
     "Acao",
     "AnaliseAddon",
+    "Categoria",
     "Download",
     "EntradaLog",
     "InstaladoNoJogo",
     "ModManager",
     "NovaVersao",
+    "PacoteSemUso",
     "Plano",
     "ResultadoAplicacao",
     "ResultadoInstalacao",
@@ -73,6 +76,8 @@ class SituacaoAddon:
     instalado: bool
     versao_instalada: str
     orfao: bool = False  # instalado, mas o pacote não está mais na biblioteca
+    categoria: Categoria = Categoria.OUTROS
+    categoria_manual: bool = False  # o usuário escolheu a categoria (não foi deduzida)
 
     @property
     def tem_atualizacao(self) -> bool:
@@ -93,6 +98,22 @@ class InstaladoNoJogo:
 class ResultadoRestauracao:
     restaurados: list[str] = field(default_factory=list)  # nomes dos jogos que voltaram ao original
     falhas: list[str] = field(default_factory=list)  # "Jogo: motivo"
+
+
+def _com_categoria(linha: SituacaoAddon, manual: str | None) -> SituacaoAddon:
+    try:
+        return replace(linha, categoria=Categoria(manual), categoria_manual=True)
+    except ValueError:  # nenhuma escolha (None) ou valor que não existe mais: volta para a deduzida
+        return replace(linha, categoria=categorias.deduzir(linha.addon.arquivos))
+
+
+@dataclass(frozen=True)
+class PacoteSemUso:
+    """Pacote da biblioteca sem nenhum addon instalado no jogo: pode ser apagado para liberar espaço."""
+
+    jogo: JogoInstalado
+    pacote_id: str
+    tamanho: int
 
 
 class SaidaDesinstalacao(IntEnum):
@@ -260,6 +281,35 @@ class ModManager:
                 resultado.restaurados.append(nome)
         return resultado
 
+    # ---- espaço e limpeza --------------------------------------------------------
+    def espaco_ocupado(self) -> dict[str, int]:
+        """Bytes usados na pasta de dados: biblioteca (pacotes importados), backups e o total."""
+        uso = {"biblioteca": 0, "backups": 0, "total": fs.tamanho_pasta(self._arm.raiz)}
+        for jogo in self.jogos():
+            uso["biblioteca"] += fs.tamanho_pasta(self._arm.pasta_biblioteca(jogo))
+            uso["backups"] += fs.tamanho_pasta(self._arm.pasta_jogo(jogo) / "backup")
+        return uso
+
+    def pacotes_sem_uso(self) -> list[PacoteSemUso]:
+        """Pacotes de cada jogo que não têm nenhum addon instalado nele."""
+        achados = []
+        for jogo in self.jogos():
+            em_uso = {c.partition("/")[0] for c in self._arm.carregar_estado(jogo).registros}
+            for pacote in self._biblioteca.listar(jogo):
+                if pacote.id not in em_uso:
+                    pasta = fs.juntar_seguro(self._arm.pasta_biblioteca(jogo), pacote.id)
+                    achados.append(PacoteSemUso(jogo, pacote.id, fs.tamanho_pasta(pasta)))
+        return achados
+
+    def apagar_pacotes_sem_uso(self) -> tuple[int, int]:
+        """Tira da biblioteca os pacotes sem uso. Não mexe em nenhum jogo. Devolve (quantos, bytes)."""
+        quantos, liberado = 0, 0
+        for item in self.pacotes_sem_uso():
+            self.remover_pacote(item.jogo, item.pacote_id)  # confere de novo que nada dele está instalado
+            quantos += 1
+            liberado += item.tamanho
+        return quantos, liberado
+
     # ---- mods -----------------------------------------------------------------
     def importar(self, jogo: JogoInstalado, origem: Path) -> Pacote:
         pacote = self._biblioteca.importar(jogo, origem)
@@ -277,6 +327,7 @@ class ModManager:
     def situacao(self, jogo: JogoInstalado) -> list[SituacaoAddon]:
         """Addons da biblioteca + instalados cujo pacote saiu dela (para poder desinstalar)."""
         estado = self._arm.carregar_estado(jogo)
+        manuais = self._arm.carregar_categorias(jogo)
         linhas, vistas = [], set()
         for pacote in self._biblioteca.listar(jogo):
             for addon in pacote.addons:
@@ -287,7 +338,26 @@ class ModManager:
         for chave, reg in estado.registros.items():
             if chave not in vistas:
                 linhas.append(_linha_orfa(chave, reg))
-        return linhas
+        return [_com_categoria(linha, manuais.get(linha.chave)) for linha in linhas]
+
+    def definir_categoria(self, jogo: JogoInstalado, chave: str, categoria: Categoria | None) -> None:
+        """Troca a categoria de um addon à mão; None volta para a categoria deduzida dos arquivos."""
+        manuais = self._arm.carregar_categorias(jogo)
+        if categoria is None:
+            manuais.pop(chave, None)
+        else:
+            manuais[chave] = categoria.value
+        self._arm.salvar_categorias(jogo, manuais)
+
+    def prever_desinstalacao(self, jogo: JogoInstalado, chaves: list[str]) -> Plano:
+        """Plano para tirar estes addons do jogo, para o botão Desinstalar (sem a tela de prévia:
+        tirar um mod só remove o que o Mod Manager pôs e devolve os originais do backup)."""
+        instalados = self._arm.carregar_estado(jogo).registros
+        return self.prever(jogo, [], [c for c in chaves if c in instalados])
+
+    def mods_instalados(self, jogo: JogoInstalado) -> list[str]:
+        """Chaves dos mods instalados, sem o REFramework (que tem aba e botão próprios)."""
+        return [c for c in self._arm.carregar_estado(jogo).registros if c.partition("/")[0] != reframework.PACOTE_ID]
 
     def analisar(self, jogo: JogoInstalado, chave: str) -> AnaliseAddon:
         _, addon = self._achar_addon(jogo, chave)

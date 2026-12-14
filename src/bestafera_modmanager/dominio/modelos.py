@@ -179,6 +179,9 @@ class Verificacao:
     codigo: str = ""  # usado para pedir a correção automática
 
 
+ESCALAS = (90, 100, 110, 125, 150)  # tamanhos de interface oferecidos, em %
+
+
 @dataclass
 class Configuracao:
     """Preferências do usuário (config.json). Campos novos sempre com valor padrão."""
@@ -188,6 +191,9 @@ class Configuracao:
     geometria: str = ""  # tamanho e posição da janela (hex do Qt)
     ultimo_jogo: str = ""  # JogoInstalado.chave
     boas_vindas_vista: bool = False
+    cor_destaque: str = "azul"  # chave de ui/tema.DESTAQUES
+    ao_jogar: str = "nada"  # "nada", "minimizar" ou "fechar" o Mod Manager quando o jogo abre
+    escala: int = 100  # tamanho da interface, em % (um de ESCALAS)
 
 
 @dataclass(frozen=True)

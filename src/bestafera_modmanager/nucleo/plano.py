@@ -17,7 +17,7 @@ from ..dominio.modelos import Addon, EstadoJogo, JogoInstalado
 from ..i18n import t
 from ..infra import arquivos as fs
 from ..infra.armazenamento import Armazenamento
-from . import analise
+from . import analise, mods_de_fora
 from .instalador import Instalador, planejar
 
 log = logging.getLogger(__name__)
@@ -32,6 +32,7 @@ class Acao(str, Enum):
 class Situacao(str, Enum):
     NOVO = "novo"  # o arquivo não existe no jogo
     SUBSTITUI_ORIGINAL = "substitui_original"  # existe: vai para o backup antes
+    SUBSTITUI_DE_FORA = "substitui_de_fora"  # existe e é de outro mod (outro gerenciador): também vai para o backup
     REMOVE = "remove"  # sai do jogo (ou volta o original do backup)
 
 
@@ -160,11 +161,13 @@ class Planejador:
             if outro != chave:
                 conflitos.append("%s (%s)" % (passo.destino_rel, outro))
             existe = (jogo.pasta / passo.destino_rel).exists() and alvo not in meus
-            item.arquivos.append(
-                ArquivoPrevisto(
-                    passo.destino_rel, Situacao.SUBSTITUI_ORIGINAL if existe else Situacao.NOVO, por_destino.get(alvo)
-                )
-            )
+            if not existe:
+                situacao = Situacao.NOVO
+            elif mods_de_fora.e_area_de_mod(jogo, passo.destino_rel):
+                situacao = Situacao.SUBSTITUI_DE_FORA
+            else:
+                situacao = Situacao.SUBSTITUI_ORIGINAL
+            item.arquivos.append(ArquivoPrevisto(passo.destino_rel, situacao, por_destino.get(alvo)))
         if conflitos:
             item.impedimento = t("Conflito com outro addon: {lista}", lista=", ".join(conflitos[:5]))
         return item

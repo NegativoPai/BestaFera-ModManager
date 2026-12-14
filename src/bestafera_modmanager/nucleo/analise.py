@@ -28,6 +28,18 @@ _SINAIS_LUA: tuple[tuple[re.Pattern[bytes], str], ...] = (
         marcar("pode carregar DLL"),
     ),
     (re.compile(rb"\bos\s*\.\s*remove\b|\bos\s*\.\s*rename\b"), marcar("pode apagar ou renomear arquivos")),
+    # padrão de mods com vírus: chamar o PowerShell (ou parentes) com um endereço escondido
+    (
+        re.compile(
+            rb"(?i)\b(?:powershell|pwsh|cmd\.exe|rundll32|regsvr32|mshta|certutil|bitsadmin|wscript|cscript|schtasks)\b"
+        ),
+        marcar("cita programas do Windows usados por vírus (PowerShell, cmd...)"),
+    ),
+    # código escondido: montado de números, texto codificado gigante ou carregado de uma string
+    (
+        re.compile(rb"\bloadstring\b|\bload\s*\(\s*string\s*\.\s*char|(?:\d{1,3}\s*,\s*){80,}|[A-Za-z0-9+/]{400,}"),
+        marcar("tem código escondido (ofuscado)"),
+    ),
 )
 
 

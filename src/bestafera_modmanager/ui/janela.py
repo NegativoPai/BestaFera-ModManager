@@ -314,6 +314,12 @@ class JanelaPrincipal(QMainWindow):
             self.statusBar().showMessage(t("Abrindo {jogo}...", jogo=jogo.definicao.nome), 5000)
         except (ModManagerErro, OSError) as e:  # abrir depende do Windows e do launcher: vira aviso
             dialogos.erro(self, str(e))
+            return
+        ao_jogar = self.mm.config().ao_jogar
+        if ao_jogar == "minimizar":
+            self.showMinimized()
+        elif ao_jogar == "fechar" and not self.executor.trabalhando:
+            self.close()
 
     def _avisar_recuperacao(self, feitos: list[str]) -> None:
         if feitos:

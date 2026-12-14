@@ -1,13 +1,15 @@
 """Sistema visual: cores, tamanhos e o QSS. Nada de cor solta em outro arquivo.
 
-Direção: ferramenta séria, não "app gerado". Uma cor de destaque só (azul-gelo, que não
-é o laranja do Fluffy e não briga com o verde/vermelho de estado), fundo grafite em três
-níveis, sem gradiente, sem emoji, cantos de 6px, espaçamento em múltiplos de 4.
-Verde, amarelo e vermelho são reservados para estado (ok, atenção, erro).
+Direção: ferramenta séria, não "app gerado". Uma cor de destaque só (azul-gelo por padrão,
+que o usuário pode trocar em Configurações), fundo grafite em três níveis, sem gradiente,
+sem emoji, cantos de 6px, espaçamento em múltiplos de 4.
+Verde, amarelo e vermelho são reservados para estado (ok, atenção, erro), por isso nenhuma
+cor de destaque é verde, amarela, laranja (a do Fluffy) ou vermelha.
 """
 
 from __future__ import annotations
 
+from ..i18n import marcar
 from .recursos import caminho
 
 _CHECK = caminho("check.svg").as_posix()
@@ -24,11 +26,28 @@ BORDA_FORTE = "#3d4350"
 TEXTO = "#e8eaed"
 TEXTO_FRACO = "#9ba3af"
 TEXTO_APAGADO = "#6b7280"
-# marca
+# destaque (definir_destaque troca os quatro de uma vez, antes de montar a interface)
 DESTAQUE = "#4ea8de"
 DESTAQUE_HOVER = "#6bb9e6"
 DESTAQUE_FUNDO = "#16303f"  # seleção e realce discreto
-SOBRE_DESTAQUE = "#0b1a24"
+SOBRE_DESTAQUE = "#0b1a24"  # texto em cima de um botão com a cor de destaque
+
+# cor -> (destaque, hover, fundo, texto em cima), todas conferidas sobre o grafite
+DESTAQUES: dict[str, tuple[str, str, str, str]] = {
+    "azul": ("#4ea8de", "#6bb9e6", "#16303f", "#0b1a24"),
+    "roxo": ("#a78bfa", "#bba5fc", "#2a2347", "#160f2e"),
+    "rosa": ("#f472b6", "#f78fc6", "#40192f", "#2a0a1c"),
+    "turquesa": ("#2dd4bf", "#5eead4", "#123a36", "#04211e"),
+    "cinza": ("#c3c9d3", "#d7dce3", "#2b3039", "#15181d"),
+}
+NOMES_DESTAQUE = {
+    "azul": marcar("Azul-gelo"),
+    "roxo": marcar("Roxo"),
+    "rosa": marcar("Rosa"),
+    "turquesa": marcar("Turquesa"),
+    "cinza": marcar("Cinza"),
+}
+DESTAQUE_PADRAO = "azul"
 # estado
 OK = "#3ecf8e"
 AVISO = "#f2c94c"
@@ -40,7 +59,16 @@ ERRO_FUNDO = "#3d1a1d"
 COR_GRAVIDADE = {"ok": OK, "aviso": AVISO, "erro": ERRO}
 FUNDO_GRAVIDADE = {"ok": OK_FUNDO, "aviso": AVISO_FUNDO, "erro": ERRO_FUNDO}
 
-QSS = f"""
+
+def definir_destaque(nome: str) -> None:
+    """Troca a cor de destaque. Vale para o que for montado depois (o app aplica ao abrir)."""
+    global DESTAQUE, DESTAQUE_HOVER, DESTAQUE_FUNDO, SOBRE_DESTAQUE
+    DESTAQUE, DESTAQUE_HOVER, DESTAQUE_FUNDO, SOBRE_DESTAQUE = DESTAQUES.get(nome, DESTAQUES[DESTAQUE_PADRAO])
+
+
+def qss() -> str:
+    """A folha de estilo com a cor de destaque atual."""
+    return f"""
 * {{ font-family: {FONTE}; }}
 QWidget {{ background: {FUNDO}; color: {TEXTO}; font-size: 10pt; }}
 QToolTip {{ background: {ELEVADO}; color: {TEXTO}; border: 1px solid {BORDA_FORTE}; padding: 6px; }}
@@ -91,6 +119,8 @@ QListWidget, QTreeWidget, QTableWidget {{ background: {PAINEL}; border: 1px soli
     outline: none; alternate-background-color: #1d2027; }}
 QListWidget::item {{ padding: 8px 10px; border-radius: 4px; }}
 QListWidget#listaJogos::item {{ padding: 10px; margin: 1px 0; }}
+QListWidget#categorias::item {{ padding: 7px 10px; margin: 1px 0; }}
+QListWidget#categorias::item:selected {{ color: {TEXTO}; font-weight: 600; }}
 QListWidget::item:selected, QTreeWidget::item:selected, QTableWidget::item:selected {{
     background: {DESTAQUE_FUNDO}; color: {TEXTO}; }}
 QListWidget::item:hover:!selected, QTreeWidget::item:hover:!selected {{ background: {ELEVADO}; }}

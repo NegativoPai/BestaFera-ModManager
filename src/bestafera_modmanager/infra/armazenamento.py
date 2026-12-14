@@ -7,6 +7,7 @@ Estrutura (padrão %LOCALAPPDATA%/BestaFera Mod Manager, ou a variável BESTAFER
     <jogo>/estado.json              o que está instalado (fonte da verdade)
     <jogo>/diario.json              instalação em andamento (existe só durante ela)
     <jogo>/perfis.json              perfis salvos
+    <jogo>/categorias.json          categorias trocadas à mão (chave do addon -> categoria)
     <jogo>/backup/<id curto>/...    originais substituidos (nome curto: caminho longo)
     <jogo>/alterados/<data>/...     arquivos mudados por fora, salvos ao desinstalar
     <jogo>/biblioteca/<pacote>/...  pacotes importados, já extraídos
@@ -180,6 +181,13 @@ class Armazenamento:
         gravar_json_atomico(self.pasta_jogo(jogo) / "estado.json", asdict(estado))
 
     # ---- perfis ---------------------------------------------------------
+    def carregar_categorias(self, jogo: JogoInstalado) -> dict[str, str]:
+        dados = ler_json(self.pasta_jogo(jogo) / "categorias.json", {})
+        return {str(k): str(v) for k, v in dados.items()} if isinstance(dados, dict) else {}
+
+    def salvar_categorias(self, jogo: JogoInstalado, categorias: dict[str, str]) -> None:
+        gravar_json_atomico(self.pasta_jogo(jogo) / "categorias.json", categorias)
+
     def carregar_perfis(self, jogo: JogoInstalado) -> list[Perfil]:
         return [Perfil(**p) for p in ler_json(self.pasta_jogo(jogo) / "perfis.json", [])]
 
