@@ -1,0 +1,43 @@
+# Changelog do BestaFera Mod Manager
+
+## 0.1.0 (primeira versão pública)
+**Segurança**
+- REFramework: aceita o zip universal atual do nightly; confere o SHA-256 publicado pelo GitHub antes de instalar; só HTTPS e só endereços do GitHub, inclusive nos redirecionamentos; teto de tamanho; zip escolhido à mão é comparado com as releases oficiais.
+- Pacotes: limites contra zip bomba; programas e scripts do Windows recusados; arquivos soltos na raiz do jogo só os do REFramework; nomes perigosos no Windows recusados; pasta com link recusada.
+- Prévia mostra DLLs (com SHA-256 e consulta no VirusTotal) e scripts Lua com sinais de atenção; DLL exige confirmação reforçada.
+- Texto de mods nunca vira HTML na interface; links só para GitHub e VirusTotal; abrir jogo do Game Pass confere o identificador do manifesto.
+
+**Uso**
+- Marcar e aplicar: as caixas só agendam; "Revisar e aplicar" mostra a prévia arquivo por arquivo.
+- Busca, filtros, menu de clique direito, atualização de addon pelo menu, dica de arrastar.
+- Abas novas: Atividade (histórico do que o app fez) e Configurações (idioma, atualizações, privacidade, sobre).
+- Idiomas: Português (Brasil), English (US) e Español (Latinoamérica), no app, no instalador e na página. Os textos do próprio Qt (menu de clique direito, botões padrão) também saem traduzidos. O idioma escolhido no instalador é o que o app usa ao abrir pela primeira vez.
+- Desinstalação sem resto: se algum jogo ainda tiver mods, o app pergunta se devolve os jogos ao original ou mantém os mods; depois o desinstalador apaga programa, atalhos e pasta de dados. A pasta só fica se um jogo não puder ser restaurado naquela hora, e o usuário é avisado.
+- Diagnóstico por jogo: trocar de jogo mostra o diagnóstico dele e voltar mostra o do anterior; resultados que chegam depois da troca (diagnóstico, versões do REFramework, conferência de zip) nunca aparecem nem agem no jogo errado.
+- Uma instância só: abrir o app de novo avisa que ele já está aberto, e o instalador pede para fechá-lo antes de atualizar ou desinstalar.
+- Restaurar jogo original, tirar jogo da lista, ícone do jogo, primeira execução guiada, janela e último jogo lembrados.
+- Versão no canto inferior direito: verde atualizado, vermelho desatualizado (consulta opcional, desligada por padrão).
+- Visual novo: uma cor de destaque (azul-gelo), estados em verde/amarelo/vermelho, sem gradientes.
+- Identidade visual própria: um B feito de código entre chaves, { B }, em cor neutra (independente da cor de destaque). Ícone com placa grafite no Windows, no instalador e na aba do navegador; símbolo solto na barra lateral e no cabeçalho da página.
+- Página do projeto (GitHub Pages) em `docs/index.html`, em português, inglês e espanhol, sem nenhum recurso de fora.
+
+**Revisão independente de segurança (todos os achados corrigidos e com teste)**
+- O id "reframework" é reservado: um mod comum não consegue se passar pelo REFramework. O selo "conferido" só aparece se o dinput8.dll de agora for exatamente o que foi conferido.
+- Zip escolhido para o REFramework é copiado para a pasta do Mod Manager e só essa cópia é conferida e instalada.
+- Bloqueados também `.url`, `.scf`, `.library-ms` e outros arquivos que o Explorer processa só de abrir a pasta; DLL só na raiz permitida e em `reframework/plugins`; nada perigoso fica nem na biblioteca.
+- Nomes que o NTFS trata diferente (`nul .txt`, `LONGFI~1.TEX`) recusados; conflitos comparados com `casefold`.
+- Backup conferido por hash logo após a cópia e antes de voltar; recuperação só apaga o que é o arquivo do mod; atualização do jogo que recria um arquivo não é desfeita.
+- Release no GitHub: build só com leitura, lint (ruff) e testes em todo push, dependências travadas com hash, actions fixadas por SHA, Inno Setup em versão fixa.
+- Python 3.12 ou mais novo; PySide6-Essentials (exe menor).
+
+**Lojas**
+- Jogos achados sozinhos na Steam, no Game Pass (app Xbox), na Epic e no GOG; pasta indicada à mão também ganha a loja certa pelas marcas da pasta. O botão Jogar abre pela Steam, pela Epic ou pelo app Xbox; GOG e pasta manual abrem o executável.
+
+**Base**
+- Motor do jogo no catálogo: preparado para jogos que não são Resident Evil.
+- Instalador (Inno Setup) sem administrador e com a tela "antes de instalar"; GitHub Actions gera a release com SHA256SUMS e atestado de origem.
+- Pastas vazias criadas pelo app não sobram mais quando vários addons dividem a mesma pasta.
+
+**Antes da versão pública** (testes internos, com o nome provisório "ModMenu")
+- Detecção de jogos RE no Game Pass e na Steam, importação no formato do Fluffy, instalação com backup, conflito e desfazer automático, perfis, instalação do REFramework, diagnóstico com correções, leitor de erros do log e botão Jogar.
+- Diário de transação com hash do original, cópia atômica, jogo movido de pasta, saídas de emergência que nunca mexem no jogo.
