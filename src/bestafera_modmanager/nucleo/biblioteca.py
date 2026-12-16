@@ -11,7 +11,7 @@ from ..dominio.erros import ModManagerErro
 from ..dominio.modelos import JogoInstalado, Pacote
 from ..i18n import t
 from ..infra.armazenamento import Armazenamento
-from ..infra.arquivos import ler_json
+from ..infra.arquivos import e_link, juntar_seguro, ler_json
 from . import leitor_pacote
 
 log = logging.getLogger(__name__)
@@ -83,7 +83,7 @@ class Biblioteca:
             return []
         self._recuperar_trocas(pasta)
         pacotes = []
-        for sub in sorted(p for p in pasta.iterdir() if p.is_dir() and not p.name.startswith(".")):
+        for sub in sorted(p for p in pasta.iterdir() if p.is_dir() and not p.name.startswith(".") and not e_link(p)):
             try:
                 pacotes.append(leitor_pacote.ler(sub, sub.name))
             except ModManagerErro as e:
@@ -101,7 +101,26 @@ class Biblioteca:
                 antigo.rename(destino)
 
     def pacote(self, jogo: JogoInstalado, pacote_id: str) -> Pacote | None:
-        return next((p for p in self.listar(jogo) if p.id == pacote_id), None)
+        """Lê só a pasta deste pacote. Antes relia a biblioteca inteira a cada addon da prévia
+        e do Aplicar (com 40 pacotes, 20 mods levavam 7,8 s só na prévia).
+
+        Mesmo resultado de procurar em `listar`: id que não é um nome de pasta seguro, pasta
+        oculta (começa com "."), link ou pacote ilegível devolvem None."""
+        pasta = self._arm.pasta_biblioteca(jogo)
+        if not pasta.is_dir() or not pacote_id or pacote_id.startswith("."):
+            return None
+        self._recuperar_trocas(pasta)
+        try:
+            sub = juntar_seguro(pasta, pacote_id)
+        except ModManagerErro:
+            return None
+        if sub.parent != pasta.resolve() or sub.name != pacote_id or not sub.is_dir() or e_link(pasta / pacote_id):
+            return None  # "a/b", outra caixa de letras ou link: listar() também não devolveria
+        try:
+            return leitor_pacote.ler(sub, sub.name)
+        except ModManagerErro as e:
+            log.warning("pacote ignorado %s: %s", pacote_id, e)
+            return None
 
     def remover(self, jogo: JogoInstalado, pacote_id: str) -> None:
         """Tira o pacote da estante. Quem chama garante que nenhum addon dele está instalado."""

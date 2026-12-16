@@ -142,12 +142,23 @@ class EstadoJogo:
 
     def dono_de(self, caminho: str) -> str | None:
         """Chave do addon que instalou este arquivo (comparação sem diferenciar maiúsculas,
-        como o Windows faz)."""
+        como o Windows faz). Para muitas consultas seguidas, use `indice_donos`."""
         alvo = caminho.casefold()
         for chave, reg in self.registros.items():
             if any(a.caminho.casefold() == alvo for a in reg.arquivos):
                 return chave
         return None
+
+    def indice_donos(self) -> dict[str, str]:
+        """Caminho (casefold) -> chave do addon, montado na hora. Consultar o dicionário é
+        constante; `dono_de` percorre todos os arquivos a cada chamada. O índice é uma foto:
+        quem muda os registros monta outro. Se dois registros dissessem o mesmo caminho
+        (não deveria acontecer), vence o primeiro, igual a `dono_de`."""
+        indice: dict[str, str] = {}
+        for chave, reg in self.registros.items():
+            for a in reg.arquivos:
+                indice.setdefault(a.caminho.casefold(), chave)
+        return indice
 
 
 @dataclass

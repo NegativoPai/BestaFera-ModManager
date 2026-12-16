@@ -247,10 +247,14 @@ def ler_modinfo(caminho: Path) -> dict[str, str]:
 
 def _arquivos_do_addon(raiz: Path, excluir: set[Path]) -> tuple[str, ...]:
     arquivos, recusados = [], []
-    for p in sorted(raiz.rglob("*")):
+    todos = sorted(raiz.rglob("*"))
+    # Pastas de addons aninhados, tiradas da mesma varredura: antes, cada arquivo perguntava
+    # ao disco se havia modinfo.ini em cada pasta acima dele (centenas de milhares de consultas).
+    aninhados = {p.parent for p in todos if p.name.lower() == MODINFO and p.parent != raiz and p.is_file()}
+    for p in todos:
         if not p.is_file() or p in excluir or p.name.lower() in IGNORAR:
             continue
-        if _tem_modinfo_entre(p, raiz):
+        if _dentro_de(p, raiz, aninhados):
             continue  # pertence a um addon aninhado
         rel = normalizar_relativo(p.relative_to(raiz).as_posix())
         categoria = seguranca.classificar(rel)
@@ -272,11 +276,11 @@ def _arquivos_do_addon(raiz: Path, excluir: set[Path]) -> tuple[str, ...]:
     return tuple(arquivos)
 
 
-def _tem_modinfo_entre(arquivo: Path, raiz: Path) -> bool:
-    """True se o arquivo está dentro de uma subpasta que é outro addon."""
+def _dentro_de(arquivo: Path, raiz: Path, aninhados: set[Path]) -> bool:
+    """True se o arquivo está dentro de uma subpasta (abaixo de raiz) que é outro addon."""
     pasta = arquivo.parent
-    while pasta != raiz:
-        if (pasta / MODINFO).exists():
+    while pasta != raiz and pasta != pasta.parent:
+        if pasta in aninhados:
             return True
         pasta = pasta.parent
     return False

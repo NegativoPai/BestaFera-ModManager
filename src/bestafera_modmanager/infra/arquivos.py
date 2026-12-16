@@ -6,7 +6,6 @@ import hashlib
 import json
 import os
 import re
-import shutil
 import stat
 import tempfile
 from pathlib import Path, PurePosixPath
@@ -106,19 +105,26 @@ def _liberar_somente_leitura(caminho: Path) -> None:
         os.chmod(caminho, stat.S_IWRITE | stat.S_IREAD)
 
 
-def copiar(origem: Path, destino: Path) -> None:
+def copiar(origem: Path, destino: Path) -> str:
     """Cópia ATÔMICA: grava num temporário ao lado, força para o disco e só então troca.
     O destino nunca fica pela metade (disco cheio, queda): ou e o antigo, ou o novo inteiro.
-    Copia só o conteúdo (não herda o atributo somente-leitura do original)."""
+    Copia só o conteúdo (não herda o atributo somente-leitura do original).
+
+    Devolve o SHA-256 dos bytes gravados, calculado durante a cópia: quem precisa do hash
+    do que foi copiado não precisa ler o arquivo de novo."""
     tmp = destino.with_name(".bf_tmp_" + destino.name)
+    h = hashlib.sha256()
     try:
         destino.parent.mkdir(parents=True, exist_ok=True)
         with open(origem, "rb") as src, open(tmp, "wb") as dst:
-            shutil.copyfileobj(src, dst, _BLOCO)
+            for bloco in iter(lambda: src.read(_BLOCO), b""):
+                h.update(bloco)
+                dst.write(bloco)
             dst.flush()
             os.fsync(dst.fileno())
         _liberar_somente_leitura(destino)
         os.replace(tmp, destino)
+        return h.hexdigest()
     except PermissionError as e:
         tmp.unlink(missing_ok=True)
         raise PermissaoErro(

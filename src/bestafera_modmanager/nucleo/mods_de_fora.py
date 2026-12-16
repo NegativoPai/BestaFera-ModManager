@@ -35,6 +35,7 @@ def procurar(jogo: JogoInstalado, estado: EstadoJogo) -> list[str]:
     """Caminhos (relativos, com "/") dos arquivos de mod no jogo que não são do Mod Manager."""
     achados: list[str] = []
     vistos = 0
+    donos = estado.indice_donos()
     for area in areas(jogo):
         base = jogo.pasta / area
         if not base.is_dir():
@@ -46,6 +47,6 @@ def procurar(jogo: JogoInstalado, estado: EstadoJogo) -> list[str]:
                 if vistos > LIMITE:
                     return achados
                 rel = Path(raiz, nome).relative_to(jogo.pasta).as_posix()
-                if estado.dono_de(rel) is None:
+                if rel.casefold() not in donos:
                     achados.append(rel)
     return achados

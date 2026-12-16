@@ -90,7 +90,7 @@ def test_erro_no_meio_desfaz_tudo(mm, arm, jogo, pasta_jogo, tmp_path, monkeypat
     def copiar_que_falha(origem: Path, destino: Path):
         if destino.name == "2.lua":
             raise PermissaoErro("bloqueado")
-        copiar_real(origem, destino)
+        return copiar_real(origem, destino)
 
     monkeypatch.setattr(arquivos, "copiar", copiar_que_falha)
     with pytest.raises(PermissaoErro):
@@ -187,9 +187,10 @@ def test_c2_queda_no_meio_e_desfeita_na_proxima_operacao(mm, arm, jogo, pasta_jo
 
     def copiar_e_cair(origem, destino):
         chamadas.append(destino)
-        copiar_real(origem, destino)
+        gravado = copiar_real(origem, destino)
         if len(chamadas) == 2:  # backup do 1.lua + mod no 1.lua, e cai
             raise Queda()
+        return gravado
 
     monkeypatch.setattr(arquivos, "copiar", copiar_e_cair)
     with pytest.raises(Queda):

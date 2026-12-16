@@ -520,6 +520,8 @@ TEXTOS: dict[str, str] = {
         'El juego se actualizó',
     'O pacote mudou depois da prévia. Abra a prévia de novo.':
         'El paquete cambió después de la vista previa. Abre la vista previa de nuevo.',
+    'O pacote mudou durante a instalação ({arquivo}). Nada foi instalado.':
+        'El paquete cambió durante la instalación ({arquivo}). No se instaló nada.',
     'O pacote tem dois addons com o mesmo nome de pasta.':
         'El paquete tiene dos addons con el mismo nombre de carpeta.',
     'O que acontece':

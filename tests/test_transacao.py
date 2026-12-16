@@ -38,7 +38,7 @@ def test_n1_backup_pela_metade_nunca_vai_por_cima_do_original(mm, arm, jogo, pas
             destino.parent.mkdir(parents=True, exist_ok=True)
             destino.write_bytes(origem.read_bytes()[:3])
             raise Queda()
-        copiar_real(origem, destino)
+        return copiar_real(origem, destino)
 
     monkeypatch.setattr(arquivos, "copiar", backup_truncado_e_cai)
     with pytest.raises(Queda):
@@ -58,9 +58,10 @@ def test_n1_original_ja_trocado_e_backup_ruim_vira_falha_sem_sobrescrever(
 
     def cai_depois_do_mod(origem, destino):
         n.append(1)
-        copiar_real(origem, destino)
+        gravado = copiar_real(origem, destino)
         if len(n) == 2:
             raise Queda()
+        return gravado
 
     monkeypatch.setattr(arquivos, "copiar", cai_depois_do_mod)
     with pytest.raises(Queda):
@@ -136,9 +137,10 @@ def test_n5_descartar_pendencia_pelo_diagnostico(mm, arm, jogo, pasta_jogo, tmp_
 
     def cai(origem, destino):
         n.append(1)
-        copiar_real(origem, destino)
+        gravado = copiar_real(origem, destino)
         if len(n) == 2:
             raise Queda()
+        return gravado
 
     monkeypatch.setattr(arquivos, "copiar", cai)
     with pytest.raises(Queda):
@@ -159,9 +161,10 @@ def test_n6_jogo_desinstalado_nao_e_recriado_na_recuperacao(mm, arm, jogo, pasta
 
     def cai(origem, destino):
         n.append(1)
-        copiar_real(origem, destino)
+        gravado = copiar_real(origem, destino)
         if len(n) == 2:
             raise Queda()
+        return gravado
 
     monkeypatch.setattr(arquivos, "copiar", cai)
     with pytest.raises(Queda):
