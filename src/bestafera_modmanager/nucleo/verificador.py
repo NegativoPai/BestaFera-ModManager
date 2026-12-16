@@ -6,6 +6,7 @@ coloque na lista CHECAGENS. Se ela for corrigível, trate o código em `corrigir
 
 from __future__ import annotations
 
+import logging
 import re
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -16,8 +17,10 @@ from ..dominio.modelos import EstadoJogo, Gravidade, JogoInstalado, Verificacao
 from ..i18n import t, tn
 from ..infra import arquivos as fs
 from ..infra.armazenamento import Armazenamento
-from . import mods_de_fora, paks, reframework
+from . import frameworks, mods_de_fora, paks, reframework
 from .instalador import Instalador
+
+log = logging.getLogger(__name__)
 
 LOOSE = "LooseFileLoader_Enabled"
 _LOOSE_FALSE = re.compile(rb"^(\s*%s\s*=\s*)false(\s*)$" % LOOSE.encode(), re.M | re.I)
@@ -104,6 +107,36 @@ def _checar_reframework(ctx: _Contexto) -> Verificacao | None:
     )
 
 
+def _checar_frameworks(ctx: _Contexto) -> Verificacao | None:
+    """Fora do RE Engine: mod de script instalado sem o framework que o roda, ou framework mexido."""
+    faltando = frameworks.faltando_para_mods(ctx.jogo, ctx.estado)
+    if faltando:
+        return Verificacao(
+            t("Mods instalados precisam de frameworks que não estão no jogo"),
+            Gravidade.ERRO,
+            t(
+                "Estes mods não vão rodar sem o framework: {lista}. Instale pela aba Frameworks.",
+                lista="; ".join("%s (%s)" % (fw.nome, mod) for fw, mod in faltando[:5]),
+            ),
+        )
+    mexidos = [
+        fw.nome
+        for fw in frameworks.frameworks_do_jogo(ctx.jogo.definicao)
+        if frameworks.situacao(ctx.jogo, fw, ctx.estado) == frameworks.SEM_CONFERENCIA
+    ]
+    if mexidos:
+        return Verificacao(
+            t("Frameworks sem origem conferida"),
+            Gravidade.AVISO,
+            t(
+                "Os arquivos de código destes frameworks mudaram depois que o Mod Manager os conferiu: {lista}. "
+                "Reinstale pela aba Frameworks.",
+                lista=", ".join(mexidos),
+            ),
+        )
+    return None
+
+
 def _checar_loose(ctx: _Contexto) -> Verificacao | None:
     if not ctx.tem_arquivos("natives/"):
         return None
@@ -123,17 +156,26 @@ def _checar_atualizacao(ctx: _Contexto) -> Verificacao | None:
     exe = ctx.jogo.executavel
     if not exe.exists() or not ctx.estado.hash_executavel:
         return None
-    if _assinatura(exe) == ctx.estado.assinatura_executavel or fs.hash_arquivo(exe) == ctx.estado.hash_executavel:
-        return Verificacao(t("O jogo está na mesma versão da última checagem"), Gravidade.OK, "")
-    return Verificacao(
-        t("O jogo foi atualizado"),
-        Gravidade.AVISO,
-        t(
+    protegido = ctx.estado.hash_executavel == SEM_LEITURA
+    nota = t("O Windows não deixa ler o executável (comum no Game Pass): comparado pelo tamanho e pela data.")
+    if _assinatura(exe) == ctx.estado.assinatura_executavel or (
+        not protegido and _hash_exe(exe) == ctx.estado.hash_executavel
+    ):
+        return Verificacao(t("O jogo está na mesma versão da última checagem"), Gravidade.OK, nota if protegido else "")
+    if ctx.jogo.definicao.usa_reframework:
+        detalhe = t(
             "Atualizações costumam quebrar o REFramework e mods de script. Se der erro, instale o REFramework "
             "mais novo. Marque como visto para parar este aviso."
-        ),
-        corrigivel=True,
-        codigo="atualizacao_vista",
+        )
+    elif frameworks.frameworks_do_jogo(ctx.jogo.definicao):
+        detalhe = t(
+            "Atualizações costumam quebrar os frameworks e os mods de script. Se der erro, atualize os frameworks "
+            "pela aba Frameworks. Marque como visto para parar este aviso."
+        )
+    else:
+        detalhe = t("Atualizações podem quebrar mods. Se der erro, procure versões novas deles. Marque como visto.")
+    return Verificacao(
+        t("O jogo foi atualizado"), Gravidade.AVISO, detalhe, corrigivel=True, codigo="atualizacao_vista"
     )
 
 
@@ -156,6 +198,19 @@ def _checar_integridade(ctx: _Contexto) -> Verificacao | None:
             lista=", ".join(faltando[:5]) + (" ..." if len(faltando) > 5 else ""),
         ),
     )
+
+
+# Gravado no lugar do hash quando o Windows não deixa ler o exe (Game Pass protege o re2.exe):
+# aí a versão é comparada só pelo tamanho e pela data.
+SEM_LEITURA = "sem-leitura"
+
+
+def _hash_exe(exe: Path) -> str | None:
+    try:
+        return fs.hash_arquivo(exe)
+    except OSError as e:
+        log.info("nao deu para ler %s (%s); a versao sera comparada por tamanho e data", exe, e)
+        return None
 
 
 def _assinatura(exe: Path) -> str:
@@ -208,6 +263,7 @@ CHECAGENS: tuple[Callable[[_Contexto], Verificacao | None], ...] = (
     _checar_pendencia,
     _checar_escrita,
     _checar_reframework,
+    _checar_frameworks,
     _checar_loose,
     _checar_atualizacao,
     _checar_integridade,
@@ -243,7 +299,7 @@ class Verificador:
         """Exe com data nova mas mesmo conteúdo: guarda a data nova para não recalcular sempre."""
         exe = jogo.executavel
         mudou_data = exe.exists() and estado.hash_executavel and _assinatura(exe) != estado.assinatura_executavel
-        if mudou_data and fs.hash_arquivo(exe) == estado.hash_executavel:
+        if mudou_data and estado.hash_executavel != SEM_LEITURA and _hash_exe(exe) == estado.hash_executavel:
             estado.assinatura_executavel = _assinatura(exe)
             self._arm.salvar_estado(jogo, estado)
 
@@ -254,7 +310,7 @@ class Verificador:
     def _registrar_versao(self, jogo: JogoInstalado, estado: EstadoJogo) -> None:
         exe = jogo.executavel
         if exe.exists():
-            estado.hash_executavel = fs.hash_arquivo(exe)
+            estado.hash_executavel = _hash_exe(exe) or SEM_LEITURA
             estado.assinatura_executavel = _assinatura(exe)
             self._arm.salvar_estado(jogo, estado)
 

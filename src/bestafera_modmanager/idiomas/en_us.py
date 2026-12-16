@@ -37,6 +37,10 @@ TEXTOS: dict[str, str] = {
         "The folder has too many files ({n}). This doesn't look like a mod.",
     "A pasta tem um atalho de sistema (link) em '{nome}'. Por segurança, importe um .zip ou copie os arquivos de verdade.":
         "The folder has a system shortcut (link) at '{nome}'. For safety, import a .zip or copy the actual files.",
+    'A release {versao} de github.com/{repo} não publicou o SHA-256 do zip. Sem ele o Mod Manager não instala o framework.':
+        "Release {versao} on github.com/{repo} did not publish the zip's SHA-256. Without it, the Mod Manager does not install the framework.",
+    'A release {versao} de github.com/{repo} não tem o zip esperado. Arquivos da release: {lista}':
+        'Release {versao} on github.com/{repo} does not have the expected zip. Files in the release: {lista}',
     'A versão antiga não saiu por completo; nada foi instalado. {avisos}':
         'The old version was not fully removed; nothing was installed. {avisos}',
     'ATENÇÃO: {motivo}\n\nO dinput8.dll roda dentro do jogo com as mesmas permissões dele. Só instale se você sabe de onde veio este arquivo.':
@@ -93,6 +97,8 @@ TEXTOS: dict[str, str] = {
         'Delete {n} unused packages and free {tamanho}? No game is changed; to use one of them again, import the file again.',
     'Aparência':
         'Appearance',
+    'Aplica os ajustes de r6/tweaks (.yaml e .tweak).':
+        'Applies the tweaks in r6/tweaks (.yaml and .tweak).',
     'Aplicado: {lista}':
         'Applied: {lista}',
     'Aplicando mudanças...':
@@ -109,10 +115,10 @@ TEXTOS: dict[str, str] = {
         'Apply {n} changes',
     'Arquivo':
         'File',
-    'Arquivos .zip...':
-        '.zip files...',
     'Arquivo não encontrado: {caminho}':
         'File not found: {caminho}',
+    'Arquivos .zip...':
+        '.zip files...',
     'Arquivos dos mods no lugar':
         'Mod files are in place',
     'Arquivos soltos (natives) liberados':
@@ -139,8 +145,12 @@ TEXTOS: dict[str, str] = {
         'Mod Manager update',
     'Atualizações costumam quebrar o REFramework e mods de script. Se der erro, instale o REFramework mais novo. Marque como visto para parar este aviso.':
         'Updates often break REFramework and script mods. If you get errors, install the latest REFramework. Mark as seen to stop this warning.',
+    'Atualizações costumam quebrar os frameworks e os mods de script. Se der erro, atualize os frameworks pela aba Frameworks. Marque como visto para parar este aviso.':
+        'Updates often break frameworks and script mods. If something fails, update the frameworks in the Frameworks tab. Mark as seen to stop this warning.',
     'Atualizações do Mod Manager':
         'Mod Manager updates',
+    'Atualizações podem quebrar mods. Se der erro, procure versões novas deles. Marque como visto.':
+        'Updates can break mods. If something fails, look for new versions of them. Mark as seen.',
     'Automática (pelos arquivos)':
         'Automatic (from the files)',
     'Autor':
@@ -159,12 +169,16 @@ TEXTOS: dict[str, str] = {
         'Downloading {nome}...',
     'Baixou e instalou o REFramework {versao} de github.com/{repo} (SHA-256 {sha}, {conferido})':
         'Downloaded and installed REFramework {versao} from github.com/{repo} (SHA-256 {sha}, {conferido})',
+    'Baixou e instalou {nome} {versao} de github.com/{repo} (SHA-256 {sha}, conferido com o publicado)':
+        'Downloaded and installed {nome} {versao} from github.com/{repo} (SHA-256 {sha}, checked against the published one)',
     'Bem-vindo':
         'Welcome',
     'Bem-vindo ao BestaFera Mod Manager':
         'Welcome to BestaFera Mod Manager',
     'BestaFera Mod Manager {versao}, por NegativoPai. Código aberto, licença MIT.':
         'BestaFera Mod Manager {versao}, by NegativoPai. Open source, MIT license.',
+    'Biblioteca que muitos mods de redscript pedem.':
+        'Library that many redscript mods require.',
     'Buscar de novo':
         'Search again',
     'Buscar por nome ou autor':
@@ -179,6 +193,8 @@ TEXTOS: dict[str, str] = {
         'Canceling...',
     'Cancelar':
         'Cancel',
+    'Carrega os plugins em DLL (red4ext/plugins). Base do ArchiveXL, TweakXL e Codeware.':
+        'Loads DLL plugins (red4ext/plugins). Required by ArchiveXL, TweakXL and Codeware.',
     'Carregando mods...':
         'Loading mods...',
     'Categoria':
@@ -193,8 +209,12 @@ TEXTOS: dict[str, str] = {
         'Get started',
     'Como o Mod Manager confere o download':
         'How the Mod Manager verifies the download',
+    'Como o Mod Manager confere os frameworks':
+        'How the Mod Manager checks frameworks',
     'Comparando com as releases oficiais...':
         'Comparing with the official releases...',
+    'Compila os mods .reds de r6/scripts quando o jogo abre.':
+        'Compiles the .reds mods in r6/scripts when the game starts.',
     'Conexões feitas nesta sessão ({n}):':
         'Connections made in this session ({n}):',
     'Conferindo arquivo {feito} de {total}...':
@@ -221,6 +241,8 @@ TEXTOS: dict[str, str] = {
         'Conflict with an installed addon: {donos}. Uninstall it first ({n} files in common).',
     'Conflito com outro addon: {lista}':
         'Conflict with another addon: {lista}',
+    'Consulta a release mais recente no GitHub e mostra a versão e o SHA-256 antes de instalar.':
+        'Checks the latest release on GitHub and shows the version and SHA-256 before installing.',
     'Consultando o GitHub...':
         'Checking GitHub...',
     'Consultar no VirusTotal':
@@ -253,6 +275,8 @@ TEXTOS: dict[str, str] = {
         "DLLs run inside the game with the same permissions as the game: they can do anything on your PC. Only continue if you trust the author. Each one's SHA-256 is in the list; right-click to look it up on VirusTotal (only the hash is checked, the file never leaves your PC).",
     'Dados do Mod Manager: {total} (biblioteca de mods {biblioteca}, backups {backups}).':
         'Mod Manager data: {total} (mod library {biblioteca}, backups {backups}).',
+    'Deixa mods .archive adicionarem itens e roupas novos (arquivos .xl).':
+        'Lets .archive mods add new items and clothing (.xl files).',
     'Deixar o Mod Manager aberto':
         'Keep the Mod Manager open',
     'Desatualizado: a versão {v} está disponível. Clique para ver as novidades e atualizar.':
@@ -277,6 +301,8 @@ TEXTOS: dict[str, str] = {
         'Undid an install that had been interrupted',
     'Desinstalando REFramework...':
         'Uninstalling REFramework...',
+    'Desinstalando {nome}...':
+        'Uninstalling {nome}...',
     'Desinstalando...':
         'Uninstalling...',
     'Desinstalar':
@@ -291,6 +317,8 @@ TEXTOS: dict[str, str] = {
         'Uninstall the Mod Manager...',
     'Desinstalar o REFramework? Mods de script param de funcionar até instalar de novo.':
         'Uninstall REFramework? Script mods stop working until you install it again.',
+    'Desinstalar o {nome}? Os mods que dependem dele param de funcionar.':
+        'Uninstall {nome}? Mods that depend on it will stop working.',
     'Desinstalar todos...':
         'Uninstall all...',
     'Desinstalar {nome}?':
@@ -311,6 +339,10 @@ TEXTOS: dict[str, str] = {
         'Available on Windows only.',
     'Dê um nome ao perfil.':
         'Give the profile a name.',
+    'Ele precisa também de: {lista}.':
+        'It also needs: {lista}.',
+    'Ele roda código dentro do jogo, com as mesmas permissões do jogo.':
+        'It runs code inside the game, with the same permissions as the game.',
     'Ele só usa a internet quando você pede (baixar uma ferramenta de jogo, como o REFramework, ou procurar e baixar atualizações), e só no GitHub.':
         'It only goes online when you ask (downloading a game tool such as REFramework, or checking for and downloading updates), and only to GitHub.',
     'Endereço fora da lista permitida, bloqueado: {host}':
@@ -343,6 +375,8 @@ TEXTOS: dict[str, str] = {
         "Forget record (doesn't touch the game)...",
     'Esqueceu o registro de {chave} (arquivos do jogo não mexidos)':
         'Forgot the record of {chave} (game files untouched)',
+    'Essa versão já está instalada; instalar de novo repõe os arquivos.':
+        'This version is already installed; installing again restores its files.',
     'Esse arquivo é o carregador do REFramework. Um mod que troca ele pode desligar o REFramework oficial. Prefira instalar o REFramework pela aba REFramework.':
         'This file is the REFramework loader. A mod that replaces it can disable the official REFramework. Prefer installing REFramework from the REFramework tab.',
     'Esse zip não parece ser o REFramework (não tem o dinput8.dll na raiz).':
@@ -375,10 +409,18 @@ TEXTOS: dict[str, str] = {
         'This batch has {n} DLL (native code)',
     'Este mod parece ser de {outro}, não de {jogo}. Nada foi importado.':
         "This mod looks like it's for {outro}, not {jogo}. Nothing was imported.",
+    'Este mod precisa do {nome}, que está suspenso no Mod Manager. {motivo} Nada foi importado.':
+        'This mod needs {nome}, which is suspended in the Mod Manager. {motivo} Nothing was imported.',
     'Este pacote parece ser o REFramework. Instale-o pela aba REFramework, que confere a origem e o SHA-256.':
         'This package looks like REFramework. Install it from the REFramework tab, which verifies its source and SHA-256.',
+    'Este pacote traz arquivos do {nomes}. Frameworks não entram como mod: instale-os pela aba Frameworks, que confere a origem e o SHA-256. Nada foi importado.':
+        'This package contains files from {nomes}. Frameworks are not installed as mods: install them from the Frameworks tab, which checks the source and the SHA-256. Nothing was imported.',
+    'Este pacote é de {nomes}, que o Mod Manager ainda não instala neste jogo. Nada foi importado.':
+        "This package is for {nomes}, which the Mod Manager can't install for this game yet. Nothing was imported.",
     'Este zip é idêntico ao {nome} da release {versao} (github.com/{repo}). Instalar?':
         'This zip is identical to {nome} from release {versao} (github.com/{repo}). Install?',
+    'Estes mods não vão rodar sem o framework: {lista}. Instale pela aba Frameworks.':
+        'These mods will not run without the framework: {lista}. Install it from the Frameworks tab.',
     'Falhou: {detalhe}':
         'Failed: {detalhe}',
     'Fechar o Mod Manager':
@@ -389,6 +431,14 @@ TEXTOS: dict[str, str] = {
         'Replaced from outside (game update or another program)',
     'Formato não suportado: use .zip ou uma pasta ({nome}).':
         'Unsupported format: use a .zip or a folder ({nome}).',
+    'Frameworks':
+        'Frameworks',
+    'Frameworks deste jogo (instale na ordem da lista)':
+        'Frameworks for this game (install in list order)',
+    'Frameworks rodam código dentro do jogo e carregam os mods de script. Por isso:\n1. Só baixa da release mais recente do projeto oficial de cada um no GitHub, por HTTPS.\n2. Só instala se a release publicou o SHA-256 e o download for igual a ele.\n3. Confere que cada DLL do zip é a esperada e que nada cai fora das pastas do framework.\n4. Instala com backup: desinstalar devolve o que havia antes.\nUm framework nunca entra pela aba Mods.':
+        "Frameworks run code inside the game and load script mods. That is why:\n1. It only downloads the latest release from each one's official project on GitHub, over HTTPS.\n2. It only installs if the release published the SHA-256 and the download matches it.\n3. It checks that every DLL in the zip is the expected one and that nothing lands outside the framework's folders.\n4. It installs with a backup: uninstalling restores what was there before.\nA framework never goes in through the Mods tab.",
+    'Frameworks sem origem conferida':
+        'Frameworks without a checked source',
     'Funciona, mas o Mod Manager não conferiu de onde ele veio. Para ter a origem e o SHA-256 conferidos, reinstale pela aba REFramework.':
         "It works, but the Mod Manager didn't verify where it came from. To have its source and SHA-256 verified, reinstall it from the REFramework tab.",
     'Há mods de script instalados que não vão rodar sem ele.':
@@ -415,10 +465,10 @@ TEXTOS: dict[str, str] = {
         'Import canceled. Nothing from this package was left in the library.',
     'Importação cancelada. Nada mudou na biblioteca.':
         'Import canceled. Nothing changed in the library.',
-    'Importe um .zip com as pastas de mod deste jogo ({pastas}) ou arraste o arquivo para esta janela. Importar não mexe no jogo: só guarda o pacote na biblioteca do Mod Manager.':
-        "Import a .zip with this game's mod folders ({pastas}) or drag the file onto this window. Importing doesn't touch the game: it only stores the package in the Mod Manager library.",
     'Importe um .zip (com modinfo.ini ou com as pastas reframework/ e natives/) ou arraste o arquivo para esta janela. Importar não mexe no jogo: só guarda o pacote na biblioteca do Mod Manager.':
         "Import a .zip (with modinfo.ini, or with reframework/ and natives/ folders) or drag the file onto this window. Importing doesn't touch the game: it only stores the package in the Mod Manager library.",
+    'Importe um .zip com as pastas de mod deste jogo ({pastas}) ou arraste o arquivo para esta janela. Importar não mexe no jogo: só guarda o pacote na biblioteca do Mod Manager.':
+        "Import a .zip with this game's mod folders ({pastas}) or drag the file onto this window. Importing doesn't touch the game: it only stores the package in the Mod Manager library.",
     'Importou o pacote {nome} ({n} addon(s)) de {origem} {sha}':
         'Imported the package {nome} ({n} addon(s)) from {origem} {sha}',
     'Importou o pacote {nome} de {origem} (addons: {n}) {sha}':
@@ -441,6 +491,10 @@ TEXTOS: dict[str, str] = {
         'Install now...',
     'Instalar de um zip...':
         'Install from a zip...',
+    'Instalar ou atualizar':
+        'Install or update',
+    'Instalar {nome} {versao} de github.com/{repo}?':
+        'Install {nome} {versao} from github.com/{repo}?',
     'Instalar...':
         'Install...',
     'Instalação interrompida desfeita em {jogo}.':
@@ -501,6 +555,8 @@ TEXTOS: dict[str, str] = {
         'Mods',
     'Mods de script precisam do REFramework. Clique para instalar.':
         'Script mods need REFramework. Click to install.',
+    'Mods instalados precisam de frameworks que não estão no jogo':
+        'Installed mods need frameworks that are not in the game',
     'Mudanças pendentes':
         'Pending changes',
     'Mudanças pendentes: {i} para instalar ou atualizar, {r} para remover. Nada mudou no jogo ainda.':
@@ -567,10 +623,10 @@ TEXTOS: dict[str, str] = {
         'Not installed',
     'Não instalados':
         'Not installed',
-    'Não reconheci o pacote: não achei as pastas de mod deste jogo ({pastas}). O que tem nele: {achado}':
-        "Package not recognized: this game's mod folders ({pastas}) weren't found. What it contains: {achado}",
     'Não reconheci o pacote: falta o modinfo.ini e não achei as pastas reframework/ nem natives/. O que tem nele: {achado}':
         'Package not recognized: the modinfo.ini is missing and there are no reframework/ or natives/ folders. What it contains: {achado}',
+    'Não reconheci o pacote: não achei as pastas de mod deste jogo ({pastas}). O que tem nele: {achado}':
+        "Package not recognized: this game's mod folders ({pastas}) weren't found. What it contains: {achado}",
     'O BestaFera Mod Manager já está aberto.':
         'BestaFera Mod Manager is already open.',
     'O Mod Manager procura seus jogos na Steam, no Game Pass, na Epic e no GOG. Se não achar, você indica a pasta.':
@@ -589,12 +645,16 @@ TEXTOS: dict[str, str] = {
         'Windows blocked removing {arquivo}. Close the game and try again.',
     "O Windows não deixa gravar em {pasta}. No Game Pass, use a pasta 'Content' de um jogo instalado em XboxGames e confira as permissões da pasta.":
         "Windows doesn't allow writing to {pasta}. On Game Pass, use the 'Content' folder of a game installed in XboxGames and check the folder permissions.",
+    'O Windows não deixa ler o executável (comum no Game Pass): comparado pelo tamanho e pela data.':
+        'Windows does not allow reading the executable (common on Game Pass): compared by size and date.',
     "O addon '{nome}' tem arquivos repetidos para o mesmo destino: {lista}":
         "The addon '{nome}' has repeated files for the same destination: {lista}",
     "O addon em '{pasta}' não tem arquivos.":
         "The addon in '{pasta}' has no files.",
     'O addon não está instalado: {chave}':
         'The addon is not installed: {chave}',
+    'O antivírus do Windows bloqueou o {arquivo} logo depois do download, então nada foi instalado.\n\nEle veio da release oficial em github.com/{repo}. SHA-256 publicado: {sha}\n\n{nome} coloca código dentro do jogo, e antivírus às vezes marcam isso como ameaça por engano. Se você confia no projeto, permita o arquivo em Segurança do Windows > Proteção contra vírus e ameaças > Histórico de proteção e tente de novo. Se não, deixe bloqueado.':
+        'Windows antivirus blocked {arquivo} right after the download, so nothing was installed.\n\nIt came from the official release on github.com/{repo}. Published SHA-256: {sha}\n\n{nome} puts code inside the game, and antivirus programs sometimes flag that as a threat by mistake. If you trust the project, allow the file in Windows Security > Virus & threat protection > Protection history and try again. If not, leave it blocked.',
     'O appxmanifest.xml do jogo está incompleto.':
         "The game's appxmanifest.xml is incomplete.",
     'O appxmanifest.xml do jogo tem um identificador inesperado; o jogo não foi aberto.':
@@ -621,6 +681,8 @@ TEXTOS: dict[str, str] = {
         'The game was updated',
     'O jogo já tem .pak de patch demais (até {n}).':
         'The game already has too many patch .pak files (up to {n}).',
+    "O nome deste arquivo ('{id}') é reservado para os frameworks. Renomeie antes de importar.":
+        "This file name ('{id}') is reserved for frameworks. Rename it before importing.",
     'O pacote mudou depois da prévia. Abra a prévia de novo.':
         'The package changed after the preview. Open the preview again.',
     'O pacote mudou durante a instalação ({arquivo}). Nada foi instalado.':
@@ -633,6 +695,12 @@ TEXTOS: dict[str, str] = {
         'What the Mod Manager did',
     'O servidor respondeu com erro {codigo}. Tente de novo mais tarde.':
         'The server responded with error {codigo}. Try again later.',
+    'O zip do {framework} não tem {lista}. Nada foi instalado.':
+        'The {framework} zip does not have {lista}. Nothing was installed.',
+    'O zip do {framework} tem arquivos fora do esperado: {lista}. Nada foi instalado.':
+        'The {framework} zip has unexpected files: {lista}. Nothing was installed.',
+    'O zip do {framework} tem um link. Nada foi instalado.':
+        'The {framework} zip has a link. Nothing was installed.',
     'O zip extraído passaria de {gb} GB. Isso não parece um mod.':
         "The extracted zip would exceed {gb} GB. This doesn't look like a mod.",
     'O zip tem arquivos demais ({n}). Isso não parece um mod.':
@@ -643,14 +711,18 @@ TEXTOS: dict[str, str] = {
         'Original damaged in the backup',
     'Original sumiu do backup':
         'Original missing from the backup',
+    'Os arquivos de código destes frameworks mudaram depois que o Mod Manager os conferiu: {lista}. Reinstale pela aba Frameworks.':
+        'The code files of these frameworks changed after the Mod Manager checked them: {lista}. Reinstall them from the Frameworks tab.',
+    'Os arquivos instalados por fora vão para o backup e voltam se você desinstalar por aqui.':
+        'The files installed outside the Mod Manager go to the backup and come back if you uninstall here.',
     'Outros':
         'Other',
     'Outros jogos':
         'Other games',
-    'Pacote recusado: tem arquivos fora das pastas de mod deste jogo ({pastas}): {lista}':
-        "Package refused: it has files outside this game's mod folders ({pastas}): {lista}",
     'Pacote recusado por segurança: tem programas ou scripts do Windows, ou arquivos que iriam soltos na raiz do jogo: {lista}':
         'Package refused for safety: it contains Windows programs or scripts, or files that would land loose in the game root: {lista}',
+    'Pacote recusado: tem arquivos fora das pastas de mod deste jogo ({pastas}): {lista}':
+        "Package refused: it has files outside this game's mod folders ({pastas}): {lista}",
     'Pacote sem uso é um mod importado que não tem nada instalado em nenhum jogo. Os backups nunca são apagados por aqui: eles guardam os arquivos originais dos seus jogos.':
         "An unused package is an imported mod with nothing installed in any game. Backups are never deleted here: they hold your games' original files.",
     'Pacotes de mod (*.zip)':
@@ -677,6 +749,8 @@ TEXTOS: dict[str, str] = {
         'Profile not found: {nome}',
     'Perfis':
         'Profiles',
+    'Precisa também de: {lista}':
+        'Also needs: {lista}',
     'Preparando a prévia...':
         'Preparing the preview...',
     'Preparando...':
@@ -753,6 +827,8 @@ TEXTOS: dict[str, str] = {
         'Review before applying',
     'Revisão: {r}':
         'Revision: {r}',
+    'Roda mods em Lua e abre um console dentro do jogo.':
+        'Runs Lua mods and opens a console inside the game.',
     'Rosa':
         'Pink',
     'Roxo':
@@ -793,6 +869,8 @@ TEXTOS: dict[str, str] = {
         'Replaces {n} files from another mod',
     'Sumiram do jogo':
         'Missing from the game',
+    'Suspenso por enquanto: o Windows Defender e alguns antivírus acusam a versão 1.39.2 e os mantenedores ainda não responderam. Volta quando houver resposta.':
+        'Suspended for now: Windows Defender and some antivirus programs flag version 1.39.2, and the maintainers have not responded yet. It comes back once they do.',
     'Tamanho':
         'Size',
     'Tamanho da interface':
@@ -807,6 +885,8 @@ TEXTOS: dict[str, str] = {
         'Type',
     'Tira do jogo todos os mods instalados pelo Mod Manager. O REFramework fica (ele tem aba própria).':
         'Removes from the game every mod installed by the Mod Manager. REFramework stays (it has its own tab).',
+    'Tira do jogo todos os mods instalados pelo Mod Manager. Os frameworks ficam (eles têm aba própria).':
+        'Removes all mods installed by the Mod Manager from the game. Frameworks stay (they have their own tab).',
     'Tirar da lista':
         'Remove from list',
     'Tirar da lista...':
@@ -833,6 +913,8 @@ TEXTOS: dict[str, str] = {
         "An original lost from the backup does not come back by reinstalling the mod. Before uninstalling that mod, use 'Verify files' in the game's store (Steam, Xbox, Epic or GOG).",
     'Um perfil guarda quais addons estão instalados (por exemplo "zoeira" e "jogo limpo"). Aplicar um perfil mostra a prévia e então troca tudo de uma vez. O REFramework nunca entra em perfil.':
         'A profile stores which addons are installed (for example "chaos" and "clean game"). Applying a profile shows the preview and then switches everything at once. REFramework is never part of a profile.',
+    'Um perfil guarda quais addons estão instalados (por exemplo "zoeira" e "jogo limpo"). Aplicar um perfil mostra a prévia e então troca tudo de uma vez. Os frameworks nunca entram em perfil.':
+        'A profile stores which addons are installed (for example "chaos" and "clean game"). Applying a profile shows the preview and then switches everything at once. Frameworks are never part of a profile.',
     'Uma instalação anterior ficou pela metade e não deu para desfazer tudo ({detalhes}). Feche o jogo e tente de novo.':
         "A previous install was left halfway and it couldn't all be undone ({detalhes}). Close the game and try again.",
     "Uma instalação ficou pela metade e não pôde ser desfeita sozinha. Feche o jogo e tente instalar ou desinstalar algo (o Mod Manager tenta desfazer antes). Se continuar, 'Corrigir' descarta a pendência SEM mexer no jogo e guarda o diário e os backups.":
@@ -909,10 +991,18 @@ TEXTOS: dict[str, str] = {
         'stable',
     'instalado':
         'installed',
+    'instalado e conferido':
+        'installed and checked',
+    'instalado por fora do Mod Manager (origem não conferida)':
+        'installed outside the Mod Manager (source not checked)',
+    'instalado, mas o código mudou depois da conferência':
+        'installed, but the code changed after the check',
     'instalado, pacote removido':
         'installed, package removed',
     'necessário para mods de script':
         'required for script mods',
+    'não instalado':
+        'not installed',
     'não será aplicado':
         "won't be applied",
     'origem não conferida':
@@ -981,6 +1071,8 @@ TEXTOS: dict[str, str] = {
         '{erro}\n\nDetails are in the log (Settings > Open logs).',
     '{erro}. Não deu para desfazer tudo agora ({detalhes}); o Mod Manager tenta de novo na próxima operação.':
         "{erro}. It couldn't all be undone now ({detalhes}); the Mod Manager will try again on the next operation.",
+    '{id} não é um framework de {jogo}.':
+        '{id} is not a framework for {jogo}.',
     '{lista} ficou antes de um .pak que não é do Mod Manager (provavelmente uma atualização do jogo). O jogo carrega o mais novo por cima, então o mod pode funcionar só em parte. Reinstale o mod: ele volta com o próximo número livre.':
         "{lista} is now before a .pak that isn't from the Mod Manager (probably a game update). The game loads the newer one on top, so the mod may only partly work. Reinstall the mod: it comes back with the next free number.",
     '{lista}. Isso é só um sinal: há usos legítimos, e um script pode esconder o que faz. Na dúvida, pergunte ao autor.':
@@ -995,10 +1087,18 @@ TEXTOS: dict[str, str] = {
         '{nome} was being imported and was not kept in the library.',
     '{nome} importado. Marque os addons e clique em Revisar e aplicar.':
         '{nome} imported. Tick the addons and click Review and apply.',
+    '{nome} instalado e conferido.':
+        '{nome} installed and checked.',
+    '{nome} não foi instalado pelo Mod Manager.':
+        '{nome} was not installed by the Mod Manager.',
+    '{nome} não é o zip oficial do {framework}.':
+        '{nome} is not the official {framework} zip.',
     '{nome} não é um REFramework oficial para {jogo}.':
         '{nome} is not an official REFramework for {jogo}.',
     '{nome}: versão nova na biblioteca.':
         '{nome}: new version in the library.',
+    '{nome}: {motivo}':
+        '{nome}: {motivo}',
     '{n} DLL':
         '{n} DLL',
     '{n} arquivo':

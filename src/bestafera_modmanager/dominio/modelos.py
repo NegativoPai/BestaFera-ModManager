@@ -54,6 +54,20 @@ class DefinicaoJogo:
     # Obrigatória fora do RE Engine: lá não há lista de arquivos conhecidos, então o que não
     # cair numa destas pastas é recusado. No RE Engine fica vazia (as regras são as do motor).
     pastas_de_mod: tuple[str, ...] = ()
+    # Mods que costumam vir só com o arquivo, sem as pastas (ex.: "roupa.archive" solto no zip):
+    # na importação eles vão para esta pasta de mod. Só arquivos com as extensões abaixo.
+    pasta_para_soltos: str = ""
+    extensoes_soltas: tuple[str, ...] = ()
+    # Pastas conhecidas de carregadores que o app ainda não instala (ex.: ("red4ext/", "RED4ext")):
+    # o pacote continua recusado, mas a mensagem diz o que ele é em vez de só listar arquivos.
+    pastas_sem_suporte: tuple[tuple[str, str], ...] = ()
+    # Pastas dos frameworks do jogo (ex.: ("red4ext/", "RED4ext")): um pacote que traz arquivos
+    # ali é recusado como mod e a mensagem manda instalar pela aba Frameworks.
+    pastas_de_framework: tuple[tuple[str, str], ...] = ()
+    # Onde um mod pode trazer DLL (sempre com confirmação reforçada). Dentro de uma pasta de mod.
+    pastas_de_dll: tuple[str, ...] = ()
+    # Extensões que contam como script (código) além de .lua, para a prévia destacar.
+    extensoes_script: tuple[str, ...] = ()
 
     def __post_init__(self) -> None:
         # O catálogo é fixo no código: um erro aqui quebra a importação do módulo e o CI,
@@ -67,10 +81,37 @@ class DefinicaoJogo:
             raise ValueError("%s não é do RE Engine e precisa de pastas_de_mod" % self.id)
         if self.motor == Motor.RE_ENGINE and (self.pastas_de_mod or self.subpasta_executavel):
             raise ValueError("%s é do RE Engine: as regras de pasta vêm do motor" % self.id)
+        if bool(self.pasta_para_soltos) != bool(self.extensoes_soltas) or (
+            self.pasta_para_soltos and self.pasta_para_soltos not in self.pastas_de_mod
+        ):
+            raise ValueError("%s: pasta_para_soltos precisa ser uma das pastas_de_mod e ter extensões" % self.id)
+        for ext in self.extensoes_soltas:
+            if ext != ext.lower() or not ext.startswith(".") or not ext[1:].isalnum():
+                raise ValueError("extensão solta inválida em %s: %r" % (self.id, ext))
+        for pasta, nome in self.pastas_sem_suporte:
+            # Uma pasta "sem suporte" dentro de uma pasta de mod (ou o contrário) deixaria a regra ambígua.
+            sobrepoe = any(pasta.startswith(m) or m.startswith(pasta) for m in self.pastas_de_mod)
+            if not _pasta_valida(pasta) or sobrepoe or not nome:
+                raise ValueError("pasta sem suporte inválida em %s: %r" % (self.id, pasta))
+        for pasta, nome in self.pastas_de_framework:
+            # Pode ficar dentro de uma pasta de mod (red4ext/plugins/archivexl/ é do ArchiveXL, o resto
+            # de red4ext/plugins/ é de mod): seguranca.de_framework só a usa nesse caso exato.
+            if not _pasta_valida(pasta) or not nome:
+                raise ValueError("pasta de framework inválida em %s: %r" % (self.id, pasta))
+        for pasta in self.pastas_de_dll:
+            if not _pasta_valida(pasta) or not any(pasta.startswith(m) for m in self.pastas_de_mod):
+                raise ValueError("pasta de DLL inválida em %s: %r" % (self.id, pasta))
+        for ext in self.extensoes_script:
+            if ext != ext.lower() or not ext.startswith(".") or not ext[1:].isalnum():
+                raise ValueError("extensão de script inválida em %s: %r" % (self.id, ext))
 
     @property
     def usa_reframework(self) -> bool:
         return self.motor == Motor.RE_ENGINE
+
+
+def _pasta_valida(pasta: str) -> bool:
+    return pasta == pasta.lower() and pasta.endswith("/") and _caminho_relativo_simples(pasta[:-1])
 
 
 def _caminho_relativo_simples(caminho: str) -> bool:

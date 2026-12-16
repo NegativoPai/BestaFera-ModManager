@@ -22,6 +22,15 @@ _NOME_CURTO = re.compile(r"~\d")  # nome 8.3 ("LONGFI~1.TEX") aponta para outro 
 _PROIBIDOS = set('<>:"|?*') | {chr(c) for c in range(32)}
 
 
+# Códigos do Windows (winerror) para "o antivírus bloqueou/apagou este arquivo". O Python não tem
+# errno para eles e mostra só "[Errno 22] Invalid argument", que não diz nada ao usuário.
+_WINERROR_ANTIVIRUS = frozenset({225, 226})  # ERROR_VIRUS_INFECTED, ERROR_VIRUS_DELETED
+
+
+def bloqueado_pelo_antivirus(erro: BaseException) -> bool:
+    return isinstance(erro, OSError) and getattr(erro, "winerror", None) in _WINERROR_ANTIVIRUS
+
+
 def hash_arquivo(caminho: Path) -> str:
     h = hashlib.sha256()
     with open(caminho, "rb") as f:

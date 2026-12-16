@@ -100,7 +100,7 @@ def conferir(arm: Armazenamento, jogo: JogoInstalado, progresso: Progresso | Non
     tarefas = [
         (chave, reg, arq)
         for chave, reg in sorted(estado.registros.items())
-        if chave.partition("/")[0] not in seguranca.IDS_RESERVADOS  # REFramework tem conferência própria
+        if not seguranca.id_reservado(chave.partition("/")[0])  # REFramework e frameworks têm conferência própria
         for arq in reg.arquivos
     ]
     rel = RelatorioConferencia()

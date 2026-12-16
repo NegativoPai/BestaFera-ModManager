@@ -1,6 +1,14 @@
 # Changelog do BestaFera Mod Manager
 
 ## Próxima versão
+**Uso**
+- Primeiro jogo fora da RE Engine: **Cyberpunk 2077** (Steam, GOG e Epic), com mods `.archive` em `archive\pc\mod`. Detectado sozinho como os outros, com prévia, backup e hash iguais. Mod que vem só com o arquivo (`roupa.archive` solto no zip) vai sozinho para `archive\pc\mod`. Ainda não foi testado no jogo de verdade.
+- Cyberpunk 2077 com mods de script: aba **Frameworks** nova, que instala Cyber Engine Tweaks, RED4ext, redscript, ArchiveXL, TweakXL e Codeware direto da release oficial de cada um no GitHub, mostrando versão e SHA-256 antes. E a aba Mods passa a aceitar mods Lua do CET (`bin\x64\plugins\cyber_engine_tweaks\mods`), redscript (`r6\scripts`), TweakXL (`r6\tweaks`), Input Loader (`r6\input`) e plugins do RED4ext (`red4ext\plugins`, DLL com confirmação reforçada). O Diagnóstico avisa quando um mod instalado precisa de um framework que não está no jogo. REDmod continua de fora.
+- **Cyber Engine Tweaks suspenso por enquanto.** O Windows Defender e alguns antivírus acusam a versão 1.39.2 do CET ([issue no repositório do CET](https://github.com/maximegmd/CyberEngineTweaks/issues/1102)), e os mantenedores ainda não responderam. Até lá, a aba Frameworks mostra o CET com esse aviso e não instala, e mods Lua do CET são recusados na importação com o mesmo motivo. Os outros frameworks seguem normais. O CET volta quando houver resposta (#45).
+- Diagnóstico no Game Pass: o RE2 (e outros jogos com o executável protegido) não dá mais "Permission denied" ao verificar. A versão do jogo passa a ser comparada pelo tamanho e pela data, e o diagnóstico diz isso.
+- Quando o antivírus do Windows bloqueia um download (comum com o CET), a mensagem diz isso, com a origem e o SHA-256 publicado, em vez de "[Errno 22] Invalid argument".
+- Jogos fora da RE Engine não mostram mais nada do REFramework: o log dele some do Diagnóstico, e os avisos de "jogo atualizado", "Desinstalar todos" e Perfis falam dos frameworks. Um teste passa por todas as telas de cada jogo de outro motor e barra qualquer texto da RE Engine.
+
 **Interface**
 - Mods em .pak nos jogos da RE Engine (como muitos do Resident Evil 9). O .pak entra na raiz do jogo com o próximo número de patch livre (`re_chunk_000.pak.sub_000.pak.patch_003.pak`, por exemplo), nunca com o nome que veio no zip, então nenhum .pak do jogo é sobrescrito. Ao desinstalar, os .pak de mod acima descem um número para não deixar buraco; .pak do jogo ou de outro gerenciador nunca é renomeado. Se uma atualização do jogo usar o mesmo número, o arquivo novo do jogo fica, e o Diagnóstico avisa quando um .pak oficial novo passa a carregar por cima de um mod. Ainda não testado no jogo de verdade.
 - Importar vários mods de uma vez: "Importar mod > Arquivos .zip..." aceita vários arquivos, e arrastar vários .zip para a janela importa todos (antes só o primeiro entrava). Cada mod entra ou é recusado sozinho: um pacote recusado no meio (por exemplo, com um script do Windows) aparece num resumo com o motivo e os outros entram normalmente.
@@ -19,8 +27,12 @@
 
 **Por dentro (base para jogos de outros motores, #31)**
 - Cada jogo do catálogo pode ter o executável numa subpasta (como `bin\x64` no Cyberpunk) e uma lista fechada de pastas de mod. O app guarda a raiz do jogo e aceita tanto a raiz quanto a pasta do exe ao adicionar um jogo à mão.
-- Regras de segurança por motor: fora do RE Engine nada vai solto na raiz, nenhuma DLL é aceita e qualquer arquivo fora das pastas de mod recusa o pacote inteiro. Nos jogos do RE Engine nada muda.
-- Ainda não há jogo novo no catálogo: os primeiros vêm nas próximas issues da 0.4.0.
+- Regras de segurança por motor: fora do RE Engine nada vai solto na raiz, DLL só onde o jogo carrega plugins e qualquer arquivo fora das pastas de mod recusa o pacote inteiro. Nos jogos do RE Engine nada muda.
+
+**Segurança (frameworks, #41)**
+- Um framework nunca entra pela aba Mods: o pacote é recusado com o nome dele e manda para a aba Frameworks.
+- Na aba Frameworks, sem SHA-256 publicado na release não há instalação (não existe "instalar mesmo assim"). Cada DLL, ASI ou EXE do zip tem de estar na lista do framework e o resto nas pastas dele; qualquer coisa fora disso, inclusive um mod escondido no zip, recusa tudo. O único EXE que entra no jogo é o compilador do redscript (`engine\tools\scc.exe`), que o próprio jogo roda.
+- Se um arquivo de código de um framework mudar depois da instalação, a aba e o Diagnóstico deixam de dizer "conferido".
 
 ## 0.3.0
 **Uso**

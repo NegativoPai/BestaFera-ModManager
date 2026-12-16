@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from pathlib import Path
 
 import pytest
 from conftest import criar_zip
@@ -69,6 +70,56 @@ def test_diagnostico_jogo_atualizado(mm, jogo, pasta_jogo):
     assert aviso.gravidade == Gravidade.AVISO
     mm.corrigir(jogo, "atualizacao_vista")
     assert all(v.codigo != "atualizacao_vista" for v in mm.verificar(jogo))
+
+
+def test_diagnostico_com_exe_protegido_do_game_pass(mm, arm, jogo, pasta_jogo, monkeypatch):
+    """No Game Pass o Windows não deixa ler o re2.exe: o Diagnóstico estourava com PermissionError
+    desde a 0.2.1. Agora a versão é comparada pelo tamanho e pela data, e o diagnóstico diz isso."""
+    import os
+
+    from bestafera_modmanager.infra import arquivos as fs
+
+    original = fs.hash_arquivo
+
+    def protegido(caminho):
+        if Path(caminho).name == "re2.exe":
+            raise PermissionError(13, "Permission denied", str(caminho))
+        return original(caminho)
+
+    monkeypatch.setattr(fs, "hash_arquivo", protegido)
+    ok = next(v for v in mm.verificar(jogo) if v.titulo == "O jogo está na mesma versão da última checagem")
+    assert "Game Pass" in ok.detalhe
+    assert arm.carregar_estado(jogo).hash_executavel == "sem-leitura"
+    assert mm.verificar(jogo)  # de novo, sem estourar
+
+    exe = pasta_jogo / "re2.exe"
+    exe.write_bytes(b"exe v2 maior")
+    os.utime(exe, ns=(10**18, 10**18))
+    aviso = next(v for v in mm.verificar(jogo) if v.codigo == "atualizacao_vista")
+    assert aviso.gravidade == Gravidade.AVISO
+    mm.corrigir(jogo, "atualizacao_vista")
+    assert all(v.codigo != "atualizacao_vista" for v in mm.verificar(jogo))
+
+
+def test_diagnostico_atualizado_fora_do_re_engine_fala_dos_frameworks(tmp_path):
+    from bestafera_modmanager.aplicacao import ModManager
+    from bestafera_modmanager.dominio import catalogo
+    from bestafera_modmanager.dominio.modelos import JogoInstalado, Loja
+    from bestafera_modmanager.infra.armazenamento import Armazenamento
+
+    raiz = tmp_path / "cp"
+    (raiz / "bin" / "x64").mkdir(parents=True)
+    exe = raiz / "bin" / "x64" / "cyberpunk2077.exe"  # mesmo nome do catálogo (Linux liga para maiúsculas)
+    exe.write_bytes(b"v1")
+    jogo = JogoInstalado(catalogo.por_id("cyberpunk2077"), raiz, Loja.STEAM)
+    arm = Armazenamento(tmp_path / "dados")
+    arm.salvar_jogos([jogo])
+    mm = ModManager(arm)
+    mm.verificar(jogo)
+    exe.write_bytes(b"v2 nova")
+    aviso = next(v for v in mm.verificar(jogo) if v.codigo == "atualizacao_vista")
+    assert "aba Frameworks" in aviso.detalhe and "REFramework" not in aviso.detalhe
+    assert mm.erros_do_log(jogo) == []
 
 
 def test_diagnostico_reframework_obrigatorio_com_script(mm, jogo, zip_modinfo):

@@ -85,6 +85,8 @@ _DOC_NA_RAIZ = frozenset({".txt", ".md", ".pdf", ".html", ".htm", ".png", ".jpg"
 _PASTAS_DE_DLL = ("reframework/plugins/",)
 # Ids de pacote que só o próprio Mod Manager cria (um mod comum não pode se passar pelo REFramework).
 IDS_RESERVADOS = frozenset({"reframework"})
+# Frameworks de outros motores (CET, RED4ext...) ficam como "fw-<id>" (nucleo/frameworks.py).
+PREFIXO_FRAMEWORK = "fw-"
 CARREGADOR = "dinput8.dll"
 
 # Limites contra "zip bomba" (zip pequeno que explode em gigas ao extrair).
@@ -118,6 +120,14 @@ class Regras:
     # Só o RE Engine: .pak na raiz do addon é mod de "patch pak". Vai para a raiz do jogo com o
     # próximo número livre (nucleo/paks.py), nunca com o nome que veio no pacote.
     aceita_pak: bool = False
+    # Arquivos soltos no pacote (só estas extensões) que a importação põe nesta pasta de mod.
+    pasta_para_soltos: str = ""
+    extensoes_soltas: frozenset[str] = frozenset()
+    # (pasta, nome): carregadores conhecidos sem suporte, para a mensagem de recusa dizer o que são.
+    pastas_sem_suporte: tuple[tuple[str, str], ...] = ()
+    # (pasta, nome): pastas dos frameworks do jogo, que só a aba Frameworks instala.
+    pastas_de_framework: tuple[tuple[str, str], ...] = ()
+    extensoes_script: frozenset[str] = EXTENSOES_SCRIPT
 
 
 REGRAS_RE_ENGINE = Regras(
@@ -134,13 +144,50 @@ def regras_do_jogo(definicao: DefinicaoJogo) -> Regras:
     de mod do catálogo."""
     if definicao.motor == Motor.RE_ENGINE:
         return REGRAS_RE_ENGINE
-    marcas = tuple(dict.fromkeys(p.split("/", 1)[0] for p in definicao.pastas_de_mod))
+    # As pastas sem suporte também marcam a raiz: assim um pacote só de CET é reconhecido e
+    # recusado com o nome certo, em vez de "não reconheci o pacote".
+    conhecidas = (*definicao.pastas_sem_suporte, *definicao.pastas_de_framework)
+    pastas = (*definicao.pastas_de_mod, *(pasta for pasta, _ in conhecidas))
+    marcas = tuple(dict.fromkeys(p.split("/", 1)[0] for p in pastas))
     return Regras(
         raiz_permitida=frozenset(),
-        pastas_de_dll=(),
+        pastas_de_dll=definicao.pastas_de_dll,
         marcas_raiz=marcas,
         pastas_de_mod=definicao.pastas_de_mod,
+        pasta_para_soltos=definicao.pasta_para_soltos,
+        extensoes_soltas=frozenset(definicao.extensoes_soltas),
+        pastas_sem_suporte=definicao.pastas_sem_suporte,
+        pastas_de_framework=definicao.pastas_de_framework,
+        # Lua conta sempre como código, em qualquer motor.
+        extensoes_script=EXTENSOES_SCRIPT | frozenset(definicao.extensoes_script),
     )
+
+
+def sem_suporte(rel: str, regras: Regras) -> str:
+    """Nome do carregador sem suporte a que este caminho pertence, ou ""."""
+    caminho = rel.lower()
+    return next((nome for pasta, nome in regras.pastas_sem_suporte if caminho.startswith(pasta)), "")
+
+
+def id_reservado(pacote_id: str) -> bool:
+    """Ids que só o próprio Mod Manager cria: o REFramework e os frameworks ("fw-...")."""
+    return pacote_id in IDS_RESERVADOS or pacote_id.startswith(PREFIXO_FRAMEWORK)
+
+
+def de_framework(rel: str, regras: Regras) -> str:
+    """Nome do framework (instalado pela aba Frameworks) a que este caminho pertence, ou "".
+
+    Dentro de uma pasta de mod, só vale a pasta de framework que também está dentro dela:
+    red4ext/plugins/archivexl/ é do ArchiveXL, mas red4ext/plugins/outro/ é mod, mesmo
+    começando com red4ext/ (que é do RED4ext). Vence a pasta mais comprida."""
+    caminho = rel.lower()
+    mods = [m for m in regras.pastas_de_mod if caminho.startswith(m)]
+    achados = [
+        (pasta, nome)
+        for pasta, nome in regras.pastas_de_framework
+        if caminho.startswith(pasta) and all(pasta.startswith(m) for m in mods)
+    ]
+    return max(achados, key=lambda a: len(a[0]))[1] if achados else ""
 
 
 def classificar(rel: str, regras: Regras = REGRAS_RE_ENGINE) -> Categoria:
@@ -161,7 +208,7 @@ def classificar(rel: str, regras: Regras = REGRAS_RE_ENGINE) -> Categoria:
     if ext in EXTENSOES_NATIVAS:
         lugar_certo = na_raiz or str(caminho).startswith(regras.pastas_de_dll)
         return Categoria.NATIVO if lugar_certo else Categoria.BLOQUEADO
-    if ext in EXTENSOES_SCRIPT:
+    if ext in regras.extensoes_script:
         return Categoria.SCRIPT
     return Categoria.DADOS
 

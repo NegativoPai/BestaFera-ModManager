@@ -51,12 +51,17 @@ _CONHECIDAS = (
 
 def _assinaturas(alvo: DefinicaoJogo) -> list[Assinatura]:
     do_catalogo = [
-        Assinatura(d.nome, pastas=tuple(p.lower().rstrip("/") + "/" for p in d.pastas_de_mod))
+        Assinatura(
+            d.nome,
+            pastas=tuple(p.lower().rstrip("/") + "/" for p in d.pastas_de_mod),
+            # extensões que só esse jogo usa (ex.: .archive solto, .reds), como na assinatura conhecida
+            extensoes=(*d.extensoes_soltas, *d.extensoes_script),
+        )
         for d in catalogo.JOGOS
         if d.id != alvo.id and d.pastas_de_mod
     ]
     conhecidas = [a for a in _CONHECIDAS if not (alvo.motor == Motor.RE_ENGINE and "reframework/" in a.pastas)]
-    nomes = {a.nome for a in do_catalogo}
+    nomes = {a.nome for a in do_catalogo} | {alvo.nome}  # a assinatura conhecida do próprio jogo não conta
     return do_catalogo + [a for a in conhecidas if a.nome not in nomes]
 
 

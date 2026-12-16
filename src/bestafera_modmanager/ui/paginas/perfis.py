@@ -6,6 +6,7 @@ from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QListWidget, QListWidgetItem, QStackedWidget, QVBoxLayout, QWidget
 
 from ...aplicacao import ModManager
+from ...dominio.modelos import JogoInstalado
 from ...i18n import marcar, t, tn
 from .. import dialogos
 from ..executor import Executor
@@ -29,15 +30,7 @@ class PaginaPerfis(Pagina):
         self.remover.clicked.connect(self._remover)
         vazio_salvar = botao(t("Salvar o que está instalado agora..."), "primario")
         vazio_salvar.clicked.connect(self._salvar)
-        vazio = EstadoVazio(
-            t("Nenhum perfil salvo"),
-            t(
-                'Um perfil guarda quais addons estão instalados (por exemplo "zoeira" e "jogo limpo"). '
-                "Aplicar um perfil mostra a prévia e então troca tudo de uma vez. O REFramework nunca "
-                "entra em perfil."
-            ),
-            [vazio_salvar],
-        )
+        vazio = self.vazio = EstadoVazio(t("Nenhum perfil salvo"), self._texto_vazio(None), [vazio_salvar])
         self.pilha = QStackedWidget()
         self.pilha.addWidget(vazio)
         self.pilha.addWidget(self.lista)
@@ -54,6 +47,24 @@ class PaginaPerfis(Pagina):
         layout.addLayout(linha(salvar, self.aplicar, self.remover))
         layout.addWidget(self.pilha, 1)
         self._habilitar()
+
+    @staticmethod
+    def _texto_vazio(jogo: JogoInstalado | None) -> str:
+        if jogo is not None and not jogo.definicao.usa_reframework:
+            return t(
+                'Um perfil guarda quais addons estão instalados (por exemplo "zoeira" e "jogo limpo"). '
+                "Aplicar um perfil mostra a prévia e então troca tudo de uma vez. Os frameworks nunca "
+                "entram em perfil."
+            )
+        return t(
+            'Um perfil guarda quais addons estão instalados (por exemplo "zoeira" e "jogo limpo"). '
+            "Aplicar um perfil mostra a prévia e então troca tudo de uma vez. O REFramework nunca "
+            "entra em perfil."
+        )
+
+    def definir_jogo(self, jogo: JogoInstalado | None) -> None:
+        self.vazio.texto.setText(self._texto_vazio(jogo))
+        super().definir_jogo(jogo)
 
     def atualizar(self) -> None:
         self.lista.clear()

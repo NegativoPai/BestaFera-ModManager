@@ -123,9 +123,6 @@ class PaginaMods(Pagina):
             t("Volta os mods para como estavam antes do último Aplicar, com prévia. Guarda os 10 últimos.")
         )
         self.desinstalar_todos = menu_mais.addAction(t("Desinstalar todos..."), self._desinstalar_todos)
-        self.desinstalar_todos.setToolTip(
-            t("Tira do jogo todos os mods instalados pelo Mod Manager. O REFramework fica (ele tem aba própria).")
-        )
         self.mais.setMenu(menu_mais)
         topo = QHBoxLayout()
         topo.addWidget(importar)
@@ -193,6 +190,14 @@ class PaginaMods(Pagina):
             "ou arraste o arquivo para esta janela. Importar não mexe no jogo: só guarda o "
             "pacote na biblioteca do Mod Manager."
         )
+
+    @staticmethod
+    def _dica_desinstalar_todos(jogo: JogoInstalado | None) -> str:
+        if jogo is not None and jogo.definicao.usa_reframework:
+            return t(
+                "Tira do jogo todos os mods instalados pelo Mod Manager. O REFramework fica (ele tem aba própria)."
+            )
+        return t("Tira do jogo todos os mods instalados pelo Mod Manager. Os frameworks ficam (eles têm aba própria).")
 
     def _botao_importar_vazio(self) -> QPushButton:
         b = botao(t("Importar .zip..."), "primario")
@@ -264,6 +269,7 @@ class PaginaMods(Pagina):
             self._descartar(recarregar=False)
             self._analises.clear()
         self.vazio.texto.setText(self._texto_vazio(jogo))
+        self.desinstalar_todos.setToolTip(self._dica_desinstalar_todos(jogo))
         super().definir_jogo(jogo)
 
     def atualizar(self) -> None:
