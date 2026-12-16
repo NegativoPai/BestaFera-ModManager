@@ -305,3 +305,11 @@ def test_botao_cancelar_do_rodape_para_a_importacao(app, mm, jogo, tmp_path, mon
     assert mensagens == ["Importação cancelada. Nada mudou na biblioteca."]
     assert mm.situacao(jogo) == []
     janela.close()
+
+
+@pytest.mark.parametrize("nome", ["re_chunk_000.pak.patch_004.pak", "Roupa Grace/re_chunk_000.pak.patch_004.pak"])
+def test_pak_solto_ou_dentro_de_pasta_explica_o_motivo(mm, arm, jogo, tmp_path, nome):
+    z = criar_zip(tmp_path / "pak.zip", {nome: b"KPKA", "LEIA.txt": "renomeie"})
+    (falha,) = mm.importar_varios(jogo, [z]).falhas
+    assert "Mod em .pak" in falha.motivo and "natives/" in falha.motivo
+    assert _restos(arm, jogo) == []

@@ -493,8 +493,8 @@ TEXTOS: dict[str, str] = {
         'Mods',
     'Mods de script precisam do REFramework. Clique para instalar.':
         'Script mods need REFramework. Click to install.',
-    'Mods em .pak ainda não são suportados nesta versão.':
-        "Mods in .pak aren't supported in this version yet.",
+    'Mod em .pak (como re_chunk_000.pak.patch_004.pak) ainda não é aceito: o número do .pak muda quando o jogo atualiza e pode estragar a instalação. Veja se o autor oferece a versão em pastas (natives/).':
+        "A .pak mod (like re_chunk_000.pak.patch_004.pak) isn't accepted yet: the .pak number changes when the game updates and can break the install. Check whether the author offers a folder version (natives/).",
     'Mudanças pendentes':
         'Pending changes',
     'Mudanças pendentes: {i} para instalar ou atualizar, {r} para remover. Nada mudou no jogo ainda.':
