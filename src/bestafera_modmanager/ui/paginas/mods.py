@@ -33,7 +33,16 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from ...aplicacao import AnaliseAddon, Categoria, ModManager, Plano, ResultadoImportacao, SituacaoAddon, Volta
+from ...aplicacao import (
+    AnaliseAddon,
+    Categoria,
+    ModManager,
+    Plano,
+    ResultadoImportacao,
+    ResultadoLote,
+    SituacaoAddon,
+    Volta,
+)
 from ...dominio.modelos import JogoInstalado
 from ...i18n import marcar, t, tn
 from ...nucleo.categorias import NOMES as NOMES_CATEGORIA
@@ -83,10 +92,10 @@ class PaginaMods(Pagina):
     def _montar(self) -> None:
         importar = botao(t("Importar mod"), "primario")
         menu = QMenu(importar)
-        menu.addAction(t("Arquivo .zip..."), self._importar_zip)
+        menu.addAction(t("Arquivos .zip..."), self._importar_zip)
         menu.addAction(t("Pasta..."), self._importar_pasta)
         importar.setMenu(menu)
-        importar.setToolTip(t("Dica: arraste um .zip para esta janela"))
+        importar.setToolTip(t("Dica: arraste um ou vários .zip para esta janela"))
         self.busca = QLineEdit()
         self.busca.setPlaceholderText(t("Buscar por nome ou autor"))
         self.busca.setClearButtonEnabled(True)
@@ -696,9 +705,9 @@ class PaginaMods(Pagina):
         self._preencher(list(self._situacoes.values()))
 
     def _importar_zip(self) -> None:
-        caminho, _ = QFileDialog.getOpenFileName(self, t("Escolha o mod"), "", t("Pacotes de mod (*.zip)"))
-        if caminho:
-            self.importar(Path(caminho))
+        caminhos, _ = QFileDialog.getOpenFileNames(self, t("Escolha os mods"), "", t("Pacotes de mod (*.zip)"))
+        if caminhos:
+            self.importar_varios([Path(c) for c in caminhos])
 
     def _importar_pasta(self) -> None:
         caminho = QFileDialog.getExistingDirectory(self, t("Escolha a pasta do mod"))
@@ -713,6 +722,37 @@ class PaginaMods(Pagina):
                 lambda: self.mm.importar_com_novidades(jogo, origem),
                 ao_concluir=self.se_ainda_for(jogo, self._importado),
             )
+
+    def importar_varios(self, origens: list[Path]) -> None:
+        """Vários de uma vez: cada mod entra ou é recusado sozinho, com barra de progresso no rodapé."""
+        jogo = self.jogo
+        if not jogo or not origens:
+            return
+        if len(origens) == 1 and (origens[0].is_dir() or origens[0].suffix.lower() == ".zip"):
+            self.importar(origens[0])  # um só: mantém a janela de novidades completa
+            return
+        n = len(origens)
+        self.rodar(
+            tn("Importando {n} mod...", "Importando {n} mods...", n, n=n),
+            lambda progresso: self.mm.importar_varios(jogo, origens, progresso),
+            ao_concluir=self.se_ainda_for(jogo, self._importados),
+            com_progresso=True,
+        )
+
+    def _importados(self, lote: ResultadoLote) -> None:
+        self.mensagem.emit(
+            tn(
+                "{ok} de {total} mod importado.",
+                "{ok} de {total} mods importados.",
+                lote.total,
+                ok=len(lote.importados),
+                total=lote.total,
+            )
+        )
+        if lote.falhas:
+            dialogos.aviso(self, lote.resumo(), t("Alguns mods não foram importados"))
+        elif any(r.e_atualizacao for r in lote.importados):
+            dialogos.info(self, lote.resumo(), t("Novidades do mod"))
 
     def _importado(self, r: ResultadoImportacao) -> None:
         if not r.e_atualizacao:
@@ -758,8 +798,7 @@ class PaginaMods(Pagina):
             evento.acceptProposedAction()
 
     def dropEvent(self, evento: QDropEvent) -> None:
-        for url in evento.mimeData().urls():
-            caminho = Path(url.toLocalFile())
-            if caminho.suffix.lower() == ".zip" or caminho.is_dir():
-                self.importar(caminho)
-                break
+        # Todos os itens soltos, não só o primeiro. O que não for .zip nem pasta aparece no resumo
+        # como recusado (antes era ignorado calado).
+        origens = [Path(url.toLocalFile()) for url in evento.mimeData().urls() if url.isLocalFile()]
+        self.importar_varios(origens)

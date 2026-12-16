@@ -16,6 +16,8 @@ TEXTOS: dict[str, str] = {
         "'{nome}' es más grande de lo que declara el zip. No se instaló nada.",
     '(recomendado)':
         '(recomendado)',
+    '... e mais {n}.':
+        '... y {n} más.',
     '1. Só baixa dos repositórios oficiais do praydog no GitHub, por HTTPS.\n2. Confere o SHA-256 do arquivo com o que o GitHub publicou para aquela release.\n3. Confere que o zip só tem arquivos do REFramework.\n4. Instala com backup: desinstalar devolve o que havia antes.':
         '1. Solo descarga de los repositorios oficiales de praydog en GitHub, por HTTPS.\n2. Compara el SHA-256 del archivo con el que GitHub publicó para esa release.\n3. Verifica que el zip solo tenga archivos de REFramework.\n4. Instala con respaldo: al desinstalar vuelve lo que había antes.',
     'A assinatura do SHA256SUMS.txt não confere com a chave do mantenedor: esta release pode ter sido adulterada. Atualização cancelada. Não instale esta versão por fora e avise o mantenedor na aba Security do GitHub.':
@@ -62,6 +64,8 @@ TEXTOS: dict[str, str] = {
         'Ahora no',
     'Ainda não há nada para desfazer neste jogo.':
         'Todavía no hay nada que deshacer en este juego.',
+    'Alguns mods não foram importados':
+        'Algunos mods no se importaron',
     'Ao abrir, consultar o GitHub se saiu uma versão nova (só avisa, nunca baixa sozinho)':
         'Al abrir, consultar en GitHub si salió una versión nueva (solo avisa, nunca descarga por su cuenta)',
     'Ao jogar':
@@ -100,8 +104,8 @@ TEXTOS: dict[str, str] = {
         'Aplicar {n} cambios',
     'Arquivo':
         'Archivo',
-    'Arquivo .zip...':
-        'Archivo .zip...',
+    'Arquivos .zip...':
+        'Archivos .zip...',
     'Arquivo não encontrado: {caminho}':
         'Archivo no encontrado: {caminho}',
     'Arquivos dos mods no lugar':
@@ -110,6 +114,8 @@ TEXTOS: dict[str, str] = {
         'Archivos sueltos (natives) habilitados',
     'Arquivos soltos desligados no REFramework':
         'Archivos sueltos deshabilitados en REFramework',
+    'Atenção':
+        'Atención',
     'Atividade':
         'Actividad',
     'Atualizar':
@@ -292,8 +298,8 @@ TEXTOS: dict[str, str] = {
         'Desinstaló {nome} {versao}',
     'Diagnóstico':
         'Diagnóstico',
-    'Dica: arraste um .zip para esta janela':
-        'Consejo: arrastra un .zip a esta ventana',
+    'Dica: arraste um ou vários .zip para esta janela':
+        'Consejo: arrastra uno o varios .zip a esta ventana',
     'Disponível só no Windows.':
         'Disponible solo en Windows.',
     'Dê um nome ao perfil.':
@@ -312,8 +318,8 @@ TEXTOS: dict[str, str] = {
         'Errores recientes en el log de REFramework',
     'Escolha a pasta do mod':
         'Elige la carpeta del mod',
-    'Escolha o mod':
-        'Elige el mod',
+    'Escolha os mods':
+        'Elige los mods',
     'Espaço em disco':
         'Espacio en disco',
     'Espere a operação em andamento terminar para atualizar.':
@@ -378,6 +384,10 @@ TEXTOS: dict[str, str] = {
         'Idioma',
     'Importando {nome}...':
         'Importando {nome}...',
+    'Importando {n} mod...':
+        'Importando {n} mod...',
+    'Importando {n} mods...':
+        'Importando {n} mods...',
     'Importar .zip...':
         'Importar .zip...',
     'Importar mod':
@@ -454,6 +464,8 @@ TEXTOS: dict[str, str] = {
         'Marcar para instalar',
     'Marcar para remover':
         'Marcar para quitar',
+    'Marque os addons e clique em Revisar e aplicar.':
+        'Marca los addons y haz clic en Revisar y aplicar.',
     'Minimizar o Mod Manager':
         'Minimizar el Mod Manager',
     'Mod':
@@ -524,6 +536,8 @@ TEXTOS: dict[str, str] = {
         'No hay espacio libre para extraer este paquete ({mb} MB).',
     'Não há instalação pendente.':
         'No hay ninguna instalación pendiente.',
+    'Não importados (os outros não foram afetados):':
+        'No importados (los demás no se vieron afectados):',
     'Não instalado':
         'No instalado',
     'Não instalados':
@@ -646,6 +660,8 @@ TEXTOS: dict[str, str] = {
         'Buscando juegos...',
     'Procurar jogos':
         'Buscar juegos',
+    'Progresso':
+        'Progreso',
     'Pronto':
         'Listo',
     'Provavelmente uma atualização do jogo apagou. Reinstale os addons afetados: {lista}':
@@ -820,6 +836,8 @@ TEXTOS: dict[str, str] = {
         'Versión nueva registrada.',
     'Versão nova: {nova}':
         'Versión nueva: {nova}',
+    'Versões novas na biblioteca:':
+        'Versiones nuevas en la biblioteca:',
     'Versões oficiais disponíveis':
         'Versiones oficiales disponibles',
     'Vieram de outro gerenciador de mods ou foram copiados à mão: {lista}. O Mod Manager não mexe neles. Se um mod daqui precisar substituir um deles, ele vai para o backup e volta ao desinstalar. Para evitar confusão, desinstale-os pelo gerenciador que os instalou.':
@@ -934,6 +952,8 @@ TEXTOS: dict[str, str] = {
         '{nome}   ·   {n} addon',
     '{nome}   ·   {n} addons':
         '{nome}   ·   {n} addons',
+    '{nome} ({atual} de {total})':
+        '{nome} ({atual} de {total})',
     '{nome} importado. Marque os addons e clique em Revisar e aplicar.':
         '{nome} importado. Marca los addons y haz clic en Revisar y aplicar.',
     '{nome} não é um REFramework oficial para {jogo}.':
@@ -992,6 +1012,10 @@ TEXTOS: dict[str, str] = {
         '{n} verificación aprobada',
     '{n} verificações passaram':
         '{n} verificaciones aprobadas',
+    '{ok} de {total} mod importado.':
+        '{ok} de {total} mod importado.',
+    '{ok} de {total} mods importados.':
+        '{ok} de {total} mods importados.',
     '{opcao} está false em {arquivo}: os mods em natives/ não carregam.':
         '{opcao} está en false en {arquivo}: los mods en natives/ no cargan.',
     '{origem} substituiu {anterior} na biblioteca (versão nova do mesmo mod)':
@@ -1000,10 +1024,14 @@ TEXTOS: dict[str, str] = {
         '{pacote} (fuera de la biblioteca)',
     '• Sem telemetria, sem conta, sem anúncio. Nada sobre você é enviado.\n• O Mod Manager só acessa a internet quando você baixa uma ferramenta de jogo (como o REFramework) ou verifica e baixa atualizações, e só nos endereços do GitHub.\n• Tudo o que ele fez fica na aba Atividade. Backups, biblioteca e logs ficam na pasta de dados.':
         '• Sin telemetría, sin cuenta, sin anuncios. No se envía nada sobre ti.\n• El Mod Manager solo se conecta a internet cuando descargas una herramienta de juego (como REFramework) o buscas y descargas actualizaciones, y solo a direcciones de GitHub.\n• Todo lo que hizo queda en la pestaña Actividad. Los respaldos, la biblioteca y los logs están en la carpeta de datos.',
+    '• {arquivo}: {motivo}':
+        '• {arquivo}: {motivo}',
     '• {mod}: a versão {antes} não está mais na biblioteca; fica a {agora}.':
         '• {mod}: la versión {antes} ya no está en la biblioteca; queda la {agora}.',
     '• {mod}: o pacote saiu da biblioteca; importe de novo para reinstalar.':
         '• {mod}: el paquete salió de la biblioteca; impórtalo de nuevo para reinstalar.',
+    '• {nome} (substituiu {anterior})':
+        '• {nome} (reemplazó {anterior})',
     '• {nome} {versao}: nenhum arquivo mudou.':
         '• {nome} {versao}: ningún archivo cambió.',
     '• {nome} {versao}: novos: {novos}, alterados: {alterados}, removidos: {removidos}.':
