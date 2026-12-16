@@ -1,0 +1,51 @@
+name: Pedir um jogo / Request a game
+description: Peça suporte a um jogo que ainda não está na lista. / Ask for a game that isn't supported yet.
+title: "[Jogo] "
+labels: ["enhancement", "status: needs triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Obrigado pelo pedido! Não precisa saber tudo: o nome do jogo já ajuda.
+        Thanks! You don't need to know everything: the game's name is already a help.
+
+        Jogos novos entram aos poucos e cada um passa pelos mesmos testes de segurança dos outros.
+        New games are added over time and each one goes through the same safety checks.
+  - type: input
+    id: jogo
+    attributes:
+      label: Nome do jogo / Game name
+      placeholder: "Ex.: Dragon's Dogma 2"
+    validations:
+      required: true
+  - type: input
+    id: loja
+    attributes:
+      label: Link da loja / Store link
+      description: Steam, Game Pass, Epic ou GOG. / Steam, Game Pass, Epic or GOG.
+      placeholder: https://store.steampowered.com/app/...
+    validations:
+      required: false
+  - type: dropdown
+    id: engine
+    attributes:
+      label: Motor do jogo / Game engine
+      options:
+        - RE Engine
+        - Outro / Other
+        - Não sei / I don't know
+    validations:
+      required: false
+  - type: textarea
+    id: mods
+    attributes:
+      label: Como os mods desse jogo costumam ser instalados? / How are mods for this game usually installed?
+      description: Ferramenta usada (REFramework, Fluffy Mod Manager, loader próprio...) e um link de exemplo, se tiver. / Tool used and an example link, if you have one.
+    validations:
+      required: false
+  - type: textarea
+    id: mais
+    attributes:
+      label: Algo mais? / Anything else?
+    validations:
+      required: false

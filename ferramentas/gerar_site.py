@@ -7,8 +7,9 @@ O catálogo (dominio/catalogo.py) é a única fonte da verdade: um jogo novo ent
 é rodado e o site acompanha. O teste tests/test_site.py falha na CI se alguém esquecer, então a
 página nunca anuncia um jogo que o app não conhece (nem esconde um que ele conhece).
 
-Só o trecho entre MARCA_INICIO e MARCA_FIM é tocado; o resto da página fica como está.
-Todo texto que vem do catálogo passa por html.escape: um nome com "<" ou "&" não vira HTML.
+Só os trechos entre marcadores (jogos, capas, novidades), a versão e a CSP são tocados; o resto
+da página fica como está. Todo texto que vem do catálogo ou do CHANGELOG.md passa por
+html.escape: um nome com "<" ou "&" não vira HTML.
 """
 
 from __future__ import annotations
@@ -40,6 +41,23 @@ MARCA_INICIO = "<!-- jogos:inicio (gerado por ferramentas/gerar_site.py a partir
 MARCA_FIM = "<!-- jogos:fim -->"
 CAPAS_INICIO = "<!-- capas:inicio (gerado por ferramentas/gerar_site.py; não edite à mão) -->"
 CAPAS_FIM = "<!-- capas:fim -->"
+NOVIDADES_INICIO = (
+    "<!-- novidades:inicio (gerado por ferramentas/gerar_site.py a partir do CHANGELOG.md; não edite à mão) -->"
+)
+NOVIDADES_FIM = "<!-- novidades:fim -->"
+
+# Novidades da versão atual: a seção "## <versão>" do CHANGELOG.md, um cartão por grupo
+# ("**Uso**", "**Segurança**"...) com a primeira frase de cada item. Mudou o changelog ou a
+# versão, rode este script (o teste da CI cobra).
+CHANGELOG = RAIZ / "CHANGELOG.md"
+ITENS_POR_GRUPO = 5
+LIMITE_RESUMO = 100  # caracteres por item no cartão
+TITULOS_NOVIDADES: dict[str, dict[str, str]] = {
+    "Uso": {"pt": "Uso", "en": "Using the app", "es": "Uso"},
+    "Interface": {"pt": "Interface", "en": "Interface", "es": "Interfaz"},
+    "Desempenho": {"pt": "Desempenho", "en": "Performance", "es": "Rendimiento"},
+    "Segurança": {"pt": "Segurança", "en": "Security", "es": "Seguridad"},
+}
 
 # Grupos do site, na ordem em que aparecem. Cada id do catálogo tem de estar em exatamente um
 # grupo (o teste confere): um jogo novo sem grupo quebra a CI em vez de sumir da página.
@@ -134,6 +152,100 @@ def gerar_capas() -> str:
     return "\n".join(linhas)
 
 
+def _secao_do_changelog(texto: str, versao: str) -> list[str]:
+    """Linhas entre "## <versao>" e o próximo "## ". Sem a seção, para com erro: a página nunca
+    anuncia novidades de outra versão, nem fica sem elas em silêncio."""
+    linhas = texto.replace("\r\n", "\n").split("\n")
+    cabecalho = "## " + versao
+    try:
+        inicio = next(i for i, linha in enumerate(linhas) if linha.strip() == cabecalho)
+    except StopIteration:
+        raise SystemExit("CHANGELOG.md não tem a seção %r (versão do app)." % cabecalho) from None
+    fim = next((i for i in range(inicio + 1, len(linhas)) if linhas[i].startswith("## ")), len(linhas))
+    return linhas[inicio + 1 : fim]
+
+
+def novidades(texto: str, versao: str) -> list[tuple[str, list[str]]]:
+    """Grupos ("**Uso**", "**Segurança**"...) da seção da versão, cada um com seus itens ("- ")."""
+    grupos: list[tuple[str, list[str]]] = []
+    for linha in _secao_do_changelog(texto, versao):
+        limpa = linha.strip()
+        grupo = re.fullmatch(r"\*\*(.+?)\*\*", limpa)
+        if grupo:
+            grupos.append((grupo.group(1), []))
+        elif limpa.startswith("- "):
+            if not grupos:
+                grupos.append(("", []))
+            grupos[-1][1].append(limpa[2:])
+        elif limpa and grupos and grupos[-1][1]:
+            grupos[-1][1][-1] += " " + limpa  # item quebrado em mais de uma linha
+    grupos = [(nome, itens) for nome, itens in grupos if itens]
+    if not grupos:
+        raise SystemExit("A seção ## %s do CHANGELOG.md não tem nenhum item." % versao)
+    return grupos
+
+
+def resumo(item: str) -> str:
+    """Só a primeira frase do item: até o primeiro ": " ou ". " fora de aspas e de `código`.
+
+    No changelog cada item já começa pelo que mudou ("Atualizar mods de verdade: a versão
+    nova..."), então isso basta para o site; o texto inteiro fica na página da release.
+    """
+    frase = item.rstrip(".")
+    aspas = codigo = False
+    for i, c in enumerate(item):
+        if c == "`":
+            codigo = not codigo
+        elif c == '"' and not codigo:
+            aspas = not aspas
+        elif c in ":." and not aspas and not codigo and item[i + 1 : i + 2] == " ":
+            frase = item[:i]
+            break
+    if len(frase) <= LIMITE_RESUMO or frase.count("`") % 2:
+        return frase
+    # Frase longa demais para um cartão: fica até a última vírgula que cabe; sem vírgula, corta
+    # na última palavra inteira e põe reticências.
+    virgula = frase.rfind(", ", 0, LIMITE_RESUMO)
+    if virgula > 0 and frase[:virgula].count("`") % 2 == 0:
+        return frase[:virgula]
+    espaco = frase.rfind(" ", 0, LIMITE_RESUMO)
+    return frase[: espaco if espaco > 0 else LIMITE_RESUMO].rstrip(",;") + "…"
+
+
+def _markdown_em_linha(texto: str) -> str:
+    """O pouco de Markdown que o changelog usa numa linha, já escapado: `código` vira <code>,
+    [texto](link) vira só o texto e **negrito** perde os asteriscos. Nada do arquivo vira HTML
+    por conta própria: tudo passa por html.escape antes."""
+    texto = re.sub(r"\[([^\]]+)\]\([^)]*\)", r"\1", texto)
+    texto = texto.replace("**", "")
+    partes = texto.split("`")
+    if len(partes) % 2 == 0:  # crase sem par: trata tudo como texto comum
+        return html.escape(texto.replace("`", ""))
+    return "".join(html.escape(p) if i % 2 == 0 else "<code>%s</code>" % html.escape(p) for i, p in enumerate(partes))
+
+
+def gerar_novidades(texto_changelog: str | None = None) -> str:
+    """Cartões com o resumo das novidades da versão atual, um por grupo do changelog.
+
+    O changelog é escrito em português; em inglês e espanhol o site diz isso em vez de esconder.
+    """
+    if texto_changelog is None:
+        texto_changelog = CHANGELOG.read_text(encoding="utf-8")
+    linhas = ['      <div class="grade novidades" lang="pt-BR">']
+    for nome, itens in novidades(texto_changelog, __version__):
+        titulo = _rotulo(TITULOS_NOVIDADES.get(nome, {i: nome for i in _IDIOMAS})) if nome else ""
+        linhas.append('        <div class="cartao"><div class="marcador"></div>')
+        if titulo:
+            linhas.append("          <h3>%s</h3>" % titulo)
+        linhas.append('          <ul class="lista">')
+        for item in itens[:ITENS_POR_GRUPO]:
+            linhas.append("            <li>%s</li>" % _markdown_em_linha(resumo(item)))
+        linhas.append("          </ul>")
+        linhas.append("        </div>")
+    linhas.append("      </div>")
+    return "\n".join(linhas)
+
+
 def _trocar(pagina: str, inicio: str, fim: str, conteudo: str) -> str:
     if pagina.count(inicio) != 1 or pagina.count(fim) != 1:
         raise SystemExit("docs/index.html precisa ter exatamente um par de marcadores %r/%r." % (inicio, fim))
@@ -177,11 +289,12 @@ def politica_de_seguranca(pagina: str) -> str:
 
 
 def aplicar(pagina: str) -> str:
-    """A página com os trechos gerados em dia: lista de jogos, capas, versão do app (comandos de
-    conferência, rodapé e link da release), total de jogos e a política de segurança, que vem
-    por último porque depende do texto final dos scripts."""
+    """A página com os trechos gerados em dia: lista de jogos, capas, novidades da versão (do
+    CHANGELOG.md), versão do app (comandos de conferência, rodapé e link da release), total de
+    jogos e a política de segurança, que vem por último porque depende do texto final dos scripts."""
     pagina = _trocar(pagina, MARCA_INICIO, MARCA_FIM, gerar_trecho())
     pagina = _trocar(pagina, CAPAS_INICIO, CAPAS_FIM, gerar_capas())
+    pagina = _trocar(pagina, NOVIDADES_INICIO, NOVIDADES_FIM, gerar_novidades())
     pagina = _INSTALADOR.sub("BestaFera-ModManager-%s-Setup.exe" % __version__, pagina)
     pagina = _VERSAO_APP.sub(r"\g<1>%s\g<2>" % __version__, pagina)
     pagina = _TAG_RELEASE.sub("/releases/tag/v%s" % __version__, pagina)

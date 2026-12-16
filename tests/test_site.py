@@ -214,3 +214,90 @@ def test_icones_sao_svg_da_propria_pagina():
     pagina = _pagina()
     assert pagina.count('<svg class="icone"') >= 4
     assert "<use" not in pagina and "xlink:href" not in pagina
+
+
+_CHANGELOG_EXEMPLO = """# Changelog
+
+## Próxima versão
+- Coisa que ainda não saiu.
+
+## 9.9.9
+**Uso**
+- Botão novo: faz algo útil. Mais detalhes aqui.
+- Item quebrado
+  em duas linhas.
+
+**Segurança**
+- Confere `SHA256SUMS.txt` antes: sempre.
+- Veja [o guia](docs/ASSINATURA.md). Nada mais.
+
+## 9.9.8
+- Item de outra versão.
+"""
+
+
+def test_novidades_le_so_a_secao_da_versao():
+    grupos = gerar_site.novidades(_CHANGELOG_EXEMPLO, "9.9.9")
+    assert [nome for nome, _ in grupos] == ["Uso", "Segurança"]
+    assert grupos[0][1] == ["Botão novo: faz algo útil. Mais detalhes aqui.", "Item quebrado em duas linhas."]
+    assert all("outra versão" not in i and "ainda não saiu" not in i for _, itens in grupos for i in itens)
+
+
+def test_novidades_sem_a_secao_da_versao_param_a_geracao():
+    with pytest.raises(SystemExit, match=r"9\.9\.7"):
+        gerar_site.novidades(_CHANGELOG_EXEMPLO, "9.9.7")
+
+
+@pytest.mark.parametrize(
+    ("item", "esperado"),
+    [
+        ("Botão novo: faz algo útil.", "Botão novo"),
+        ("Instalar lê menos. Antes lia mais.", "Instalar lê menos"),
+        ('"Atualizar todos (N)..." na aba Mods: leva tudo.', '"Atualizar todos (N)..." na aba Mods'),
+        ("Aceita `a.b: c` agora. Fim.", "Aceita `a.b: c` agora"),
+        ("Sem ponto final nenhum", "Sem ponto final nenhum"),
+        ("Primeira parte curta, " + "x" * 120, "Primeira parte curta"),
+    ],
+)
+def test_resumo_fica_com_a_primeira_frase(item, esperado):
+    assert gerar_site.resumo(item) == esperado
+
+
+def test_resumo_longo_sem_virgula_corta_na_palavra():
+    resumo = gerar_site.resumo("palavra " * 30)
+    assert len(resumo) <= gerar_site.LIMITE_RESUMO + 1 and resumo.endswith("…") and "palavr…" not in resumo
+
+
+def test_novidades_nao_viram_html():
+    texto = "## %s\n**Uso**\n- <img src=x onerror=alert(1)> e `<b>` e [link](javascript:alert(1)).\n"
+    from bestafera_modmanager import __version__
+
+    trecho = gerar_site.gerar_novidades(texto % __version__)
+    assert "<img" not in trecho and "<b>" not in trecho and "javascript:" not in trecho
+    assert "&lt;img" in trecho and "<code>&lt;b&gt;</code>" in trecho
+
+
+def test_site_mostra_as_novidades_da_versao_atual():
+    from bestafera_modmanager import __version__
+
+    changelog = (RAIZ / "CHANGELOG.md").read_text(encoding="utf-8")
+    grupos = gerar_site.novidades(changelog, __version__)
+    pagina = _pagina()
+    for _, itens in grupos:
+        for item in itens[: gerar_site.ITENS_POR_GRUPO]:
+            assert gerar_site._markdown_em_linha(gerar_site.resumo(item)) in pagina
+
+
+def test_formulario_de_pedir_jogo_existe_e_tem_labels_do_repo():
+    """O link "Peça aqui" do site abre este formulário; sem ele o GitHub mostra uma issue em branco.
+
+    Conferido como texto (a CI não tem PyYAML, e uma dependência nova só para isto não vale).
+    """
+    caminho = RAIZ / ".github" / "ISSUE_TEMPLATE" / "pedir-jogo.yml"
+    assert "issues/new?template=%s" % caminho.name in _pagina()
+    texto = caminho.read_text(encoding="utf-8")
+    assert re.search(r"^name: \S", texto, re.M) and re.search(r"^description: \S", texto, re.M)
+    labels = re.search(r"^labels: \[(.*)\]$", texto, re.M).group(1)
+    assert set(re.findall(r'"([^"]+)"', labels)) == {"enhancement", "status: needs triage"}
+    assert texto.count("required: true") == 1  # só o nome do jogo é obrigatório
+    assert "\t" not in texto
