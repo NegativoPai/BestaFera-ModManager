@@ -68,7 +68,7 @@ gh release upload vX.Y.Z SHA256SUMS.txt.sig --repo NegativoPai/BestaFera-ModMana
 Crie um arquivo `allowed_signers` com uma linha (a chave é a de `CHAVES_DE_RELEASE`):
 
 ```
-NegativoPai namespaces="bestafera-modmanager-release" ssh-ed25519 AAAA...
+NegativoPai namespaces="bestafera-modmanager-release" ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIA3jX8Dkyv+rnqyEgiJT5NxP8tx1Ez8Bz0+7MVXIFjo7
 ```
 
 e rode no `cmd`, na pasta com os arquivos da release:
