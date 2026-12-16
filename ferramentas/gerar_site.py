@@ -14,6 +14,8 @@ Todo texto que vem do catálogo passa por html.escape: um nome com "<" ou "&" n�
 from __future__ import annotations
 
 import argparse
+import base64
+import hashlib
 import html
 import re
 import sys
@@ -23,6 +25,7 @@ from pathlib import Path
 RAIZ = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(RAIZ / "src"))
 
+from bestafera_modmanager import __version__  # noqa: E402
 from bestafera_modmanager.dominio.catalogo import JOGOS  # noqa: E402
 
 PAGINA = RAIZ / "docs" / "index.html"
@@ -141,10 +144,46 @@ def _trocar(pagina: str, inicio: str, fim: str, conteudo: str) -> str:
     return antes + inicio + "\n" + (conteudo + "\n" if conteudo else "") + "      " + fim + depois
 
 
+_INSTALADOR = re.compile(r"BestaFera-ModManager-\d+\.\d+\.\d+-Setup\.exe")
+_SCRIPT = re.compile(r"<script>(.*?)</script>", re.S)
+_CSP = re.compile(r'<meta http-equiv="Content-Security-Policy" content="[^"]*">')
+
+
+def politica_de_seguranca(pagina: str) -> str:
+    """Content-Security-Policy da página: nada de fora, e só os scripts que estão nela agora.
+
+    Cada <script> entra pelo SHA-256 do próprio texto. Um script injetado (ou um editado sem
+    rodar este gerador) não roda, e o teste da CI acusa a diferença. Estilo inline continua
+    liberado: o <style> da página e o tempo do carrossel (style="--duracao") usam isso, e CSS não
+    executa código. Imagens só do próprio site; sem formulário, sem <base>, sem objeto.
+    """
+    hashes = sorted(
+        "'sha256-%s'" % base64.b64encode(hashlib.sha256(corpo.encode("utf-8")).digest()).decode("ascii")
+        for corpo in _SCRIPT.findall(pagina)
+    )
+    return "; ".join(
+        (
+            "default-src 'none'",
+            "img-src 'self'",
+            "style-src 'unsafe-inline'",
+            "script-src " + " ".join(hashes),
+            "base-uri 'none'",
+            "form-action 'none'",
+        )
+    )
+
+
 def aplicar(pagina: str) -> str:
-    """A página com os trechos entre os marcadores trocados pelo que o catálogo gera agora."""
+    """A página com os trechos gerados em dia: lista de jogos, capas, versão do instalador nos
+    comandos de conferência e a política de segurança (que vem por último, porque depende do
+    texto final dos scripts)."""
     pagina = _trocar(pagina, MARCA_INICIO, MARCA_FIM, gerar_trecho())
-    return _trocar(pagina, CAPAS_INICIO, CAPAS_FIM, gerar_capas())
+    pagina = _trocar(pagina, CAPAS_INICIO, CAPAS_FIM, gerar_capas())
+    pagina = _INSTALADOR.sub("BestaFera-ModManager-%s-Setup.exe" % __version__, pagina)
+    if len(_CSP.findall(pagina)) != 1:
+        raise SystemExit("docs/index.html precisa ter exatamente uma meta Content-Security-Policy.")
+    meta = '<meta http-equiv="Content-Security-Policy" content="%s">' % politica_de_seguranca(pagina)
+    return _CSP.sub(lambda _: meta, pagina)
 
 
 def main(argv: list[str] | None = None) -> int:
