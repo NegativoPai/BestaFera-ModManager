@@ -1,10 +1,11 @@
 # Changelog do BestaFera Mod Manager
 
-## Próxima versão (em desenvolvimento)
+## Próxima versão
 **Uso**
 - 14 jogos novos da RE Engine, todos os que o REFramework suporta oficialmente: Resident Evil Requiem, Devil May Cry 5, Street Fighter 6, Monster Hunter Rise, Wilds e Stories 3, Dragon's Dogma 2, Dead Rising Deluxe Remaster, Ghosts 'n Goblins Resurrection, Apollo Justice: Ace Attorney Trilogy, Kunitsu-Gami, Onimusha 2, Onimusha: Way of the Sword e Mega Man Star Force Legacy Collection. Detectados sozinhos como os Resident Evil, com REFramework, backup e prévia iguais. Ainda não foram testados em jogo de verdade; avisos de problema são bem-vindos nas issues.
 
 **Segurança**
+- O atualizador passa a exigir a assinatura do mantenedor: o `SHA256SUMS.txt` de cada release vem com `SHA256SUMS.txt.sig`, assinado com uma chave Ed25519 que fica fora do GitHub, e o app só abre o instalador se essa assinatura conferir com a chave fixa no código. Assim, nem quem tomar a conta ou um token do GitHub consegue empurrar um instalador falso pela atualização. Release sem assinatura válida não atualiza pelo app: o aviso manda para a página da release. Como funciona e como conferir: [docs/ASSINATURA.md](docs/ASSINATURA.md).
 - Teste novo garante que cada jogo do catálogo tem id seguro como nome de pasta, executável que é só um nome de arquivo e não se repete entre jogos, appid da Steam único e prefixo do REFramework que não faz o zip antigo de um jogo servir para outro.
 
 ## 0.2.1

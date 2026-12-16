@@ -11,14 +11,14 @@ A transparent, safety-first mod manager for Windows games, by **NegativoPai**. I
 - **Verified game tools.** When a game needs an extra tool to run mods (like REFramework on RE Engine), it is downloaded only from the official source, over HTTPS, and installed only if the SHA-256 matches the published one. A file you pick yourself is compared against the official releases first.
 - **Mod packages are checked.** Windows programs and scripts are refused, zip bombs are stopped, nothing can be written outside the game folder, and DLLs require explicit confirmation.
 - **No telemetry.** The app only goes online when you ask (downloading a game tool, checking for or downloading updates), and only to GitHub. The Activity tab records everything it did.
-- **Updates from inside the app.** When a new version is out, it shows what's new and, if you click Update, downloads the installer, checks its SHA-256 against the release and reopens on the new version. Mods, backups and settings stay put.
+- **Updates from inside the app.** When a new version is out, it shows what's new and, if you click Update, downloads the installer, checks the maintainer's signature and the SHA-256 and reopens on the new version. Mods, backups and settings stay put.
 - **No leftovers.** Uninstalling asks whether to restore your games or keep the mods, then removes the program, the shortcuts and the data folder.
 - **Plays nice with other managers.** Mods installed by another manager or by hand are detected and never overwritten without a backup.
 - Categories (scripts, models, textures, sounds, text), one-click install and uninstall per mod, packages with modinfo.ini (works with mods made for Fluffy Mod Manager), profiles, diagnostics with one-click fixes, accent color and interface size, Steam, Game Pass, Epic and GOG detection, English, Brazilian Portuguese and Latin American Spanish.
 
 ## Install
 
-Download `BestaFera-ModManager-x.y.z-Setup.exe` from [Releases](../../releases). It installs for your user only and never asks for administrator rights. Each release is built by GitHub Actions from this source code and ships with `SHA256SUMS.txt` and a build provenance attestation:
+Download `BestaFera-ModManager-x.y.z-Setup.exe` from [Releases](../../releases). It installs for your user only and never asks for administrator rights. Each release is built by GitHub Actions from this source code and ships with `SHA256SUMS.txt`, signed by the maintainer (`SHA256SUMS.txt.sig`, see [docs/ASSINATURA.md](docs/ASSINATURA.md)), and a build provenance attestation:
 
 ```
 gh attestation verify BestaFera-ModManager-x.y.z-Setup.exe --repo NegativoPai/BestaFera-ModManager
@@ -64,12 +64,12 @@ Gerenciador de mods para jogos de Windows, transparente e com segurança em prim
 - **Ferramentas de jogo conferidas.** Quando um jogo precisa de uma ferramenta extra para rodar mods (como o REFramework na RE Engine), ela é baixada só da fonte oficial, por HTTPS, e instalada só se o SHA-256 bater com o publicado. Um arquivo escolhido por você é comparado com as releases oficiais antes.
 - **Pacotes de mod conferidos.** Programas e scripts do Windows são recusados, zip bomba é barrado, nada é gravado fora da pasta do jogo e DLL exige confirmação.
 - **Sem telemetria.** Só usa a internet quando você pede (baixar uma ferramenta de jogo, procurar ou baixar atualizações), e só no GitHub. A aba Atividade registra tudo o que ele fez.
-- **Atualiza por dentro do app.** Quando sai versão nova, ele mostra as novidades e, se você clicar em Atualizar, baixa o instalador, confere o SHA-256 com o da release e abre de novo na versão nova. Mods, backups e configurações continuam como estão.
+- **Atualiza por dentro do app.** Quando sai versão nova, ele mostra as novidades e, se você clicar em Atualizar, baixa o instalador, confere a assinatura do mantenedor e o SHA-256 e abre de novo na versão nova. Mods, backups e configurações continuam como estão.
 - **Sem resto no PC.** Ao desinstalar, ele pergunta se devolve os jogos ao original ou mantém os mods, e depois apaga o programa, os atalhos e a pasta de dados.
 - **Convive com outros gerenciadores.** Mods instalados por outro gerenciador ou à mão são reconhecidos e nunca substituídos sem backup.
 - Categorias (scripts, modelos, texturas, sons, textos), instalar e desinstalar cada mod com um clique, pacotes com modinfo.ini (funciona com mods feitos para o Fluffy Mod Manager), perfis, diagnóstico com correção em um clique, cor de destaque e tamanho da interface, detecção na Steam, no Game Pass, na Epic e no GOG, português, inglês e espanhol.
 
-**Instalar:** baixe o `BestaFera-ModManager-x.y.z-Setup.exe` em [Releases](../../releases). Instala só para o seu usuário, sem pedir administrador. Cada release é gerada pelo GitHub Actions a partir deste código, com `SHA256SUMS.txt` e atestado de origem (comando acima).
+**Instalar:** baixe o `BestaFera-ModManager-x.y.z-Setup.exe` em [Releases](../../releases). Instala só para o seu usuário, sem pedir administrador. Cada release é gerada pelo GitHub Actions a partir deste código, com `SHA256SUMS.txt` assinado pelo mantenedor (`SHA256SUMS.txt.sig`, veja [docs/ASSINATURA.md](docs/ASSINATURA.md)) e atestado de origem (comando acima).
 
 **Gerar do código:** `GERAR EXE.bat` gera o `.exe` numa venv local; `GERAR INSTALADOR.bat` gera também o instalador. Se o Inno Setup não estiver instalado, ele pergunta se pode instalar pelo winget e remove de novo no final. A arquitetura e as regras de segurança estão em [docs/ARQUITETURA.md](docs/ARQUITETURA.md).
 

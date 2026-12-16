@@ -1,0 +1,207 @@
+"""Assina o SHA256SUMS.txt de uma release em rascunho, no PC do mantenedor. Passo a passo em docs/ASSINATURA.md.
+
+    python ferramentas/assinar_release.py v0.2.2 C:\\caminho\\da\\chave\\release_ed25519
+
+O que faz, nesta ordem, parando no primeiro problema:
+0. Mostra o commit da tag no SEU clone do repositório, confere que é o mesmo da tag no GitHub e pede
+   confirmação: você só assina um commit que revisou. (Quem tomar a conta pode mover a tag ou
+   empurrar código; o build e o atestado sairiam "válidos", mas de outro commit.)
+1. Baixa o Setup.exe e o SHA256SUMS.txt do RASCUNHO da release (gh release download) numa pasta nova.
+2. Confere o atestado de origem do instalador: feito pelo workflow release.yml deste repositório,
+   na tag pedida, a partir do commit confirmado no passo 0, em runner do GitHub (gh attestation
+   verify). Assim a chave só assina o build público do commit revisado, nunca um arquivo trocado.
+3. Confere que cada arquivo baixado bate com o SHA256SUMS.txt e que o instalador é o da versão da tag.
+4. Assina com `ssh-keygen -Y sign` (a senha da chave é pedida pelo próprio ssh-keygen).
+5. Confere a assinatura com o MESMO código do app e a chave fixa em nucleo/assinatura.py.
+6. Só então sobe o SHA256SUMS.txt.sig para o rascunho. Publicar continua sendo à mão.
+
+A chave privada não é decifrada por este script: quem pede a senha e assina é o ssh-keygen. Ela é
+copiada (cifrada, como está) para uma pasta temporária do usuário só durante a assinatura, porque
+pendrive em FAT32/exFAT não tem permissões e o ssh-keygen do Windows recusa a chave lá.
+Comandos rodam sem shell, com a lista de argumentos, e a tag é conferida antes de virar argumento.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+from collections.abc import Callable, Sequence
+from pathlib import Path
+
+RAIZ = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(RAIZ / "src"))
+
+from bestafera_modmanager.nucleo import assinatura, atualizacoes  # noqa: E402
+
+REPO = atualizacoes.REPOSITORIO
+WORKFLOW = "%s/.github/workflows/release.yml" % REPO
+_TAG = re.compile(r"^v\d+\.\d+\.\d+$")
+
+Rodar = Callable[[Sequence[str]], None]
+Capturar = Callable[[Sequence[str]], str]
+Confirmar = Callable[[str], bool]
+_COMMIT = re.compile(r"^[0-9a-f]{40}$")
+
+
+def ssh_keygen() -> str | None:
+    """O ssh-keygen do PATH ou, se o terminal ainda não pegou o PATH novo, o do OpenSSH do Windows."""
+    achado = shutil.which("ssh-keygen")
+    if achado:
+        return achado
+    windows = Path(os.environ.get("WINDIR", r"C:\Windows")) / "System32" / "OpenSSH" / "ssh-keygen.exe"
+    return str(windows) if windows.is_file() else None
+
+
+class Recusado(Exception):
+    """Algo não confere: nada foi assinado nem enviado."""
+
+
+def _rodar(argumentos: Sequence[str]) -> None:
+    print("  >", " ".join(argumentos))
+    subprocess.run(list(argumentos), check=True)  # sem shell; a saída vai direto para o terminal
+
+
+def _sha256(caminho: Path) -> str:
+    h = hashlib.sha256()
+    with caminho.open("rb") as f:
+        for bloco in iter(lambda: f.read(1 << 20), b""):
+            h.update(bloco)
+    return h.hexdigest()
+
+
+def conferir_pasta(pasta: Path, tag: str) -> Path:
+    """Os arquivos baixados batem com o SHA256SUMS.txt e o instalador é o da tag. Devolve o instalador."""
+    somas = atualizacoes.ler_somas((pasta / atualizacoes.SOMAS).read_text(encoding="utf-8-sig"))
+    instalador = pasta / atualizacoes.nome_instalador(tag)
+    if instalador.name not in somas:
+        raise Recusado("O SHA256SUMS.txt não lista %s." % instalador.name)
+    for nome, esperado in somas.items():
+        arquivo = pasta / nome
+        if Path(nome).name != nome or not arquivo.is_file():
+            raise Recusado("O SHA256SUMS.txt lista um arquivo que não veio da release: %r" % nome)
+        if _sha256(arquivo) != esperado:
+            raise Recusado("O SHA-256 de %s não bate com o SHA256SUMS.txt." % nome)
+    return instalador
+
+
+def chave_publica_de(chave_privada: Path) -> str:
+    pub = chave_privada.with_name(chave_privada.name + ".pub")
+    if not pub.is_file():
+        raise Recusado("Não achei %s ao lado da chave privada." % pub.name)
+    linha = pub.read_text(encoding="utf-8").strip()
+    confiadas = {assinatura.chave_ed25519(c) for c in assinatura.CHAVES_DE_RELEASE}
+    if assinatura.chave_ed25519(linha) not in confiadas:
+        raise Recusado("Esta chave não está em CHAVES_DE_RELEASE (nucleo/assinatura.py). O app recusaria a assinatura.")
+    return linha
+
+
+def _capturar(argumentos: Sequence[str]) -> str:
+    """Roda no clone local do repositório e devolve a saída (sem shell)."""
+    return subprocess.run(list(argumentos), check=True, capture_output=True, text=True, cwd=RAIZ).stdout.strip()
+
+
+def _confirmar(pergunta: str) -> bool:
+    try:
+        return input(pergunta).strip().lower() in ("s", "sim")
+    except EOFError:
+        return False
+
+
+def commit_confirmado(tag: str, capturar: Capturar = _capturar, confirmar: Confirmar = _confirmar) -> str:
+    """O commit da tag no clone local, igual ao do GitHub e confirmado pelo mantenedor."""
+    local = capturar(["git", "rev-parse", "--verify", "refs/tags/%s^{commit}" % tag])
+    remoto = capturar(["gh", "api", "repos/%s/commits/%s" % (REPO, tag), "--jq", ".sha"])
+    if not _COMMIT.match(local) or not _COMMIT.match(remoto):
+        raise Recusado("Não consegui ler o commit da tag %s (local %r, GitHub %r)." % (tag, local, remoto))
+    if local != remoto:
+        raise Recusado(
+            "A tag %s aponta para %s no GitHub, mas para %s no seu clone. Alguém pode ter movido a tag: "
+            "não assine e confira o histórico do repositório." % (tag, remoto, local)
+        )
+    resumo = capturar(["git", "log", "-1", "--format=%H%n%an, %ad%n%s", local])
+    print(resumo)
+    if not confirmar("Este é o commit que você revisou para a %s? [s/N] " % tag):
+        raise Recusado("Assinatura cancelada: commit não confirmado.")
+    return local
+
+
+def assinar(
+    tag: str,
+    chave_privada: Path,
+    pasta: Path,
+    rodar: Rodar = _rodar,
+    keygen: str = "ssh-keygen",
+    capturar: Capturar = _capturar,
+    confirmar: Confirmar = _confirmar,
+) -> Path:
+    if not _TAG.match(tag):
+        raise Recusado("Tag inválida: %r (esperado vX.Y.Z)." % tag)
+    chave_publica_de(chave_privada)  # antes de baixar: chave errada nem começa
+    instalador_nome = atualizacoes.nome_instalador(tag)
+
+    print("0/6 conferindo o commit da tag")
+    commit = commit_confirmado(tag, capturar, confirmar)
+
+    print("1/6 baixando o rascunho %s" % tag)
+    rodar(["gh", "release", "download", tag, "--repo", REPO, "--dir", str(pasta),
+           "--pattern", instalador_nome, "--pattern", atualizacoes.SOMAS])  # fmt: skip
+
+    print("2/6 conferindo o atestado de origem")
+    rodar(["gh", "attestation", "verify", str(pasta / instalador_nome), "--repo", REPO,
+           "--signer-workflow", WORKFLOW, "--source-ref", "refs/tags/" + tag, "--source-digest", commit,
+           "--deny-self-hosted-runners"])  # fmt: skip
+
+    print("3/6 conferindo o SHA256SUMS.txt")
+    conferir_pasta(pasta, tag)
+
+    somas = pasta / atualizacoes.SOMAS
+    sig = pasta / atualizacoes.ASSINATURA
+    print("4/6 assinando (o ssh-keygen pede a senha da chave)")
+    # Pendrive em FAT32/exFAT não guarda permissões, e o ssh-keygen recusa chave "aberta para todos".
+    # Uma cópia vai para uma pasta temporária do usuário (só ele, SYSTEM e Administradores leem),
+    # é usada só para assinar e é apagada logo depois, dê certo ou não. A chave continua com senha.
+    copia = pasta / "chave"
+    copia.mkdir()
+    try:
+        temporaria = copia / chave_privada.name
+        shutil.copyfile(chave_privada, temporaria)  # copia só o conteúdo; as permissões vêm da pasta
+        shutil.copyfile(chave_privada.with_name(chave_privada.name + ".pub"), copia / (chave_privada.name + ".pub"))
+        rodar([keygen, "-Y", "sign", "-f", str(temporaria), "-n", assinatura.NAMESPACE, str(somas)])
+    finally:
+        shutil.rmtree(copia, ignore_errors=True)
+
+    print("5/6 conferindo a assinatura com o código do app")
+    if not sig.is_file() or not assinatura.conferir(somas.read_bytes(), sig.read_bytes()):
+        raise Recusado("A assinatura gerada não confere com a chave do app. Nada foi enviado.")
+
+    print("6/6 enviando %s para o rascunho" % sig.name)
+    rodar(["gh", "release", "upload", tag, str(sig), "--repo", REPO])
+    return sig
+
+
+def main(argv: list[str]) -> int:
+    if len(argv) != 2:
+        print(__doc__)
+        return 2
+    keygen = ssh_keygen()
+    if shutil.which("gh") is None or keygen is None:
+        print("Faltam o GitHub CLI (gh) ou o ssh-keygen (Cliente OpenSSH do Windows). Veja docs/ASSINATURA.md.")
+        return 1
+    tag, chave = argv[0], Path(argv[1]).expanduser()
+    with tempfile.TemporaryDirectory(prefix="bestafera-release-") as pasta:
+        try:
+            assinar(tag, chave, Path(pasta), keygen=keygen)
+        except (Recusado, ValueError, OSError, subprocess.CalledProcessError) as e:
+            print("RECUSADO:", e)
+            return 1
+    print("Pronto. Confira o rascunho no GitHub e publique a release à mão.")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
