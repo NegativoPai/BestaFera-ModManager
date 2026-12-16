@@ -181,10 +181,18 @@ TEXTOS: dict[str, str] = {
         'Comparing with the official releases...',
     'Conexões feitas nesta sessão ({n}):':
         'Connections made in this session ({n}):',
+    'Conferindo arquivo {feito} de {total}...':
+        'Verifying file {feito} of {total}...',
+    'Conferindo arquivos dos mods...':
+        'Verifying mod files...',
     'Conferindo arquivos...':
         'Checking files...',
     'Conferindo instalações interrompidas...':
         'Checking for interrupted installs...',
+    'Conferir arquivos dos mods':
+        'Verify mod files',
+    'Conferiu {n} arquivo(s) de mod e {b} original(is) no backup: {p} problema(s)':
+        'Verified {n} mod file(s) and {b} backed-up original(s): {p} problem(s)',
     'Configurações':
         'Settings',
     'Confirmar':
@@ -337,6 +345,8 @@ TEXTOS: dict[str, str] = {
         'Failed: {detalhe}',
     'Fechar o Mod Manager':
         'Close the Mod Manager',
+    'Foram trocados por fora (atualização do jogo ou outro programa)':
+        'Replaced from outside (game update or another program)',
     'Formato não suportado: use .zip ou uma pasta ({nome}).':
         'Unsupported format: use a .zip or a folder ({nome}).',
     'Funciona, mas o Mod Manager não conferiu de onde ele veio. Para ter a origem e o SHA-256 conferidos, reinstale pela aba REFramework.':
@@ -403,6 +413,8 @@ TEXTOS: dict[str, str] = {
         'Enabled in: {lista}',
     'Liberar arquivos soltos':
         'Enable loose files',
+    'Lê cada arquivo de mod no jogo e cada original no backup e compara com o SHA-256 da instalação. Não muda nada. Pode demorar em mods grandes.':
+        'Reads every mod file in the game and every original in the backup and compares them with the SHA-256 from the installation. Changes nothing. May take a while with large mods.',
     'Manter os backups':
         'Keep the backups',
     'Manter os mods e desinstalar':
@@ -547,6 +559,10 @@ TEXTOS: dict[str, str] = {
         "The zip has too many files ({n}). This doesn't look like a mod.",
     'O zip tem arquivos repetidos que só mudam maiúsculas e minúsculas: {lista}':
         'The zip has repeated files that only differ in upper and lower case: {lista}',
+    'Original danificado no backup':
+        'Original damaged in the backup',
+    'Original sumiu do backup':
+        'Original missing from the backup',
     'Outros':
         'Other',
     'Pacote recusado por segurança: tem programas ou scripts do Windows, ou arquivos que iriam soltos na raiz do jogo: {lista}':
@@ -619,6 +635,8 @@ TEXTOS: dict[str, str] = {
         'Record forgotten. The game files were not touched; the saved originals are in {pasta}',
     'Registro local de tudo que o Mod Manager fez nos seus jogos, com hash dos arquivos de origem. Fica só no seu PC.':
         'Local record of everything the Mod Manager did to your games, with hashes of the source files. It stays on your PC only.',
+    'Reinstalar {n} mod(s) afetado(s)? Você vê a prévia antes de qualquer arquivo mudar.':
+        'Reinstall {n} affected mod(s)? You see the preview before any file changes.',
     'Remove tudo que o Mod Manager instalou neste jogo e devolve os arquivos originais.':
         'Removes everything the Mod Manager installed in this game and restores the original files.',
     'Removendo pacote...':
@@ -679,6 +697,8 @@ TEXTOS: dict[str, str] = {
         'Replaces dinput8.dll',
     'Substitui {n} arquivo(s) de outro mod':
         'Replaces {n} file(s) from another mod',
+    'Sumiram do jogo':
+        'Missing from the game',
     'Tamanho':
         'Size',
     'Tamanho da interface':
@@ -707,10 +727,14 @@ TEXTOS: dict[str, str] = {
         'All',
     'Todos ({n})':
         'All ({n})',
+    'Tudo certo: {arquivos} arquivo(s) de mod e {backups} original(is) no backup conferidos pelo SHA-256.':
+        'All good: {arquivos} mod file(s) and {backups} backed-up original(s) verified by SHA-256.',
     'Turquesa':
         'Turquoise',
     'Um arquivo do pacote sumiu da biblioteca: {arquivo}. Importe o pacote de novo.':
         'A package file disappeared from the library: {arquivo}. Import the package again.',
+    "Um original perdido no backup não volta reinstalando o mod. Antes de desinstalar esse mod, use 'Verificar arquivos' na loja do jogo (Steam, Xbox, Epic ou GOG).":
+        "An original lost from the backup does not come back by reinstalling the mod. Before uninstalling that mod, use 'Verify files' in the game's store (Steam, Xbox, Epic or GOG).",
     'Um perfil guarda quais addons estão instalados (por exemplo "zoeira" e "jogo limpo"). Aplicar um perfil mostra a prévia e então troca tudo de uma vez. O REFramework nunca entra em perfil.':
         'A profile stores which addons are installed (for example "chaos" and "clean game"). Applying a profile shows the preview and then switches everything at once. REFramework is never part of a profile.',
     'Uma instalação anterior ficou pela metade e não deu para desfazer tudo ({detalhes}). Feche o jogo e tente de novo.':
@@ -727,6 +751,8 @@ TEXTOS: dict[str, str] = {
         'View on GitHub',
     'Ver o projeto oficial no GitHub':
         'See the official project on GitHub',
+    'Ver prévia':
+        'See preview',
     'Verificando...':
         'Checking...',
     'Verificar agora':

@@ -34,11 +34,22 @@ from .i18n import marcar, t
 from .infra import arquivos as fs
 from .infra import instancia, rede
 from .infra.armazenamento import Armazenamento
-from .nucleo import analise, app_instalado, atualizacoes, categorias, detector, lancador, leitor_log, reframework
+from .nucleo import (
+    analise,
+    app_instalado,
+    atualizacoes,
+    categorias,
+    conferencia,
+    detector,
+    lancador,
+    leitor_log,
+    reframework,
+)
 from .nucleo.analise import AnaliseAddon
 from .nucleo.atualizacoes import NovaVersao
 from .nucleo.biblioteca import Biblioteca, MudancaAddon, ResultadoImportacao
 from .nucleo.categorias import Categoria
+from .nucleo.conferencia import RelatorioConferencia
 from .nucleo.instalador import Instalador
 from .nucleo.leitor_log import EntradaLog
 from .nucleo.perfis import GerenciadorPerfis
@@ -58,6 +69,7 @@ __all__ = [
     "NovaVersao",
     "PacoteSemUso",
     "Plano",
+    "RelatorioConferencia",
     "ResultadoAplicacao",
     "ResultadoImportacao",
     "ResultadoInstalacao",
@@ -338,6 +350,25 @@ class ModManager:
                 anterior=resultado.substituiu,
             )
         return resultado
+
+    def conferir_arquivos(
+        self, jogo: JogoInstalado, progresso: Callable[[int, int], None] | None = None
+    ) -> RelatorioConferencia:
+        """Confere pelo SHA-256 os arquivos dos mods no jogo e os originais no backup. Só lê."""
+        rel = conferencia.conferir(self._arm, jogo, progresso)
+        self._registrar(
+            jogo,
+            marcar("Conferiu {n} arquivo(s) de mod e {b} original(is) no backup: {p} problema(s)"),
+            n=rel.arquivos,
+            b=rel.backups,
+            p=len(rel.achados),
+        )
+        return rel
+
+    def prever_reinstalacao(self, jogo: JogoInstalado, chaves: list[str]) -> Plano:
+        """Prévia para reinstalar addons afetados (arquivo sumido ou trocado no jogo)."""
+        instalados = self._arm.carregar_estado(jogo).registros
+        return self.prever(jogo, [c for c in chaves if c in instalados], [])
 
     def chaves_com_atualizacao(self, jogo: JogoInstalado) -> list[str]:
         """Addons instalados cuja versão na biblioteca é outra (o REFramework tem aba própria)."""

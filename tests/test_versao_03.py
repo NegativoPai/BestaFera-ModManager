@@ -193,3 +193,66 @@ def test_resumo_nao_vira_html_e_avisa_addon_removido(mm, jogo, tmp_path, zip_mod
     r = mm.importar_com_novidades(jogo, sem_textura)
     assert r.addons_removidos == ["Textura"]
     assert "<b>Hitkill</b>" in r.resumo()  # texto puro: a interface mostra como PlainText
+
+
+# ---- conferir arquivos (#18) ---------------------------------------------------------------------
+def _instalar_com_original(mm, jogo, pasta_jogo, tmp_path):
+    original = pasta_jogo / "reframework/autorun/b.lua"
+    original.parent.mkdir(parents=True)
+    original.write_text("original")
+    criar_zip(tmp_path / "m.zip", {"reframework/autorun/a.lua": "a", "reframework/autorun/b.lua": "mod b"})
+    mm.importar(jogo, tmp_path / "m.zip")
+    chave = _chave(mm, jogo, "m")
+    mm.instalar(jogo, chave)
+    return chave, original
+
+
+def test_conferir_tudo_certo(mm, jogo, pasta_jogo, tmp_path):
+    _instalar_com_original(mm, jogo, pasta_jogo, tmp_path)
+    rel = mm.conferir_arquivos(jogo)
+    assert rel.tudo_certo and (rel.arquivos, rel.backups) == (2, 1)
+    assert "SHA-256" in rel.resumo()
+
+
+def test_conferir_acha_sumido_e_alterado_e_reinstalar_conserta(mm, jogo, pasta_jogo, tmp_path):
+    from bestafera_modmanager.nucleo.conferencia import Problema
+
+    chave, original = _instalar_com_original(mm, jogo, pasta_jogo, tmp_path)
+    (pasta_jogo / "reframework/autorun/a.lua").unlink()
+    original.write_text("trocado por uma atualização")
+    progresso: list[tuple[int, int]] = []
+    rel = mm.conferir_arquivos(jogo, lambda f, t: progresso.append((f, t)))
+    assert {(a.caminho, a.problema) for a in rel.achados} == {
+        ("reframework/autorun/a.lua", Problema.SUMIU),
+        ("reframework/autorun/b.lua", Problema.ALTERADO),
+    }
+    assert progresso[-1] == (2, 2) and rel.para_reinstalar == [chave]
+    assert original.read_text() == "trocado por uma atualização"  # conferir não mexe em nada
+    res = mm.aplicar(jogo, mm.prever_reinstalacao(jogo, rel.para_reinstalar))
+    assert not res.falhas
+    assert mm.conferir_arquivos(jogo).tudo_certo
+
+
+def test_conferir_acha_backup_danificado_e_nao_manda_reinstalar(mm, arm, jogo, pasta_jogo, tmp_path):
+    from bestafera_modmanager.nucleo.conferencia import Problema
+
+    chave, _ = _instalar_com_original(mm, jogo, pasta_jogo, tmp_path)
+    [backup] = [p for p in arm.pasta_backup(jogo, chave).rglob("*") if p.is_file()]
+    backup.write_text("bit podre")
+    rel = mm.conferir_arquivos(jogo)
+    assert [a.problema for a in rel.achados] == [Problema.BACKUP_DANIFICADO]
+    assert rel.para_reinstalar == [] and "Verificar arquivos" in rel.resumo()
+    backup.unlink()
+    assert [a.problema for a in mm.conferir_arquivos(jogo).achados] == [Problema.BACKUP_SUMIU]
+
+
+def test_conferir_nao_le_fora_do_jogo_com_estado_adulterado(mm, arm, jogo, pasta_jogo, tmp_path, monkeypatch):
+    chave, _ = _instalar_com_original(mm, jogo, pasta_jogo, tmp_path)
+    estado = arm.carregar_estado(jogo)
+    estado.registros[chave].arquivos[0].caminho = "../../fora.txt"
+    arm.salvar_estado(jogo, estado)
+    lidos: list[Path] = []
+    hash_real = arquivos.hash_arquivo
+    monkeypatch.setattr(arquivos, "hash_arquivo", lambda p: (lidos.append(Path(p)), hash_real(p))[1])
+    mm.conferir_arquivos(jogo)
+    assert lidos and all(pasta_jogo in p.parents or arm.raiz in p.parents for p in lidos)
