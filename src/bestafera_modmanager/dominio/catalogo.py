@@ -15,6 +15,65 @@ JOGOS: tuple[DefinicaoJogo, ...] = (
     DefinicaoJogo("re4", "Resident Evil 4", ("re4.exe",), 2050650, Motor.RE_ENGINE, "RE4"),
     DefinicaoJogo("re7", "Resident Evil 7", ("re7.exe",), 418370, Motor.RE_ENGINE, "RE7"),
     DefinicaoJogo("re8", "Resident Evil Village", ("re8.exe",), 1196590, Motor.RE_ENGINE, "RE8"),
+    # Demais jogos da lista "Supported Games" do README do REFramework. Executáveis e prefixos
+    # copiados de shared/sdk/GameIdentity.cpp do REFramework (tabela exe -> jogo e m_target_name);
+    # appid conferido na página da Steam de cada jogo. O primeiro executável é o que abre o jogo
+    # fora da Steam (GOG ou pasta manual). Demos e versões de teste ficam de fora.
+    DefinicaoJogo("re9", "Resident Evil Requiem", ("re9.exe",), 3764200, Motor.RE_ENGINE, "RE9"),
+    DefinicaoJogo("dmc5", "Devil May Cry 5", ("devilmaycry5.exe", "dmc5.exe"), 601150, Motor.RE_ENGINE, "DMC5"),
+    DefinicaoJogo("sf6", "Street Fighter 6", ("streetfighter6.exe", "sf6.exe"), 1364780, Motor.RE_ENGINE, "SF6"),
+    DefinicaoJogo(
+        "mhrise", "Monster Hunter Rise", ("monsterhunterrise.exe", "mhrise.exe"), 1446780, Motor.RE_ENGINE, "MHRISE"
+    ),
+    DefinicaoJogo(
+        "mhwilds",
+        "Monster Hunter Wilds",
+        ("monsterhunterwilds.exe", "mhwilds.exe"),
+        2246340,
+        Motor.RE_ENGINE,
+        "MHWILDS",
+    ),
+    DefinicaoJogo(
+        "mhstories3",
+        "Monster Hunter Stories 3: Twisted Reflection",
+        ("monster_hunter_stories_3_twisted_reflection.exe",),
+        2852190,
+        Motor.RE_ENGINE,
+        "MHSTORIES3",
+    ),
+    DefinicaoJogo("dd2", "Dragon's Dogma 2", ("dd2.exe",), 2054970, Motor.RE_ENGINE, "DD2"),
+    DefinicaoJogo("drdr", "Dead Rising Deluxe Remaster", ("drdr.exe",), 2527390, Motor.RE_ENGINE, "DRDR"),
+    DefinicaoJogo(
+        "ggr",
+        "Ghosts 'n Goblins Resurrection",
+        ("makaimura_gg_re.exe", "makaimura.exe"),
+        1375400,
+        Motor.RE_ENGINE,
+        "GGR",
+    ),
+    DefinicaoJogo("gs456", "Apollo Justice: Ace Attorney Trilogy", ("gs456.exe",), 2187220, Motor.RE_ENGINE, "GS456"),
+    DefinicaoJogo(
+        "kunitsu", "Kunitsu-Gami: Path of the Goddess", ("kunitsugami.exe",), 2510710, Motor.RE_ENGINE, "KUNITSU"
+    ),
+    DefinicaoJogo(
+        "onimusha2", "Onimusha 2: Samurai's Destiny", ("onimusha2.exe",), 3046600, Motor.RE_ENGINE, "ONIMUSHA2"
+    ),
+    DefinicaoJogo(
+        "onimusha_wots",
+        "Onimusha: Way of the Sword",
+        ("onimushawots.exe",),
+        2638890,
+        Motor.RE_ENGINE,
+        "ONIMUSHA_WOTS",
+    ),
+    DefinicaoJogo(
+        "starforce",
+        "Mega Man Star Force Legacy Collection",
+        ("starforce.exe", "megamanstarforce.exe", "mmstarforce.exe"),
+        3500390,
+        Motor.RE_ENGINE,
+        "STARFORCE",
+    ),
 )
 
 
