@@ -26,8 +26,17 @@ sys.path.insert(0, str(RAIZ / "src"))
 from bestafera_modmanager.dominio.catalogo import JOGOS  # noqa: E402
 
 PAGINA = RAIZ / "docs" / "index.html"
+# Capas dos jogos no carrossel. São arte dos donos dos jogos, usadas só para identificar cada um
+# (aviso de marca no rodapé). Se um dono pedir a remoção: USAR_CAPAS = False, rode o script e
+# apague docs/assets/capas/. A lista de jogos não depende disto.
+USAR_CAPAS = True
+PASTA_CAPAS = RAIZ / "docs" / "assets" / "capas"
+SEGUNDOS_POR_CAPA = 6  # devagar de propósito: cerca de 40 px por segundo
+
 MARCA_INICIO = "<!-- jogos:inicio (gerado por ferramentas/gerar_site.py a partir do catálogo; não edite à mão) -->"
 MARCA_FIM = "<!-- jogos:fim -->"
+CAPAS_INICIO = "<!-- capas:inicio (gerado por ferramentas/gerar_site.py; não edite à mão) -->"
+CAPAS_FIM = "<!-- capas:fim -->"
 
 # Grupos do site, na ordem em que aparecem. Cada id do catálogo tem de estar em exatamente um
 # grupo (o teste confere): um jogo novo sem grupo quebra a CI em vez de sumir da página.
@@ -101,15 +110,41 @@ def gerar_trecho() -> str:
     return "\n".join(linhas)
 
 
-def aplicar(pagina: str) -> str:
-    """A página com o trecho entre os marcadores trocado pela lista gerada agora."""
-    if pagina.count(MARCA_INICIO) != 1 or pagina.count(MARCA_FIM) != 1:
-        raise SystemExit("docs/index.html precisa ter exatamente um par de marcadores jogos:inicio/jogos:fim.")
-    if pagina.index(MARCA_FIM) < pagina.index(MARCA_INICIO):
+def gerar_capas() -> str:
+    """Faixa do carrossel: as capas duas vezes seguidas, para a animação dar a volta sem pulo.
+
+    Tudo fica com aria-hidden: é enfeite, e a lista logo abaixo já diz os mesmos jogos para
+    leitor de tela. As imagens vêm do próprio site (assets/capas), nunca de fora.
+    """
+    if not USAR_CAPAS:
+        return ""
+    imagens = [
+        '<img src="assets/capas/%s.jpg" width="460" height="215" alt="" decoding="async">' % html.escape(j.id)
+        for j in JOGOS
+    ]
+    linhas = [
+        '      <div class="carrossel" id="carrossel" aria-hidden="true">',
+        '        <div class="faixa" style="--duracao: %ds">' % (SEGUNDOS_POR_CAPA * len(JOGOS)),
+    ]
+    linhas += ["          " + img for img in imagens + imagens]
+    linhas += ["        </div>", "      </div>"]
+    return "\n".join(linhas)
+
+
+def _trocar(pagina: str, inicio: str, fim: str, conteudo: str) -> str:
+    if pagina.count(inicio) != 1 or pagina.count(fim) != 1:
+        raise SystemExit("docs/index.html precisa ter exatamente um par de marcadores %r/%r." % (inicio, fim))
+    if pagina.index(fim) < pagina.index(inicio):
         raise SystemExit("Marcadores fora de ordem em docs/index.html.")
-    antes, resto = pagina.split(MARCA_INICIO)
-    _, depois = resto.split(MARCA_FIM)
-    return antes + MARCA_INICIO + "\n" + gerar_trecho() + "\n      " + MARCA_FIM + depois
+    antes, resto = pagina.split(inicio)
+    _, depois = resto.split(fim)
+    return antes + inicio + "\n" + (conteudo + "\n" if conteudo else "") + "      " + fim + depois
+
+
+def aplicar(pagina: str) -> str:
+    """A página com os trechos entre os marcadores trocados pelo que o catálogo gera agora."""
+    pagina = _trocar(pagina, MARCA_INICIO, MARCA_FIM, gerar_trecho())
+    return _trocar(pagina, CAPAS_INICIO, CAPAS_FIM, gerar_capas())
 
 
 def main(argv: list[str] | None = None) -> int:

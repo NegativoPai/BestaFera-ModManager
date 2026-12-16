@@ -99,6 +99,24 @@
   pre code { background: none; padding: 0; }
 
   /* jogos e perguntas */
+  /* carrossel de capas: enfeite, devagar, com botão de pausar (WCAG 2.2.2) e parado para quem
+     pede menos movimento. Só anima quando o JavaScript liga (classe "anima"), porque só com ele
+     o botão de pausar existe. */
+  .carrossel { overflow: hidden; margin: 0 0 10px; -webkit-mask-image: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent);
+    mask-image: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent); }
+  .faixa { display: flex; width: max-content; }
+  .faixa img { display: block; flex: none; width: 230px; height: auto; margin-right: 12px; border-radius: 6px;
+    border: 1px solid var(--borda); background: var(--painel); }
+  html.anima .faixa { animation: rolar var(--duracao, 120s) linear infinite; }
+  html.anima .carrossel.pausado .faixa { animation-play-state: paused; }
+  @keyframes rolar { to { transform: translateX(-50%); } }
+  .controle-carrossel { display: flex; justify-content: flex-end; margin: 0 0 24px; min-height: 1px; }
+  .pausar { display: inline-flex; align-items: center; gap: 8px; background: transparent; color: var(--texto-fraco);
+    border: 1px solid var(--borda); border-radius: 6px; padding: 5px 12px; font: inherit; font-size: 13px; cursor: pointer; }
+  .pausar:hover { color: var(--texto); border-color: var(--borda-forte); }
+  .pausar:focus-visible { outline: 2px solid var(--destaque); outline-offset: 2px; }
+  .pausar::before { content: "\275A\275A"; font-size: 10px; letter-spacing: -1px; }
+  .pausar[aria-pressed="true"]::before { content: "\25B6"; letter-spacing: 0; }
   .busca-jogos { margin: 0 0 28px; max-width: 420px; }
   .busca-jogos label { display: block; font-size: 14px; font-weight: 600; color: var(--texto-fraco); margin-bottom: 6px; }
   .busca-jogos input { width: 100%; padding: 10px 14px; border-radius: 6px; border: 1px solid var(--borda-forte);
@@ -260,6 +278,53 @@
     <div class="conteudo">
       <h2><span lang="pt">Jogos suportados</span><span lang="en">Supported games</span><span lang="es">Juegos compatibles</span></h2>
       <p class="intro"><span lang="pt">Detectados sozinhos na Steam, no Game Pass, na Epic e no GOG; de outro lugar, é só indicar a pasta. O Mod Manager foi feito para receber jogos de outros motores: estes são só os primeiros.</span><span lang="en">Found automatically on Steam, Game Pass, Epic and GOG; from anywhere else, just point to the folder. The Mod Manager was built to take in games from other engines: these are just the first ones.</span><span lang="es">Se detectan solos en Steam, Game Pass, Epic y GOG; de otro lugar, solo indica la carpeta. El Mod Manager se hizo para recibir juegos de otros motores: estos son solo los primeros.</span></p>
+      <!-- capas:inicio (gerado por ferramentas/gerar_site.py; não edite à mão) -->
+      <div class="carrossel" id="carrossel" aria-hidden="true">
+        <div class="faixa" style="--duracao: 114s">
+          <img src="assets/capas/re2.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/re3.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/re4.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/re7.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/re8.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/re9.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/dmc5.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/sf6.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/mhrise.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/mhwilds.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/mhstories3.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/dd2.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/drdr.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/ggr.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/gs456.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/kunitsu.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/onimusha2.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/onimusha_wots.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/starforce.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/re2.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/re3.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/re4.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/re7.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/re8.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/re9.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/dmc5.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/sf6.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/mhrise.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/mhwilds.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/mhstories3.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/dd2.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/drdr.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/ggr.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/gs456.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/kunitsu.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/onimusha2.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/onimusha_wots.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/starforce.jpg" width="460" height="215" alt="" decoding="async">
+        </div>
+      </div>
+      <!-- capas:fim -->
+      <div class="controle-carrossel">
+        <button type="button" id="pausar-carrossel" class="pausar" aria-pressed="false" hidden><span lang="pt">Pausar animação das capas</span><span lang="en">Pause cover animation</span><span lang="es">Pausar animación de portadas</span></button>
+      </div>
       <div class="busca-jogos">
         <label for="buscar-jogo"><span lang="pt">Procurar jogo</span><span lang="en">Search games</span><span lang="es">Buscar juego</span></label>
         <input id="buscar-jogo" type="search" autocomplete="off" spellcheck="false" maxlength="60" aria-controls="lista-jogos" aria-describedby="resultado-busca"
@@ -356,7 +421,7 @@
 <footer>
   <div class="conteudo">
     <span><span lang="pt">Feito por NegativoPai · Licença MIT</span><span lang="en">Made by NegativoPai · MIT License</span><span lang="es">Hecho por NegativoPai · Licencia MIT</span></span>
-    <span><span lang="pt">Usa ferramentas de terceiros, como o REFramework de praydog. Não é afiliado a nenhuma empresa de jogos.</span><span lang="en">Uses third-party tools, such as praydog's REFramework. Not affiliated with any game company.</span><span lang="es">Usa herramientas de terceros, como REFramework de praydog. No está afiliado a ninguna empresa de juegos.</span></span>
+    <span><span lang="pt">Usa ferramentas de terceiros, como o REFramework de praydog. Não é afiliado a nenhuma empresa de jogos. Nomes e capas dos jogos são marcas dos seus donos e aparecem só para identificar cada jogo.</span><span lang="en">Uses third-party tools, such as praydog's REFramework. Not affiliated with any game company. Game names and covers are trademarks of their owners and are shown only to identify each game.</span><span lang="es">Usa herramientas de terceros, como REFramework de praydog. No está afiliado a ninguna empresa de juegos. Los nombres y portadas de los juegos son marcas de sus dueños y aparecen solo para identificar cada juego.</span></span>
   </div>
 </footer>
 
@@ -385,6 +450,28 @@
         try { localStorage.setItem("bf-idioma", idioma); } catch (e) { /* sem armazenamento: só nesta visita */ }
       });
     });
+  })();
+</script>
+<script>
+  // Carrossel de capas: só anima se o sistema não pede menos movimento, e sempre com o botão
+  // de pausar à vista. A escolha de pausar vale só para esta visita.
+  (function () {
+    var carrossel = document.getElementById("carrossel");
+    var botao = document.getElementById("pausar-carrossel");
+    if (!carrossel || !botao) { return; }
+    var menosMovimento = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
+    function atualizar() {
+      var anima = !(menosMovimento && menosMovimento.matches);
+      document.documentElement.classList.toggle("anima", anima);
+      botao.hidden = !anima;
+    }
+    botao.addEventListener("click", function () {
+      var pausado = botao.getAttribute("aria-pressed") !== "true";
+      botao.setAttribute("aria-pressed", String(pausado));
+      carrossel.classList.toggle("pausado", pausado);
+    });
+    if (menosMovimento && menosMovimento.addEventListener) { menosMovimento.addEventListener("change", atualizar); }
+    atualizar();
   })();
 </script>
 <script>

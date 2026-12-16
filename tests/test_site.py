@@ -112,3 +112,64 @@ def test_pagina_continua_sem_recurso_de_fora():
     padrao = r'<(?:script|img|link|iframe|source|video|audio)\b[^>]*\b(?:src|href|srcset)="(?:https?:)?//'
     carregados = re.findall(padrao, _pagina())
     assert not carregados, carregados
+
+
+_spec_capas = importlib.util.spec_from_file_location("baixar_capas", RAIZ / "ferramentas" / "baixar_capas.py")
+baixar_capas = importlib.util.module_from_spec(_spec_capas)
+_spec_capas.loader.exec_module(baixar_capas)
+
+
+@pytest.mark.skipif(not gerar_site.USAR_CAPAS, reason="capas desligadas em gerar_site.py")
+@pytest.mark.parametrize("jogo", catalogo.JOGOS, ids=lambda j: j.id)
+def test_cada_jogo_tem_capa_jpeg_valida(jogo):
+    capa = gerar_site.PASTA_CAPAS / ("%s.jpg" % jogo.id)
+    assert capa.is_file(), "Falta a capa. Rode: python ferramentas/baixar_capas.py"
+    dados = capa.read_bytes()
+    assert len(dados) <= baixar_capas.TAMANHO_MAXIMO
+    assert baixar_capas.dimensoes_jpeg(dados) == (baixar_capas.LARGURA, baixar_capas.ALTURA)
+
+
+def test_pasta_de_capas_so_tem_capas_do_catalogo():
+    if not gerar_site.PASTA_CAPAS.exists():
+        return
+    esperados = {"%s.jpg" % j.id for j in catalogo.JOGOS}
+    sobrando = {p.name for p in gerar_site.PASTA_CAPAS.iterdir()} - esperados
+    assert not sobrando, sobrando
+
+
+def test_desligar_capas_tira_o_carrossel(monkeypatch):
+    monkeypatch.setattr(gerar_site, "USAR_CAPAS", False)
+    pagina = gerar_site.aplicar(_pagina())
+    assert 'id="carrossel"' not in pagina and "assets/capas/" not in pagina
+    assert gerar_site.aplicar(pagina) == pagina  # liga/desliga não estraga os marcadores
+
+
+def test_carrossel_e_enfeite_escondido_do_leitor_de_tela():
+    trecho = gerar_site.gerar_capas()
+    assert trecho.count('aria-hidden="true"') == 1
+    assert trecho.count('alt=""') == 2 * len(catalogo.JOGOS)
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "http://shared.akamai.steamstatic.com/a.jpg",
+        "https://evil.example/a.jpg",
+        "https://shared.akamai.steamstatic.com.evil.example/a.jpg",
+        "https://shared.akamai.steamstatic.com:8443/a.jpg",
+        "file:///etc/passwd",
+    ],
+)
+def test_baixar_capas_recusa_endereco_fora_da_steam(url):
+    assert not baixar_capas._url_permitida(url)
+    with pytest.raises(OSError):
+        baixar_capas.baixar(url)
+
+
+def test_dimensoes_jpeg_recusa_o_que_nao_e_jpeg():
+    for dados in (b"", b"\x89PNG\r\n\x1a\n", b"\xff\xd8\xff\xe0\x00\x01"):
+        with pytest.raises(ValueError):
+            baixar_capas.dimensoes_jpeg(dados)
+    # SOF0 mínimo: altura 215, largura 460
+    sof = b"\xff\xd8\xff\xc0\x00\x11\x08" + (215).to_bytes(2, "big") + (460).to_bytes(2, "big") + b"\x03" + b"\x00" * 9
+    assert baixar_capas.dimensoes_jpeg(sof) == (460, 215)
