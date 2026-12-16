@@ -274,9 +274,16 @@ def test_ssh_keygen_do_windows_aceita_a_copia_restringida(tmp_path):
     shutil.copyfile(origem, copia)
     ferramenta.restringir_ao_usuario(copia)
     for alvo_acl in (copia, copia.parent, tmp_path):  # DIAGNOSTICO: sai do teste depois
-        print(subprocess.run([ferramenta.sistema32("icacls.exe"), str(alvo_acl)], capture_output=True, text=True).stdout)
-        print(subprocess.run(["powershell", "-NoProfile", "-Command", "(Get-Acl -LiteralPath '%s').Sddl" % alvo_acl],
-                             capture_output=True, text=True).stdout)
+        print(
+            subprocess.run([ferramenta.sistema32("icacls.exe"), str(alvo_acl)], capture_output=True, text=True).stdout
+        )
+        print(
+            subprocess.run(
+                ["powershell", "-NoProfile", "-Command", "(Get-Acl -LiteralPath '%s').Sddl" % alvo_acl],
+                capture_output=True,
+                text=True,
+            ).stdout
+        )
     alvo = tmp_path / "temp" / "SHA256SUMS.txt"
     alvo.write_bytes(b"abc  arquivo\n")
     subprocess.run([keygen, "-Y", "sign", "-f", str(copia), "-n", "teste", str(alvo)], check=True)
