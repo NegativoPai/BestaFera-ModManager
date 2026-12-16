@@ -28,7 +28,7 @@ BORDA_FORTE = "#3d4350"
 # texto
 TEXTO = "#e8eaed"
 TEXTO_FRACO = "#9ba3af"
-TEXTO_APAGADO = "#6b7280"
+TEXTO_APAGADO = "#868e9b"  # 5,6:1 no fundo e 4,5:1 no elevado (WCAG AA)
 # destaque (definir_destaque troca os quatro de uma vez, antes de montar a interface)
 DESTAQUE = "#4ea8de"
 DESTAQUE_HOVER = "#6bb9e6"
@@ -89,6 +89,8 @@ QLabel#titulo {{ font-size: 17pt; font-weight: 600; }}
 QLabel#secao {{ font-size: 11pt; font-weight: 600; }}
 QLabel#fraco {{ color: {TEXTO_FRACO}; }}
 QLabel#apagado {{ color: {TEXTO_APAGADO}; font-size: 9pt; }}
+QFrame#cartao QLabel#numeroPasso {{ background: {DESTAQUE_FUNDO}; color: {DESTAQUE}; border-radius: 13px;
+    font-weight: 700; }}
 QLabel#rotuloLateral {{ color: {TEXTO_APAGADO}; font-size: 8.5pt; font-weight: 600; letter-spacing: 1px; }}
 
 QPushButton {{ background: {ELEVADO}; border: 1px solid {BORDA}; border-radius: 6px; padding: 7px 14px; }}

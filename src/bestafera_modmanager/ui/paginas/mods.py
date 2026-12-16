@@ -35,7 +35,7 @@ from PySide6.QtWidgets import (
 
 from ...aplicacao import AnaliseAddon, Categoria, ModManager, Plano, ResultadoImportacao, SituacaoAddon, Volta
 from ...dominio.modelos import JogoInstalado
-from ...i18n import marcar, t
+from ...i18n import marcar, t, tn
 from ...nucleo.categorias import NOMES as NOMES_CATEGORIA
 from .. import dialogos, tema
 from ..executor import Executor
@@ -200,12 +200,14 @@ class PaginaMods(Pagina):
         self.descricao.setTextFormat(Qt.TextFormat.PlainText)  # texto do modinfo.ini de terceiros: nunca vira HTML
         self.descricao.setAlignment(Qt.AlignmentFlag.AlignTop)
         self.rodape = rotulo("", "apagado", quebra=True)
+        self.capa.hide()  # só aparece quando o mod tem imagem; vazia, empurrava os detalhes para o meio
         lv.addWidget(self.capa)
         lv.addWidget(self.nome)
         lv.addWidget(self.autor)
         lv.addLayout(self.selos)
-        lv.addWidget(self.descricao, 1)
-        lv.addWidget(self.rodape)
+        lv.addWidget(self.rodape)  # arquivos e tamanho logo abaixo dos selos, junto do resto
+        lv.addWidget(self.descricao)
+        lv.addStretch(1)  # o espaço que sobra fica embaixo: tudo alinhado ao topo
         acoes = QHBoxLayout()
         acoes.setSpacing(8)
         self.botao_atualizar = botao(t("Atualizar..."))
@@ -337,25 +339,30 @@ class PaginaMods(Pagina):
         chave = item.data(0, _PAPEL_CHAVE)
         s = self._situacoes[chave]
         quer = self._quer(chave)
+        # Mudança pendente fica em itálico. Remover usa a cor de erro: some do jogo ao aplicar e não
+        # pode ser confundido, só pela cor, com "será instalado".
+        pendente = True
         if chave in self._atualizar_chaves:
             texto, cor = t("será atualizado"), tema.DESTAQUE
         elif quer and not s.instalado:
             texto, cor = t("será instalado"), tema.DESTAQUE
         elif not quer and s.instalado:
-            texto, cor = t("será removido"), tema.DESTAQUE
-        elif s.orfao:
-            texto, cor = t("instalado, pacote removido"), tema.AVISO
-        elif s.tem_atualizacao:
-            texto, cor = t("atualização disponível"), tema.AVISO
-        elif s.instalado:
-            texto, cor = t("instalado"), tema.OK
+            texto, cor = t("será removido"), tema.ERRO
         else:
-            texto, cor = "", tema.TEXTO_FRACO
+            pendente = False
+            if s.orfao:
+                texto, cor = t("instalado, pacote removido"), tema.AVISO
+            elif s.tem_atualizacao:
+                texto, cor = t("atualização disponível"), tema.AVISO
+            elif s.instalado:
+                texto, cor = t("instalado"), tema.OK
+            else:
+                texto, cor = "", tema.TEXTO_FRACO
         item.setText(_COL_ESTADO, texto)
         item.setToolTip(_COL_ESTADO, texto)
         item.setForeground(_COL_ESTADO, QBrush(QColor(cor)))
         fonte = item.font(_COL_ESTADO)
-        fonte.setItalic(cor == tema.DESTAQUE)
+        fonte.setItalic(pendente)
         item.setFont(_COL_ESTADO, fonte)
 
     # ---- marcar, filtrar, pendências ------------------------------------------------------
@@ -450,6 +457,7 @@ class PaginaMods(Pagina):
         self.botao_atualizar.setVisible(bool(s and s.tem_atualizacao))
         if not s:
             self.capa.clear()
+            self.capa.hide()
             self.nome.setText(t("Selecione um mod") if self._situacoes else "")
             for w in (self.autor, self.descricao, self.rodape):
                 w.setText("")
@@ -462,8 +470,10 @@ class PaginaMods(Pagina):
                     320, 170, Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation
                 )
             )
+            self.capa.show()
         else:
             self.capa.clear()
+            self.capa.hide()
         self.nome.setText("%s  %s" % (a.nome, a.versao))
         partes = [t("por {autor}", autor=a.autor)] if a.autor else []
         if a.addon_de:
@@ -472,7 +482,7 @@ class PaginaMods(Pagina):
         if s.instalado:
             self.selo_estado.definir(t("instalado"), "ok" if not s.tem_atualizacao else "aviso")
         self.descricao.setText(a.descricao)
-        self.rodape.setText(t("{n} arquivo(s)", n=len(a.arquivos)))
+        self.rodape.setText(tn("{n} arquivo", "{n} arquivos", len(a.arquivos), n=len(a.arquivos)))
         if not s.orfao:
             self._carregar_analise(s)
 
@@ -497,8 +507,19 @@ class PaginaMods(Pagina):
             self.selo_dll.definir(t("{n} DLL", n=len(a.nativos)), "erro")
             self.selo_dll.setToolTip(t("Código nativo: roda dentro do jogo com as mesmas permissões dele."))
         if a.scripts:
-            self.selo_lua.definir(t("{n} script(s) Lua", n=len(a.scripts)), "aviso" if a.com_sinais else "neutro")
-        self.rodape.setText(t("{n} arquivo(s), {tamanho}", n=len(a.arquivos), tamanho=tamanho_legivel(a.tamanho_total)))
+            self.selo_lua.definir(
+                tn("{n} script Lua", "{n} scripts Lua", len(a.scripts), n=len(a.scripts)),
+                "aviso" if a.com_sinais else "neutro",
+            )
+        self.rodape.setText(
+            tn(
+                "{n} arquivo, {tamanho}",
+                "{n} arquivos, {tamanho}",
+                len(a.arquivos),
+                n=len(a.arquivos),
+                tamanho=tamanho_legivel(a.tamanho_total),
+            )
+        )
 
     # ---- menu de contexto e ações --------------------------------------------------------------
     def _menu_contexto(self, pos: QPoint) -> None:
@@ -592,9 +613,12 @@ class PaginaMods(Pagina):
             if len(plano.itens) == 1 and nome:
                 pergunta = t("Desinstalar {nome}?", nome=nome)
             else:
-                pergunta = t("Desinstalar {n} mod(s)?", n=len(plano.itens))
-            explicacao = t(
-                "{n} arquivo(s) saem do jogo, e os originais que eles substituíram voltam do backup.", n=arquivos
+                pergunta = tn("Desinstalar {n} mod?", "Desinstalar {n} mods?", len(plano.itens), n=len(plano.itens))
+            explicacao = tn(
+                "{n} arquivo sai do jogo, e o original que ele substituiu volta do backup.",
+                "{n} arquivos saem do jogo, e os originais que eles substituíram voltam do backup.",
+                arquivos,
+                n=arquivos,
             )
             if dialogos.confirmar(self, pergunta + "\n\n" + explicacao, sim=t("Desinstalar")):
                 self.rodar(

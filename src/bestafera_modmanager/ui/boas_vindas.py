@@ -1,17 +1,21 @@
-"""Primeira execução: escolha do idioma e o essencial em quatro frases."""
+"""Primeira execução: escolha do idioma e o essencial em quatro cartões."""
 
 from __future__ import annotations
 
-from PySide6.QtWidgets import QComboBox, QDialog, QLayout, QVBoxLayout, QWidget
+from PySide6.QtCore import Qt
+from PySide6.QtWidgets import QComboBox, QDialog, QGridLayout, QHBoxLayout, QLayout, QVBoxLayout, QWidget
 
 from ..i18n import IDIOMAS, definir_idioma, idioma_atual, t
 from .widgets import Cartao, botao, linha, rotulo
+
+# 720 de janela, menos margens (26+26), espaço da grade (10) e margens do cartão (14+14), em 2 colunas
+_LARGURA_TEXTO_CARTAO = (720 - 52 - 10) // 2 - 28 - 2 - 8  # borda do cartão e folga
 
 
 class DialogoBoasVindas(QDialog):
     def __init__(self, parent: QWidget | None = None):
         super().__init__(parent)
-        self.setMinimumWidth(560)
+        self.setFixedWidth(720)  # largura fixa: a altura se ajusta ao texto quebrado dos cartões
         self._layout = QVBoxLayout(self)
         self._layout.setContentsMargins(26, 24, 26, 22)
         self._montar()
@@ -31,27 +35,58 @@ class DialogoBoasVindas(QDialog):
         self.idioma.currentIndexChanged.connect(self._trocar_idioma)
         self._layout.addWidget(rotulo(t("Bem-vindo ao BestaFera Mod Manager"), "titulo"))
         self._layout.addLayout(linha(rotulo(t("Idioma"), "fraco"), self.idioma))
-        cartao = Cartao()
-        for texto in (
-            t(
-                "1. O Mod Manager procura seus jogos na Steam, no Game Pass, na Epic e no GOG. Se não achar, você "
-                "indica a pasta."
+        # Os quatro pontos viram cartões numa grade 2x2: dá para bater o olho no título de cada um
+        # em vez de ler um bloco de texto corrido.
+        grade = QGridLayout()
+        grade.setSpacing(10)
+        pontos = (
+            (
+                t("Acha seus jogos"),
+                t(
+                    "O Mod Manager procura seus jogos na Steam, no Game Pass, na Epic e no GOG. Se não achar, "
+                    "você indica a pasta."
+                ),
             ),
-            t(
-                "2. Importar um mod não mexe no jogo. Você marca os addons, revisa a prévia arquivo por arquivo e "
-                "só então aplica."
+            (
+                t("Nada muda sem prévia"),
+                t(
+                    "Importar um mod não mexe no jogo. Você marca os addons, revisa a prévia arquivo por arquivo "
+                    "e só então aplica."
+                ),
             ),
-            t(
-                "3. Todo arquivo original substituído ganha backup. Desinstalar devolve o original, e 'Restaurar "
-                "jogo original' desfaz tudo de uma vez."
+            (
+                t("Backup de tudo"),
+                t(
+                    "Todo arquivo original substituído ganha backup. Desinstalar devolve o original, e "
+                    "'Restaurar jogo original' desfaz tudo de uma vez."
+                ),
             ),
-            t(
-                "4. Sem telemetria. Ele só usa a internet quando você pede (baixar uma ferramenta de jogo, como "
-                "o REFramework, ou procurar e baixar atualizações), e só no GitHub."
+            (
+                t("Sem telemetria"),
+                t(
+                    "Ele só usa a internet quando você pede (baixar uma ferramenta de jogo, como o REFramework, "
+                    "ou procurar e baixar atualizações), e só no GitHub."
+                ),
             ),
-        ):
-            cartao.corpo.addWidget(rotulo(texto, quebra=True))
-        self._layout.addWidget(cartao)
+        )
+        for i, (titulo, texto) in enumerate(pontos):
+            cartao = Cartao(margem=14)
+            numero = rotulo(str(i + 1), "numeroPasso")
+            numero.setFixedSize(26, 26)
+            numero.setAlignment(Qt.AlignmentFlag.AlignCenter)
+            cabeca = QHBoxLayout()
+            cabeca.setSpacing(10)
+            cabeca.addWidget(numero)
+            cabeca.addWidget(rotulo(titulo, "secao"), 1)
+            cartao.corpo.addLayout(cabeca)
+            corpo = rotulo(texto, "fraco", quebra=True)
+            # texto quebrado dentro de grade: sem altura mínima pela largura real, o Qt corta o fim
+            corpo.ensurePolished()  # aplica a fonte do tema antes de medir
+            corpo.setMinimumHeight(corpo.heightForWidth(_LARGURA_TEXTO_CARTAO))
+            cartao.corpo.addWidget(corpo)
+            cartao.corpo.addStretch(1)
+            grade.addWidget(cartao, i // 2, i % 2)
+        self._layout.addLayout(grade)
         comecar = botao(t("Começar"), "primario")
         comecar.clicked.connect(self.accept)
         rodape = linha(esticar=False)

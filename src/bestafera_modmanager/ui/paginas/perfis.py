@@ -6,7 +6,7 @@ from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QListWidget, QListWidgetItem, QStackedWidget, QVBoxLayout, QWidget
 
 from ...aplicacao import ModManager
-from ...i18n import marcar, t
+from ...i18n import marcar, t, tn
 from .. import dialogos
 from ..executor import Executor
 from ..widgets import EstadoVazio, botao, linha, rotulo
@@ -59,7 +59,9 @@ class PaginaPerfis(Pagina):
         self.lista.clear()
         perfis = self.mm.listar_perfis(self.jogo) if self.jogo else []
         for p in perfis:
-            item = QListWidgetItem(t("{nome}   ·   {n} addon(s)", nome=p.nome, n=len(p.addons)))
+            item = QListWidgetItem(
+                tn("{nome}   ·   {n} addon", "{nome}   ·   {n} addons", len(p.addons), nome=p.nome, n=len(p.addons))
+            )
             item.setData(Qt.ItemDataRole.UserRole, p.nome)
             self.lista.addItem(item)
         self.pilha.setCurrentIndex(1 if perfis else 0)

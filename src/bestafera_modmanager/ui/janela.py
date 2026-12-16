@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from PySide6.QtCore import QByteArray, QFileInfo, QPoint, QSize, Qt
-from PySide6.QtGui import QCloseEvent, QDragEnterEvent, QDropEvent, QPixmap
+from PySide6.QtCore import QByteArray, QFileInfo, QModelIndex, QPoint, QRect, QSize, Qt
+from PySide6.QtGui import QCloseEvent, QColor, QDragEnterEvent, QDropEvent, QFont, QPainter, QPixmap
 from PySide6.QtWidgets import (
     QFileDialog,
     QFileIconProvider,
@@ -15,6 +15,9 @@ from PySide6.QtWidgets import (
     QListWidgetItem,
     QMainWindow,
     QMenu,
+    QStyle,
+    QStyledItemDelegate,
+    QStyleOptionViewItem,
     QTabWidget,
     QVBoxLayout,
     QWidget,
@@ -22,9 +25,10 @@ from PySide6.QtWidgets import (
 
 from .. import NOME_APP, __version__
 from ..aplicacao import ModManager, NovaVersao
+from ..dominio import catalogo
 from ..dominio.erros import ModManagerErro
 from ..dominio.modelos import JogoInstalado
-from ..i18n import t
+from ..i18n import marcar, t, tn
 from ..nucleo import reframework
 from . import dialogos, tema
 from .atualizacao import DialogoAtualizacao
@@ -38,6 +42,73 @@ from .paginas.perfis import PaginaPerfis
 from .paginas.reframework import PaginaREFramework
 from .recursos import caminho as caminho_recurso
 from .widgets import Selo, abrir_pasta, botao, dica_segura, nome_loja, rotulo
+
+# Dados de cada linha da lista de jogos: índice em JanelaPrincipal._jogos (None num cabeçalho de
+# série) e o nome da loja, desenhado menor embaixo do nome do jogo.
+_PAPEL_INDICE = Qt.ItemDataRole.UserRole
+_PAPEL_LOJA = Qt.ItemDataRole.UserRole + 1
+_OUTROS_JOGOS = marcar("Outros jogos")
+# A partir de quantos jogos a lista ganha cabeçalhos de série. Com poucos, os cabeçalhos só
+# ocupariam espaço; com muitos (o catálogo tem 19), eles ajudam a achar o jogo.
+AGRUPAR_A_PARTIR_DE = 5
+
+
+class _DelegadoJogos(QStyledItemDelegate):
+    """Nome do jogo em cima e a loja embaixo, menor e mais apagada; cabeçalho de série em versalete."""
+
+    def sizeHint(self, option: QStyleOptionViewItem, index: QModelIndex) -> QSize:
+        cabecalho = index.data(_PAPEL_INDICE) is None
+        return QSize(0, 30 if cabecalho else 54)  # largura 0: a lista nunca ganha barra de rolagem lateral
+
+    def paint(self, painter: QPainter, option: QStyleOptionViewItem, index: QModelIndex) -> None:
+        painter.save()
+        r = option.rect
+        if index.data(_PAPEL_INDICE) is None:  # cabeçalho de série
+            fonte = QFont(option.font)
+            fonte.setPointSizeF(max(fonte.pointSizeF() * 0.82, 7.0))
+            fonte.setBold(True)
+            fonte.setLetterSpacing(QFont.SpacingType.AbsoluteSpacing, 1.0)
+            painter.setFont(fonte)
+            painter.setPen(QColor(tema.TEXTO_APAGADO))
+            texto = r.adjusted(10, 8, -6, 0)
+            painter.drawText(texto, Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter, index.data().upper())
+            painter.restore()
+            return
+        # fundo de seleção e hover pelo próprio estilo (respeita o QSS), sem o texto padrão
+        opcao = QStyleOptionViewItem(option)
+        self.initStyleOption(opcao, index)
+        opcao.text = ""
+        opcao.icon = type(opcao.icon)()
+        estilo = option.widget.style() if option.widget else None
+        if estilo:
+            estilo.drawControl(QStyle.ControlElement.CE_ItemViewItem, opcao, painter, option.widget)
+        x = r.left() + 10
+        icone = index.data(Qt.ItemDataRole.DecorationRole)
+        if icone is not None and not icone.isNull():
+            icone.paint(painter, QRect(x, r.top() + (r.height() - 32) // 2, 32, 32))
+            x += 42
+        largura = r.right() - x - 6
+        fonte = QFont(option.font)
+        painter.setFont(fonte)
+        painter.setPen(QColor(tema.TEXTO))
+        metricas = painter.fontMetrics()
+        nome = metricas.elidedText(index.data(), Qt.TextElideMode.ElideRight, largura)
+        painter.drawText(
+            QRect(x, r.top() + 8, largura, r.height() // 2 - 6),
+            Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter,
+            nome,
+        )
+        pequena = QFont(option.font)
+        pequena.setPointSizeF(max(pequena.pointSizeF() * 0.88, 7.0))
+        painter.setFont(pequena)
+        painter.setPen(QColor(tema.TEXTO_APAGADO))
+        loja = painter.fontMetrics().elidedText(index.data(_PAPEL_LOJA) or "", Qt.TextElideMode.ElideRight, largura)
+        painter.drawText(
+            QRect(x, r.top() + r.height() // 2, largura, r.height() // 2 - 8),
+            Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter,
+            loja,
+        )
+        painter.restore()
 
 
 class JanelaPrincipal(QMainWindow):
@@ -119,7 +190,9 @@ class JanelaPrincipal(QMainWindow):
         self.lista_jogos = QListWidget()
         self.lista_jogos.setObjectName("listaJogos")
         self.lista_jogos.setIconSize(QSize(32, 32))
-        self.lista_jogos.currentRowChanged.connect(self._selecionar_jogo)
+        self.lista_jogos.setItemDelegate(_DelegadoJogos(self.lista_jogos))
+        self.lista_jogos.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)  # nome longo: reticências
+        self.lista_jogos.currentItemChanged.connect(lambda atual, _anterior: self._selecionar_jogo(self._indice(atual)))
         self.lista_jogos.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
         self.lista_jogos.customContextMenuRequested.connect(self._menu_jogo)
         detectar = botao(
@@ -199,29 +272,43 @@ class JanelaPrincipal(QMainWindow):
     def _mostrar_jogos(self, jogos: list[JogoInstalado], avisar: bool = False, selecionar: str = "") -> None:
         anterior = self._jogo_atual()
         alvo = selecionar or (anterior.chave if anterior else self.mm.config().ultimo_jogo)
+        series = {catalogo.ordem_da_serie(j.id) for j in jogos}
+        agrupar = len(jogos) >= AGRUPAR_A_PARTIR_DE and len(series) > 1
+        if agrupar:  # por série e, dentro dela, pelo nome; a ordem salva não muda
+            jogos = sorted(jogos, key=lambda j: (catalogo.ordem_da_serie(j.id), j.definicao.nome.casefold()))
         self._jogos = jogos
         self.lista_jogos.blockSignals(True)
         self.lista_jogos.clear()
         icones = QFileIconProvider()
-        linha_alvo = 0
+        item_alvo: QListWidgetItem | None = None
+        serie_atual: int | None = None
         for i, j in enumerate(jogos):
-            item = QListWidgetItem("%s\n%s" % (j.definicao.nome, nome_loja(j.loja)))
+            if agrupar and catalogo.ordem_da_serie(j.id) != serie_atual:
+                serie_atual = catalogo.ordem_da_serie(j.id)
+                cabecalho = QListWidgetItem(catalogo.serie(j.id) or t(_OUTROS_JOGOS))
+                cabecalho.setFlags(Qt.ItemFlag.NoItemFlags)  # não seleciona nem recebe foco
+                cabecalho.setData(_PAPEL_INDICE, None)
+                self.lista_jogos.addItem(cabecalho)
+            item = QListWidgetItem(j.definicao.nome)
+            item.setData(_PAPEL_INDICE, i)
+            item.setData(_PAPEL_LOJA, nome_loja(j.loja))
+            item.setData(Qt.ItemDataRole.AccessibleTextRole, "%s, %s" % (j.definicao.nome, nome_loja(j.loja)))
             exe = j.pasta / j.definicao.executaveis[0]
             if exe.exists():
                 item.setIcon(icones.icon(QFileInfo(str(exe))))
             item.setToolTip(dica_segura(str(j.pasta)))
             self.lista_jogos.addItem(item)
-            if j.chave == alvo:
-                linha_alvo = i
+            if item_alvo is None or j.chave == alvo:  # o jogo de antes, ou o primeiro da lista
+                item_alvo = item
         self.lista_jogos.blockSignals(False)
-        if jogos:
-            self.lista_jogos.setCurrentRow(linha_alvo)
-            self._selecionar_jogo(linha_alvo)
+        if item_alvo is not None:
+            self.lista_jogos.setCurrentItem(item_alvo)
+            self._selecionar_jogo(self._indice(item_alvo))
         else:
             self._selecionar_jogo(-1)
         if avisar:
             self.statusBar().showMessage(
-                t("{n} jogo(s) encontrado(s).", n=len(jogos))
+                tn("{n} jogo encontrado.", "{n} jogos encontrados.", len(jogos), n=len(jogos))
                 if jogos
                 else t("Nenhum jogo encontrado. Use 'Adicionar pasta...'."),
                 8000,
@@ -239,8 +326,14 @@ class JanelaPrincipal(QMainWindow):
                 lambda m: dialogos.erro(self, m),
             )
 
+    @staticmethod
+    def _indice(item: QListWidgetItem | None) -> int:
+        """Índice do jogo em self._jogos (-1 para nenhum item ou cabeçalho de série)."""
+        indice = item.data(_PAPEL_INDICE) if item is not None else None
+        return indice if isinstance(indice, int) else -1
+
     def _jogo_atual(self) -> JogoInstalado | None:
-        linha = self.lista_jogos.currentRow()
+        linha = self._indice(self.lista_jogos.currentItem())
         return self._jogos[linha] if 0 <= linha < len(self._jogos) else None
 
     def _selecionar_jogo(self, linha: int) -> None:
@@ -286,10 +379,10 @@ class JanelaPrincipal(QMainWindow):
         atual.atualizar()
 
     def _menu_jogo(self, pos: QPoint) -> None:
-        item = self.lista_jogos.itemAt(pos)
-        if not item:
+        indice = self._indice(self.lista_jogos.itemAt(pos))
+        if not 0 <= indice < len(self._jogos):  # fora de um jogo ou num cabeçalho de série
             return
-        jogo = self._jogos[self.lista_jogos.row(item)]
+        jogo = self._jogos[indice]
         menu = QMenu(self)
         menu.addAction(t("Abrir pasta do jogo"), lambda: abrir_pasta(jogo.pasta))
         menu.addAction(t("Tirar da lista..."), lambda: self._tirar_da_lista(jogo))

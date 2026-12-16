@@ -8,7 +8,7 @@ ser aplicado. Código nativo exige que o usuário marque que entendeu o risco.
 from __future__ import annotations
 
 from PySide6.QtCore import QPoint, Qt
-from PySide6.QtGui import QBrush, QColor, QGuiApplication
+from PySide6.QtGui import QBrush, QColor, QFontDatabase, QGuiApplication
 from PySide6.QtWidgets import (
     QCheckBox,
     QDialog,
@@ -23,7 +23,7 @@ from PySide6.QtWidgets import (
 
 from ..aplicacao import Acao, Plano, Situacao
 from ..dominio.seguranca import Categoria
-from ..i18n import t
+from ..i18n import t, tn
 from ..nucleo.analise import link_virustotal
 from . import tema
 from .widgets import Cartao, abrir_link, botao, dica_segura, rotulo, tamanho_legivel
@@ -130,7 +130,7 @@ class DialogoPrevia(QDialog):
             avisos.append(
                 _aviso(
                     "aviso",
-                    t("Substitui {n} arquivo(s) de outro mod", n=de_fora),
+                    tn("Substitui {n} arquivo de outro mod", "Substitui {n} arquivos de outro mod", de_fora, n=de_fora),
                     t(
                         "Esses arquivos estão no jogo, mas não foram instalados pelo Mod Manager (outro gerenciador "
                         "de mods ou cópia à mão). Eles vão para o backup e voltam ao desinstalar daqui, mas "
@@ -163,6 +163,7 @@ class DialogoPrevia(QDialog):
         arvore.setRootIsDecorated(True)
         arvore.setUniformRowHeights(True)
         arvore.setTextElideMode(Qt.TextElideMode.ElideMiddle)  # caminho longo: mostra começo e nome do arquivo
+        mono = QFontDatabase.systemFont(QFontDatabase.SystemFont.FixedFont)
         for item in self.plano.itens:
             raiz = QTreeWidgetItem(["%s %s" % (item.nome, item.versao), _texto_acao(item.acao)])
             fonte = raiz.font(0)
@@ -185,6 +186,10 @@ class DialogoPrevia(QDialog):
                     ]
                 )
                 filho.setToolTip(0, dica_segura(arq.destino))
+                filho.setTextAlignment(
+                    3, Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter
+                )  # tamanhos alinham
+                filho.setFont(4, mono)  # hash em fonte de largura fixa: comparar com outro lugar fica mais fácil
                 if arq.situacao == Situacao.SUBSTITUI_DE_FORA:
                     filho.setForeground(1, QBrush(QColor(tema.AVISO)))
                 filho.setToolTip(1, dica_segura(filho.text(1)))
@@ -208,8 +213,12 @@ class DialogoPrevia(QDialog):
         cab.setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
         cab.setSectionResizeMode(1, QHeaderView.ResizeMode.Interactive)
         cab.resizeSection(1, 250)
+        cab.setMinimumSectionSize(64)  # "Tipo" e "Tamanho" não ficam espremidos contra a borda
         for col in (2, 3, 4):
             cab.setSectionResizeMode(col, QHeaderView.ResizeMode.ResizeToContents)
+        cab.model().setHeaderData(
+            3, Qt.Orientation.Horizontal, Qt.AlignmentFlag.AlignRight, Qt.ItemDataRole.TextAlignmentRole
+        )
         arvore.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
         arvore.customContextMenuRequested.connect(lambda pos: self._menu(arvore, pos))
         return arvore
@@ -234,7 +243,7 @@ class DialogoPrevia(QDialog):
         aplicaveis = [i for i in self.plano.itens if not i.impedimento]
         ok = bool(aplicaveis) and (self.entendi.isChecked() or not self.plano.exige_confirmacao_reforcada)
         self.aplicar.setEnabled(ok)
-        self.aplicar.setText(t("Aplicar {n} mudança(s)", n=len(aplicaveis)))
+        self.aplicar.setText(tn("Aplicar {n} mudança", "Aplicar {n} mudanças", len(aplicaveis), n=len(aplicaveis)))
 
     def _menu(self, arvore: QTreeWidget, pos: QPoint) -> None:
         item = arvore.itemAt(pos)

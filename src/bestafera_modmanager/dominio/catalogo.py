@@ -77,6 +77,26 @@ JOGOS: tuple[DefinicaoJogo, ...] = (
 )
 
 
+# Série de cada jogo, para agrupar a lista quando ela cresce. Nomes de série são nomes próprios e
+# não se traduzem; jogo fora destas séries fica em "Outros jogos" (texto traduzido na tela).
+# O teste confere que todo id daqui existe no catálogo.
+SERIES: tuple[tuple[str, tuple[str, ...]], ...] = (
+    ("Resident Evil", ("re2", "re3", "re4", "re7", "re8", "re9")),
+    ("Monster Hunter", ("mhrise", "mhwilds", "mhstories3")),
+    ("Onimusha", ("onimusha2", "onimusha_wots")),
+)
+
+
+def serie(jogo_id: str) -> str:
+    """Nome da série do jogo, ou "" se ele não faz parte de nenhuma de SERIES."""
+    return next((nome for nome, ids in SERIES if jogo_id in ids), "")
+
+
+def ordem_da_serie(jogo_id: str) -> int:
+    """Posição da série em SERIES (jogos sem série vão para o fim)."""
+    return next((i for i, (_, ids) in enumerate(SERIES) if jogo_id in ids), len(SERIES))
+
+
 def por_id(jogo_id: str) -> DefinicaoJogo | None:
     return next((j for j in JOGOS if j.id == jogo_id), None)
 

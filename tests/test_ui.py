@@ -125,7 +125,8 @@ def test_diagnostico_e_de_cada_jogo(app, mm, arm, jogo, tmp_path):
     def titulos() -> list[str]:
         app.processEvents()
         cartoes = (pagina.lista_cartoes.itemAt(i).widget() for i in range(pagina.lista_cartoes.count()))
-        return [r.text() for w in cartoes if w is not None for r in w.findChildren(QtWidgets.QLabel)[:1]]
+        rotulos = (r for w in cartoes if w is not None for r in w.findChildren(QtWidgets.QLabel))
+        return [r.text() for r in rotulos if r.property("verificacao")]
 
     def resultado(texto: str) -> tuple:
         return ([Verificacao(texto, Gravidade.OK, "")], [])
@@ -248,4 +249,71 @@ def test_atualizar_todos_aparece_so_com_atualizacao(app, mm, jogo, tmp_path, mon
     app.processEvents()
     assert not janela.mods.atualizar_todos.isHidden()
     assert "(1)" in janela.mods.atualizar_todos.text()
+    janela.close()
+
+
+def test_diagnostico_junta_o_que_passou_e_destaca_problemas(app, mm, jogo):
+    from bestafera_modmanager.dominio.modelos import Gravidade, Verificacao
+    from bestafera_modmanager.ui.executor import Executor
+    from bestafera_modmanager.ui.paginas.diagnostico import PaginaDiagnostico
+
+    pagina = PaginaDiagnostico(mm, Executor())
+    pagina.definir_jogo(jogo)
+    checagens = [
+        Verificacao("ok 1", Gravidade.OK, "detalhe 1"),
+        Verificacao("problema", Gravidade.AVISO, ""),
+        Verificacao("ok 2", Gravidade.OK, ""),
+    ]
+    pagina._guardar(jogo, (checagens, []))
+    cartoes = [pagina.lista_cartoes.itemAt(i).widget() for i in range(pagina.lista_cartoes.count())]
+    cartoes = [c for c in cartoes if c is not None]
+    assert len(cartoes) == 2  # o problema sozinho em cima, os dois OK juntos num cartão só
+    textos = [[r.text() for r in c.findChildren(QtWidgets.QLabel)] for c in cartoes]
+    assert textos[0] == ["problema"]
+    assert textos[1][1:] == ["ok 1", "ok 2"]
+    assert cartoes[1].findChildren(QtWidgets.QLabel)[1].toolTip()  # o detalhe fica na dica
+
+
+def test_lateral_agrupa_por_serie_quando_ha_muitos_jogos(app, mm, arm, jogo, tmp_path, monkeypatch):
+    """Com 5 jogos ou mais, a lista ganha cabeçalhos de série (que não são selecionáveis) e a seleção
+    continua apontando para o jogo certo, mesmo com as linhas extras."""
+    from bestafera_modmanager.dominio import catalogo
+    from bestafera_modmanager.dominio.modelos import JogoInstalado, Loja
+    from bestafera_modmanager.ui.janela import AGRUPAR_A_PARTIR_DE, JanelaPrincipal
+
+    monkeypatch.setattr(mm, "reframework_downloads", lambda _jogo: [])
+    ids = ["dmc5", "mhwilds", "re4", "sf6", "re3"]
+    assert len(ids) + 1 >= AGRUPAR_A_PARTIR_DE
+    outros = [JogoInstalado(catalogo.por_id(i), tmp_path / i, Loja.STEAM) for i in ids]
+    arm.salvar_jogos([jogo, *outros])
+    janela = JanelaPrincipal(mm)
+    lista = janela.lista_jogos
+    linhas = [lista.item(i) for i in range(lista.count())]
+    cabecalhos = [it.text() for it in linhas if janela._indice(it) == -1]
+    assert cabecalhos == ["Resident Evil", "Monster Hunter", "Outros jogos"]
+    assert all(not it.flags() & Qt.ItemFlag.ItemIsSelectable for it in linhas if janela._indice(it) == -1)
+    nomes = [it.text() for it in linhas if janela._indice(it) != -1]
+    assert nomes == [
+        "Resident Evil 2",
+        "Resident Evil 3",
+        "Resident Evil 4",
+        "Monster Hunter Wilds",
+        "Devil May Cry 5",
+        "Street Fighter 6",
+    ]
+    alvo = next(it for it in linhas if it.text() == "Devil May Cry 5")
+    lista.setCurrentItem(alvo)
+    app.processEvents()
+    assert janela._jogo_atual().id == "dmc5" and janela.titulo.text() == "Devil May Cry 5"
+    janela.close()
+
+
+def test_lateral_sem_cabecalho_com_poucos_jogos(app, mm, jogo, monkeypatch):
+    from bestafera_modmanager.ui.janela import JanelaPrincipal
+
+    monkeypatch.setattr(mm, "reframework_downloads", lambda _jogo: [])
+    janela = JanelaPrincipal(mm)
+    lista = janela.lista_jogos
+    assert lista.count() == 1 and janela._indice(lista.item(0)) == 0
+    assert janela._jogo_atual() == jogo
     janela.close()

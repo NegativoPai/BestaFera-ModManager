@@ -13,10 +13,10 @@ from PySide6.QtWidgets import QListWidget, QListWidgetItem, QScrollArea, QVBoxLa
 
 from ...aplicacao import EntradaLog, ModManager, RelatorioConferencia
 from ...dominio.modelos import JogoInstalado, Verificacao
-from ...i18n import marcar, t
+from ...i18n import marcar, t, tn
 from .. import dialogos, tema
 from ..executor import Executor
-from ..widgets import Cartao, botao, linha, rotulo
+from ..widgets import Cartao, botao, dica_segura, linha, rotulo
 from .base import Pagina
 
 _ROTULO_CORRECAO = {
@@ -112,8 +112,15 @@ class PaginaDiagnostico(Pagina):
     def _mostrar(self, resultado: Resultado) -> None:
         verificacoes, erros = resultado
         self._esvaziar()
-        for v in sorted(verificacoes, key=lambda v: ["erro", "aviso", "ok"].index(v.gravidade.value)):
+        # Problemas primeiro, um cartão cada (com a correção). O que passou vai junto num cartão só,
+        # compacto: assim um aviso não se perde no meio de quatro cartões verdes.
+        problemas = [v for v in verificacoes if v.gravidade.value != "ok"]
+        problemas.sort(key=lambda v: ["erro", "aviso"].index(v.gravidade.value))
+        for v in problemas:
             self.lista_cartoes.addWidget(self._cartao(v))
+        sem_problema = [v for v in verificacoes if v.gravidade.value == "ok"]
+        if sem_problema:
+            self.lista_cartoes.addWidget(self._cartao_tudo_certo(sem_problema, nenhum_problema=not problemas))
         self.lista_cartoes.addStretch(1)
         if not erros:
             self.log.addItem(t("Nenhum erro no log (ou o jogo ainda não rodou com o REFramework)."))
@@ -128,6 +135,7 @@ class PaginaDiagnostico(Pagina):
         c.setStyleSheet("QFrame#cartao { border-left: 3px solid %s; }" % cor)
         titulo = rotulo(v.titulo, "secao")
         titulo.setStyleSheet("color: %s;" % cor)
+        titulo.setProperty("verificacao", True)  # marca o título de cada checagem (os testes leem por aqui)
         c.corpo.addWidget(titulo)
         if v.detalhe:
             detalhe = rotulo(v.detalhe, "fraco", quebra=True)
@@ -137,6 +145,26 @@ class PaginaDiagnostico(Pagina):
             corrigir = botao(t(_ROTULO_CORRECAO.get(v.codigo, marcar("Corrigir"))))
             corrigir.clicked.connect(lambda _=False, codigo=v.codigo: self._corrigir(codigo))
             c.corpo.addLayout(linha(corrigir))
+        return c
+
+    def _cartao_tudo_certo(self, verificacoes: list[Verificacao], nenhum_problema: bool) -> Cartao:
+        c = Cartao(margem=12)
+        c.setStyleSheet("QFrame#cartao { border-left: 3px solid %s; }" % tema.OK)
+        c.corpo.setSpacing(4)
+        n = len(verificacoes)
+        if nenhum_problema:
+            texto = tn("Nenhum problema: {n} verificação passou", "Nenhum problema: {n} verificações passaram", n, n=n)
+        else:
+            texto = tn("{n} verificação passou", "{n} verificações passaram", n, n=n)
+        titulo = rotulo(texto, "secao")
+        titulo.setStyleSheet("color: %s;" % tema.OK)
+        c.corpo.addWidget(titulo)
+        for v in verificacoes:
+            item = rotulo(v.titulo, "fraco", quebra=True)
+            item.setProperty("verificacao", True)
+            if v.detalhe:  # o detalhe (caminho, versão) continua à mão, sem ocupar uma linha
+                item.setToolTip(dica_segura(v.detalhe))
+            c.corpo.addWidget(item)
         return c
 
     def _corrigir(self, codigo: str) -> None:
@@ -181,7 +209,12 @@ class PaginaDiagnostico(Pagina):
         pergunta = (
             rel.resumo()
             + "\n\n"
-            + t("Reinstalar {n} mod(s) afetado(s)? Você vê a prévia antes de qualquer arquivo mudar.", n=len(afetados))
+            + tn(
+                "Reinstalar {n} mod afetado? Você vê a prévia antes de qualquer arquivo mudar.",
+                "Reinstalar {n} mods afetados? Você vê a prévia antes de qualquer arquivo mudar.",
+                len(afetados),
+                n=len(afetados),
+            )
         )
         if dialogos.confirmar(self, pergunta, t("Conferir arquivos dos mods"), sim=t("Ver prévia")):
             self.revisar_e_aplicar(lambda: self.mm.prever_reinstalacao(jogo, afetados), ao_terminar=self.atualizar)

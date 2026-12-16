@@ -59,6 +59,21 @@ def marcar(texto: str) -> str:
     return texto
 
 
+def marcar_n(singular: str, plural: str, quantidade: int, /) -> str:
+    """Escolhe entre singular e plural sem traduzir agora (para textos guardados e traduzidos
+    depois, como os da Atividade). Mesma regra de tn()."""
+    return singular if quantidade == 1 else plural
+
+
+def tn(singular: str, plural: str, quantidade: int, /, **valores: object) -> str:
+    """Texto no singular ou no plural, já traduzido: `tn("{n} arquivo", "{n} arquivos", n, n=n)`.
+
+    Português, inglês e espanhol usam a mesma regra (só 1 é singular; 0 é plural), então os dois
+    textos bastam e cada um é uma chave comum do catálogo. Idioma com outra regra de plural
+    precisaria de mais formas aqui."""
+    return t(marcar_n(singular, plural, quantidade), **valores)
+
+
 def t(texto: str, **valores: object) -> str:
     traduzido = CATALOGOS[_atual].get(texto, texto)
     if not valores:

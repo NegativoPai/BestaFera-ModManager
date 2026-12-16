@@ -10,7 +10,7 @@ from pathlib import Path
 from ..dominio import seguranca
 from ..dominio.erros import ModManagerErro
 from ..dominio.modelos import Addon, JogoInstalado, Pacote
-from ..i18n import t
+from ..i18n import t, tn
 from ..infra.armazenamento import Armazenamento
 from ..infra.arquivos import e_link, hash_arquivo, juntar_seguro, ler_json
 from . import leitor_pacote
@@ -58,7 +58,15 @@ class ResultadoImportacao:
         ]
         for m in self.mudancas:
             if m.novo:
-                linhas.append(t("• {nome}: addon novo ({n} arquivo(s)).", nome=m.nome, n=len(m.arquivos_novos)))
+                linhas.append(
+                    tn(
+                        "• {nome}: addon novo ({n} arquivo).",
+                        "• {nome}: addon novo ({n} arquivos).",
+                        len(m.arquivos_novos),
+                        nome=m.nome,
+                        n=len(m.arquivos_novos),
+                    )
+                )
                 continue
             versao = (
                 "%s → %s" % (m.versao_antes or "?", m.versao_depois or "?")
@@ -70,7 +78,7 @@ class ResultadoImportacao:
                 continue
             linhas.append(
                 t(
-                    "• {nome} {versao}: {novos} novo(s), {alterados} alterado(s), {removidos} removido(s).",
+                    "• {nome} {versao}: novos: {novos}, alterados: {alterados}, removidos: {removidos}.",
                     nome=m.nome,
                     versao=versao,
                     novos=len(m.arquivos_novos),

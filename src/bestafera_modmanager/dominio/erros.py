@@ -3,7 +3,7 @@ por isso toda mensagem passa por `t()` no momento em que o erro nasce."""
 
 from __future__ import annotations
 
-from ..i18n import t
+from ..i18n import tn
 
 
 class ModManagerErro(Exception):
@@ -31,8 +31,10 @@ class ConflitoErro(ModManagerErro):
         self.conflitos = conflitos  # caminho relativo -> chave do addon dono
         donos = sorted(set(conflitos.values()))
         super().__init__(
-            t(
-                "Conflito com addon já instalado: {donos}. Desinstale-o antes ({n} arquivo(s) em comum).",
+            tn(
+                "Conflito com addon já instalado: {donos}. Desinstale-o antes ({n} arquivo em comum).",
+                "Conflito com addon já instalado: {donos}. Desinstale-o antes ({n} arquivos em comum).",
+                len(conflitos),
                 donos=", ".join(donos),
                 n=len(conflitos),
             )

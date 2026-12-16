@@ -13,15 +13,15 @@ from PySide6.QtGui import QShowEvent
 from PySide6.QtWidgets import QApplication, QDialog, QHBoxLayout, QVBoxLayout, QWidget
 
 from ..aplicacao import InstaladoNoJogo, ModManager, SaidaDesinstalacao
-from ..i18n import t
+from ..i18n import t, tn
 from .widgets import Cartao, botao, nome_loja, rotulo
 
 
 def descrever(item: InstaladoNoJogo) -> str:
     if item.mods and item.reframework:
-        conteudo = t("{n} mod(s) e o REFramework", n=item.mods)
+        conteudo = tn("{n} mod e o REFramework", "{n} mods e o REFramework", item.mods, n=item.mods)
     elif item.mods:
-        conteudo = t("{n} mod(s)", n=item.mods)
+        conteudo = tn("{n} mod", "{n} mods", item.mods, n=item.mods)
     else:
         conteudo = "REFramework"
     texto = "%s (%s): %s" % (item.jogo.definicao.nome, nome_loja(item.jogo.loja), conteudo)

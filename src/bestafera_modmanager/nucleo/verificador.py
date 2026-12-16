@@ -13,7 +13,7 @@ from pathlib import Path
 
 from ..dominio.erros import ModManagerErro
 from ..dominio.modelos import EstadoJogo, Gravidade, JogoInstalado, Verificacao
-from ..i18n import t
+from ..i18n import t, tn
 from ..infra import arquivos as fs
 from ..infra.armazenamento import Armazenamento
 from . import mods_de_fora, reframework
@@ -149,7 +149,7 @@ def _checar_integridade(ctx: _Contexto) -> Verificacao | None:
     if not faltando:
         return Verificacao(t("Arquivos dos mods no lugar"), Gravidade.OK, "")
     return Verificacao(
-        t("{n} arquivo(s) de mod sumiram", n=len(faltando)),
+        tn("{n} arquivo de mod sumiu", "{n} arquivos de mod sumiram", len(faltando), n=len(faltando)),
         Gravidade.AVISO,
         t(
             "Provavelmente uma atualização do jogo apagou. Reinstale os addons afetados: {lista}",
@@ -170,7 +170,12 @@ def _checar_mods_de_fora(ctx: _Contexto) -> Verificacao:
         return Verificacao(t("Nenhum mod de outro gerenciador no jogo"), Gravidade.OK, "")
     exemplos = ", ".join(achados[:4]) + (" ..." if len(achados) > 4 else "")
     return Verificacao(
-        t("{n} arquivo(s) de mod instalados por fora do Mod Manager", n=len(achados)),
+        tn(
+            "{n} arquivo de mod instalado por fora do Mod Manager",
+            "{n} arquivos de mod instalados por fora do Mod Manager",
+            len(achados),
+            n=len(achados),
+        ),
         Gravidade.AVISO,
         t(
             "Vieram de outro gerenciador de mods ou foram copiados à mão: {lista}. O Mod Manager não "

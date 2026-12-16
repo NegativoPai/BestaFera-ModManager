@@ -1,5 +1,15 @@
 # Changelog do BestaFera Mod Manager
 
+## Próxima versão
+**Interface**
+- Lista de jogos na lateral: o nome da loja aparece menor, embaixo do nome do jogo, e com 5 jogos ou mais a lista se agrupa por série (Resident Evil, Monster Hunter, Onimusha, outros).
+- Aba Mods: os detalhes do mod ficam alinhados ao topo (antes flutuavam no meio de um espaço vazio quando o mod não tinha imagem) e "será removido" aparece em vermelho, diferente de "será instalado".
+- Textos com plural de verdade nos três idiomas: "Aplicar 1 mudança", "Aplicar 5 mudanças", em vez de "mudança(s)".
+- Prévia: tamanhos alinhados à direita, SHA-256 em fonte de largura fixa e colunas que não ficam espremidas.
+- Diagnóstico: o que passou fica junto num cartão compacto; cada problema continua no próprio cartão, em cima.
+- Boas-vindas: os quatro pontos viraram cartões com título.
+- Texto apagado com mais contraste (WCAG AA).
+
 ## 0.3.0
 **Uso**
 - 14 jogos novos da RE Engine, todos os que o REFramework suporta oficialmente: Resident Evil Requiem, Devil May Cry 5, Street Fighter 6, Monster Hunter Rise, Wilds e Stories 3, Dragon's Dogma 2, Dead Rising Deluxe Remaster, Ghosts 'n Goblins Resurrection, Apollo Justice: Ace Attorney Trilogy, Kunitsu-Gami, Onimusha 2, Onimusha: Way of the Sword e Mega Man Star Force Legacy Collection. Detectados sozinhos como os Resident Evil, com REFramework, backup e prévia iguais. Ainda não foram testados em jogo de verdade; avisos de problema são bem-vindos nas issues.

@@ -19,15 +19,13 @@ def textos_do_codigo() -> dict[str, str]:
     achados = {}
     for arquivo in RAIZ.rglob("*.py"):
         for no in ast.walk(ast.parse(arquivo.read_text(encoding="utf-8"))):
-            if (
-                isinstance(no, ast.Call)
-                and isinstance(no.func, ast.Name)
-                and no.func.id in ("t", "marcar")
-                and no.args
-                and isinstance(no.args[0], ast.Constant)
-                and isinstance(no.args[0].value, str)
-            ):
-                achados[no.args[0].value] = "%s:%d" % (arquivo.relative_to(RAIZ), no.lineno)
+            if not (isinstance(no, ast.Call) and isinstance(no.func, ast.Name)):
+                continue
+            # t/marcar: o 1º argumento é o texto; tn/marcar_n: os dois primeiros (singular e plural)
+            quantos = {"t": 1, "marcar": 1, "tn": 2, "marcar_n": 2}.get(no.func.id, 0)
+            for arg in no.args[:quantos]:
+                if isinstance(arg, ast.Constant) and isinstance(arg.value, str):
+                    achados[arg.value] = "%s:%d" % (arquivo.relative_to(RAIZ), no.lineno)
     return achados
 
 
@@ -81,3 +79,27 @@ def test_troca_de_idioma():
         assert t("Texto que não existe {x}", x=1) == "Texto que não existe 1"  # cai no português
     finally:
         definir_idioma("pt_BR")
+
+
+def test_plural_escolhe_a_forma_certa():
+    from bestafera_modmanager.i18n import tn
+
+    try:
+        definir_idioma("pt_BR")
+        assert tn("{n} mod", "{n} mods", 1, n=1) == "1 mod"
+        assert tn("{n} mod", "{n} mods", 0, n=0) == "0 mods"
+        assert tn("{n} mod", "{n} mods", 2, n=2) == "2 mods"
+    finally:
+        definir_idioma("pt_BR")
+
+
+def test_nenhum_texto_com_plural_entre_parenteses():
+    """ "arquivo(s)" e "mudança(s)" viraram tn(): singular e plural de verdade."""
+    import re
+
+    feio = re.compile(r"\w\((s|is|es)\)")
+    achados = {texto: onde for texto, onde in textos_do_codigo().items() if feio.search(texto)}
+    from bestafera_modmanager.aplicacao import TEXTOS_ANTIGOS_DA_ATIVIDADE
+
+    antigos = set(TEXTOS_ANTIGOS_DA_ATIVIDADE)  # só para registros antigos continuarem traduzidos
+    assert not {k: v for k, v in achados.items() if k not in antigos}
