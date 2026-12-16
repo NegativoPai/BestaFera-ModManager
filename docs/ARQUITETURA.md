@@ -33,7 +33,8 @@ Regra de dependência: `ui → aplicacao → nucleo → infra → dominio`. Nada
 | `nucleo/plano.py` | prévia transparente (arquivo por arquivo) e aplicação em lote (remove antes, instala depois) |
 | `nucleo/instalador.py` | instalar e desinstalar com diário, backup conferido por hash e recuperação |
 | `nucleo/reframework.py` | releases oficiais, SHA-256 publicado conferido, zip próprio comparado com as oficiais |
-| `nucleo/atualizacoes.py` | versão nova do Mod Manager: consulta (desligada por padrão), download do instalador conferido por SHA-256 (GitHub e SHA256SUMS.txt) e abertura em modo silencioso |
+| `nucleo/atualizacoes.py` | versão nova do Mod Manager: consulta (desligada por padrão), download do instalador conferido pela assinatura do mantenedor e por SHA-256 (GitHub e SHA256SUMS.txt assinado) e abertura em modo silencioso |
+| `nucleo/assinatura.py`, `infra/ed25519.py` | raiz de confiança do atualizador: assinatura SSHSIG (Ed25519) do SHA256SUMS.txt, com a chave do mantenedor fixa no código ([ASSINATURA.md](ASSINATURA.md)) |
 | `nucleo/app_instalado.py` | o próprio app instalado: acha o desinstalador do Windows e abre instalador ou desinstalador fora do app |
 | `nucleo/perfis.py` | salvar perfis e calcular a diferença para a prévia |
 | `nucleo/detector.py` | acha jogos na Steam, no Game Pass, na Epic (manifestos do launcher, `.egstore`) e no GOG (registro, `goggame-<id>.info`) |
@@ -95,7 +96,8 @@ ficar sem tradução, se sobrar tradução ou se os campos `{x}` não baterem.
 - `ferramentas/gerar_exe.py`: PyInstaller em pasta (sem UPX), com informações de versão no .exe.
 - `instalador/BestaFera-ModManager.iss`: Inno Setup por usuário, sem administrador, com a tela "antes de instalar".
 - `.github/workflows/release.yml`: a cada tag `vX.Y.Z`, testa, gera .exe e instalador, `SHA256SUMS.txt`
-  e atestado de origem, e cria a release em **rascunho**. Só o instalador é publicado: uma versão
+  e atestado de origem, e cria a release em **rascunho**. O mantenedor confere o atestado, assina o
+  `SHA256SUMS.txt` no PC dele (`ferramentas/assinar_release.py`, chave fora do GitHub) e só então publica. Só o instalador é publicado: uma versão
   portátil não teria desinstalador e deixaria dados para trás.
 
 ## Desinstalação sem resto

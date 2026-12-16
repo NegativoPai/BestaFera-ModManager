@@ -86,8 +86,9 @@ class DialogoAtualizacao(QDialog):
                 "Esta versão não tem um instalador que o Mod Manager consiga conferir. Baixe pela página da release."
             )
         return True, t(
-            "O instalador ({mb} MB) é baixado do GitHub e conferido pelo SHA-256 antes de abrir. O Mod Manager "
-            "fecha, atualiza e abre de novo sozinho. Mods, backups e configurações continuam como estão.",
+            "O instalador ({mb} MB) é baixado do GitHub e só abre se a assinatura do mantenedor e o SHA-256 "
+            "conferirem. O Mod Manager fecha, atualiza e abre de novo sozinho. Mods, backups e configurações "
+            "continuam como estão.",
             mb=max(1, round(self.nova.instalador.tamanho / 10**6)),
         )
 

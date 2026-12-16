@@ -25,6 +25,8 @@ TEXTOS: dict[str, str] = {
         "3. Every original file that gets replaced is backed up. Uninstalling restores the original, and 'Restore original game' undoes everything at once.",
     '4. Sem telemetria. Ele só usa a internet quando você pede (baixar uma ferramenta de jogo, como o REFramework, ou procurar e baixar atualizações), e só no GitHub.':
         '4. No telemetry. It only goes online when you ask (downloading a game tool such as REFramework, or checking for and downloading updates), and only to GitHub.',
+    'A assinatura do SHA256SUMS.txt não confere com a chave do mantenedor. Atualização cancelada: baixe pela página da release e avise no GitHub.':
+        "The signature of SHA256SUMS.txt doesn't match the maintainer's key. Update canceled: download it from the release page and report it on GitHub.",
     'A logo não muda: ela é neutra de propósito, para combinar com qualquer cor.':
         "The logo doesn't change: it's neutral on purpose, so it fits any color.",
     'A pasta do jogo aceita escrita':
@@ -505,8 +507,8 @@ TEXTOS: dict[str, str] = {
         "The backup of {arquivo} didn't check out. Nothing was installed.",
     'O dinput8.dll instalado não é igual a uma release oficial conferida (ou foi trocado depois). Para ter a origem e o SHA-256 conferidos, instale pela lista da aba REFramework.':
         "The installed dinput8.dll doesn't match a verified official release (or it was replaced afterwards). To have its source and SHA-256 verified, install it from the list in the REFramework tab.",
-    'O instalador ({mb} MB) é baixado do GitHub e conferido pelo SHA-256 antes de abrir. O Mod Manager fecha, atualiza e abre de novo sozinho. Mods, backups e configurações continuam como estão.':
-        'The installer ({mb} MB) is downloaded from GitHub and checked by SHA-256 before it opens. The Mod Manager closes, updates and opens again by itself. Mods, backups and settings stay as they are.',
+    'O instalador ({mb} MB) é baixado do GitHub e só abre se a assinatura do mantenedor e o SHA-256 conferirem. O Mod Manager fecha, atualiza e abre de novo sozinho. Mods, backups e configurações continuam como estão.':
+        "The installer ({mb} MB) is downloaded from GitHub and only opens if the maintainer's signature and the SHA-256 check out. The Mod Manager closes, updates and opens again by itself. Mods, backups and settings stay as they are.",
     'O instalador baixado não confere com o SHA-256 publicado. Ele foi apagado e nada foi instalado.':
         "The downloaded installer doesn't match the published SHA-256. It was deleted and nothing was installed.",
     'O instalador mudou depois do download. Nada foi instalado; tente atualizar de novo.':

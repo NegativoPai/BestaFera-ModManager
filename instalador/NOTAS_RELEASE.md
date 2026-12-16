@@ -20,6 +20,9 @@ SHA-256 do instalador / Installer SHA-256:
     Get-FileHash .\BestaFera-ModManager-{versao}-Setup.exe -Algorithm SHA256
     gh attestation verify .\BestaFera-ModManager-{versao}-Setup.exe --repo NegativoPai/BestaFera-ModManager
 
+O SHA256SUMS.txt é assinado pelo mantenedor (SHA256SUMS.txt.sig), e o atualizador do app só aceita o instalador com essa assinatura. Como conferir à mão: [docs/ASSINATURA.md](https://github.com/NegativoPai/BestaFera-ModManager/blob/main/docs/ASSINATURA.md).
+SHA256SUMS.txt is signed by the maintainer (SHA256SUMS.txt.sig), and the in-app updater only accepts the installer with that signature. How to check it by hand: [docs/ASSINATURA.md](https://github.com/NegativoPai/BestaFera-ModManager/blob/main/docs/ASSINATURA.md).
+
 O app ainda não tem assinatura digital paga, então o SmartScreen pode mostrar "Editor desconhecido". Se o hash bater, clique em "Mais informações" e "Executar assim mesmo".
 The app has no paid code-signing certificate yet, so SmartScreen may show "Unknown publisher". If the hash matches, click "More info" and "Run anyway".
 

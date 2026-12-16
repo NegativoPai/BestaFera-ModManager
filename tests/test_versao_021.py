@@ -2,20 +2,27 @@
 
 from __future__ import annotations
 
-import hashlib
 import io
 import json
 import os
 
 import pytest
+from dados_assinatura import (
+    ASSINATURA,
+    ASSINATURA_CHAVE_ESTRANHA,
+    ASSINATURA_OUTRO_HASH,
+    CHAVE_CONFIADA,
+    NOME,
+    SETUP,
+    SHA,
+    SOMAS,
+    SOMAS_OUTRO_HASH,
+)
 
 from bestafera_modmanager.dominio.erros import ModManagerErro, RedeErro
-from bestafera_modmanager.nucleo import app_instalado, atualizacoes
+from bestafera_modmanager.nucleo import app_instalado, assinatura, atualizacoes
 
-SETUP = b"instalador da versao nova"
-SHA = hashlib.sha256(SETUP).hexdigest()
 TAG = "v9.9.9"
-NOME = "BestaFera-ModManager-9.9.9-Setup.exe"
 BASE = "https://github.com/NegativoPai/BestaFera-ModManager/releases/download/v9.9.9/"
 
 
@@ -57,7 +64,20 @@ def _release(assets: list[dict], tag: str = TAG, **extra) -> bytes:
 
 
 def _completa(**extra) -> bytes:
-    return _release([_asset(NOME, len(SETUP), SHA), _asset("SHA256SUMS.txt", 100)], **extra)
+    return _release(
+        [_asset(NOME, len(SETUP), SHA), _asset("SHA256SUMS.txt", 100), _asset("SHA256SUMS.txt.sig", 300)], **extra
+    )
+
+
+@pytest.fixture(autouse=True)
+def chave_de_teste(monkeypatch):
+    """O app confia só na chave do mantenedor; aqui, na chave de teste que assinou os dados."""
+    monkeypatch.setattr(assinatura, "CHAVES_DE_RELEASE", (CHAVE_CONFIADA,))
+
+
+def _rotas(somas: bytes = SOMAS, sig: bytes = ASSINATURA, setup: bytes = SETUP) -> dict[str, bytes]:
+    # a ordem importa: o .sig começa igual ao SHA256SUMS.txt
+    return {BASE + "SHA256SUMS.txt.sig": sig, BASE + "SHA256SUMS.txt": somas, BASE: setup}
 
 
 API = "https://api.github.com/"
@@ -71,6 +91,7 @@ def test_versao_nova_traz_instalador_com_links_montados_aqui():
     assert inst and inst.nome == NOME and inst.sha256 == SHA and inst.tamanho == len(SETUP)
     # nunca o link da resposta (evil.example.com): sempre o do repositório oficial
     assert inst.url == BASE + NOME and inst.url_somas == BASE + "SHA256SUMS.txt"
+    assert inst.url_assinatura == BASE + "SHA256SUMS.txt.sig"
     assert nova.pagina == "https://github.com/NegativoPai/BestaFera-ModManager/releases/tag/v9.9.9"
 
 
@@ -93,6 +114,7 @@ def test_sem_aviso_para_mesma_versao_antiga_ou_estranha(corpo):
     "assets",
     [
         [_asset(NOME, len(SETUP), SHA)],  # sem SHA256SUMS.txt
+        [_asset(NOME, len(SETUP), SHA), _asset("SHA256SUMS.txt", 100)],  # sem a assinatura
         [_asset(NOME, len(SETUP)), _asset("SHA256SUMS.txt", 100)],  # sem o hash do GitHub
         [_asset("BestaFera-ModManager-9.9.8-Setup.exe", len(SETUP), SHA), _asset("SHA256SUMS.txt", 100)],  # outra
         [_asset(NOME, 10**9, SHA), _asset("SHA256SUMS.txt", 100)],  # grande demais
@@ -101,6 +123,13 @@ def test_sem_aviso_para_mesma_versao_antiga_ou_estranha(corpo):
 )
 def test_release_incompleta_avisa_mas_nao_atualiza(assets):
     nova = atualizacoes.verificar("0.2.1", _servidor({API: _release(assets)}))
+    assert nova and nova.instalador is None
+
+
+def test_sem_chave_no_app_nao_atualiza(monkeypatch):
+    """Sem a chave do mantenedor no código, o atualizador falha fechado: só a página da release."""
+    monkeypatch.setattr(assinatura, "CHAVES_DE_RELEASE", ())
+    nova = atualizacoes.verificar("0.2.1", _servidor({API: _completa()}))
     assert nova and nova.instalador is None
 
 
@@ -118,17 +147,32 @@ def test_baixa_confere_e_limpa_downloads_antigos(tmp_path):
     pasta = tmp_path / "atualizacao"
     pasta.mkdir()
     (pasta / "BestaFera-ModManager-0.2.0-Setup.exe").write_bytes(b"velho")
-    somas = ("%s  %s\n" % (SHA, NOME)).encode()
     progresso: list[int] = []
-    caminho = atualizacoes.baixar(
-        _nova(), pasta, lambda f, t: progresso.append(f), _servidor({BASE + "SHA256SUMS": somas, BASE: SETUP})
-    )
+    caminho = atualizacoes.baixar(_nova(), pasta, lambda f, t: progresso.append(f), _servidor(_rotas()))
     assert caminho == pasta / NOME and caminho.read_bytes() == SETUP and progresso
     assert sorted(p.name for p in pasta.iterdir()) == [NOME]
 
 
-def test_somas_diferente_cancela_antes_de_baixar_o_instalador(tmp_path):
-    abrir = _servidor({BASE + "SHA256SUMS": ("%s  %s\n" % ("b" * 64, NOME)).encode(), BASE: SETUP})
+@pytest.mark.parametrize(
+    ("somas", "sig"),
+    [
+        (SOMAS_OUTRO_HASH, ASSINATURA),  # SHA256SUMS trocado, assinatura do original
+        (SOMAS, ASSINATURA_CHAVE_ESTRANHA),  # assinado, mas por outra chave
+        (SOMAS, b"-----BEGIN SSH SIGNATURE-----\nAAAA\n-----END SSH SIGNATURE-----\n"),
+        (SOMAS, b""),
+    ],
+)
+def test_assinatura_invalida_cancela_antes_de_baixar_o_instalador(tmp_path, somas, sig):
+    """Cenário da conta tomada: quem sobe arquivos na release não tem a chave do mantenedor."""
+    abrir = _servidor(_rotas(somas, sig))
+    with pytest.raises(RedeErro, match="assinatura"):
+        atualizacoes.baixar(_nova(), tmp_path, abrir=abrir)
+    assert all(not u.endswith(".exe") for u in abrir.pedidos)
+    assert not list(tmp_path.iterdir())
+
+
+def test_somas_assinado_mas_diferente_do_github_cancela_antes_de_baixar(tmp_path):
+    abrir = _servidor(_rotas(SOMAS_OUTRO_HASH, ASSINATURA_OUTRO_HASH))
     with pytest.raises(RedeErro, match="SHA256SUMS"):
         atualizacoes.baixar(_nova(), tmp_path, abrir=abrir)
     assert all(not u.endswith(".exe") for u in abrir.pedidos)
@@ -137,9 +181,8 @@ def test_somas_diferente_cancela_antes_de_baixar_o_instalador(tmp_path):
 def test_instalador_adulterado_e_apagado(tmp_path):
     adulterado = b"instalador da versao NOVA"  # mesmo tamanho, outro conteúdo
     assert len(adulterado) == len(SETUP)
-    somas = ("%s  %s\n" % (SHA, NOME)).encode()
     with pytest.raises(RedeErro, match="SHA-256"):
-        atualizacoes.baixar(_nova(), tmp_path, abrir=_servidor({BASE + "SHA256SUMS": somas, BASE: adulterado}))
+        atualizacoes.baixar(_nova(), tmp_path, abrir=_servidor(_rotas(setup=adulterado)))
     assert not list(tmp_path.glob("*.exe*"))
 
 

@@ -1,0 +1,137 @@
+"""Assina o SHA256SUMS.txt de uma release em rascunho, no PC do mantenedor. Passo a passo em docs/ASSINATURA.md.
+
+    python ferramentas/assinar_release.py v0.2.2 C:\\caminho\\da\\chave\\release_ed25519
+
+O que faz, nesta ordem, parando no primeiro problema:
+1. Baixa o Setup.exe e o SHA256SUMS.txt do RASCUNHO da release (gh release download) numa pasta nova.
+2. Confere o atestado de origem do instalador: feito pelo workflow release.yml deste repositório,
+   na tag pedida, em runner do GitHub (gh attestation verify). Assim a chave só assina o que saiu
+   do build público, nunca um arquivo trocado na release.
+3. Confere que cada arquivo baixado bate com o SHA256SUMS.txt e que o instalador é o da versão da tag.
+4. Assina com `ssh-keygen -Y sign` (a senha da chave é pedida pelo próprio ssh-keygen).
+5. Confere a assinatura com o MESMO código do app e a chave fixa em nucleo/assinatura.py.
+6. Só então sobe o SHA256SUMS.txt.sig para o rascunho. Publicar continua sendo à mão.
+
+A chave privada nunca é lida por este script: quem abre é o ssh-keygen. Comandos rodam sem shell,
+com a lista de argumentos, e a tag é conferida antes de virar argumento.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+from collections.abc import Callable, Sequence
+from pathlib import Path
+
+RAIZ = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(RAIZ / "src"))
+
+from bestafera_modmanager.nucleo import assinatura, atualizacoes  # noqa: E402
+
+REPO = atualizacoes.REPOSITORIO
+WORKFLOW = "%s/.github/workflows/release.yml" % REPO
+_TAG = re.compile(r"^v\d+\.\d+\.\d+$")
+
+Rodar = Callable[[Sequence[str]], None]
+
+
+class Recusado(Exception):
+    """Algo não confere: nada foi assinado nem enviado."""
+
+
+def _rodar(argumentos: Sequence[str]) -> None:
+    print("  >", " ".join(argumentos))
+    subprocess.run(list(argumentos), check=True)  # sem shell; a saída vai direto para o terminal
+
+
+def _sha256(caminho: Path) -> str:
+    h = hashlib.sha256()
+    with caminho.open("rb") as f:
+        for bloco in iter(lambda: f.read(1 << 20), b""):
+            h.update(bloco)
+    return h.hexdigest()
+
+
+def conferir_pasta(pasta: Path, tag: str) -> Path:
+    """Os arquivos baixados batem com o SHA256SUMS.txt e o instalador é o da tag. Devolve o instalador."""
+    somas = atualizacoes.ler_somas((pasta / atualizacoes.SOMAS).read_text(encoding="utf-8-sig"))
+    instalador = pasta / atualizacoes.nome_instalador(tag)
+    if instalador.name not in somas:
+        raise Recusado("O SHA256SUMS.txt não lista %s." % instalador.name)
+    for nome, esperado in somas.items():
+        arquivo = pasta / nome
+        if Path(nome).name != nome or not arquivo.is_file():
+            raise Recusado("O SHA256SUMS.txt lista um arquivo que não veio da release: %r" % nome)
+        if _sha256(arquivo) != esperado:
+            raise Recusado("O SHA-256 de %s não bate com o SHA256SUMS.txt." % nome)
+    return instalador
+
+
+def chave_publica_de(chave_privada: Path) -> str:
+    pub = chave_privada.with_name(chave_privada.name + ".pub")
+    if not pub.is_file():
+        raise Recusado("Não achei %s ao lado da chave privada." % pub.name)
+    linha = pub.read_text(encoding="utf-8").strip()
+    confiadas = {assinatura.chave_ed25519(c) for c in assinatura.CHAVES_DE_RELEASE}
+    if assinatura.chave_ed25519(linha) not in confiadas:
+        raise Recusado("Esta chave não está em CHAVES_DE_RELEASE (nucleo/assinatura.py). O app recusaria a assinatura.")
+    return linha
+
+
+def assinar(tag: str, chave_privada: Path, pasta: Path, rodar: Rodar = _rodar) -> Path:
+    if not _TAG.match(tag):
+        raise Recusado("Tag inválida: %r (esperado vX.Y.Z)." % tag)
+    chave_publica_de(chave_privada)  # antes de baixar: chave errada nem começa
+    instalador_nome = atualizacoes.nome_instalador(tag)
+
+    print("1/6 baixando o rascunho %s" % tag)
+    rodar(["gh", "release", "download", tag, "--repo", REPO, "--dir", str(pasta),
+           "--pattern", instalador_nome, "--pattern", atualizacoes.SOMAS])  # fmt: skip
+
+    print("2/6 conferindo o atestado de origem")
+    rodar(["gh", "attestation", "verify", str(pasta / instalador_nome), "--repo", REPO,
+           "--signer-workflow", WORKFLOW, "--source-ref", "refs/tags/" + tag,
+           "--deny-self-hosted-runners"])  # fmt: skip
+
+    print("3/6 conferindo o SHA256SUMS.txt")
+    conferir_pasta(pasta, tag)
+
+    somas = pasta / atualizacoes.SOMAS
+    sig = pasta / atualizacoes.ASSINATURA
+    print("4/6 assinando (o ssh-keygen pede a senha da chave)")
+    rodar(["ssh-keygen", "-Y", "sign", "-f", str(chave_privada), "-n", assinatura.NAMESPACE, str(somas)])
+
+    print("5/6 conferindo a assinatura com o código do app")
+    if not sig.is_file() or not assinatura.conferir(somas.read_bytes(), sig.read_bytes()):
+        raise Recusado("A assinatura gerada não confere com a chave do app. Nada foi enviado.")
+
+    print("6/6 enviando %s para o rascunho" % sig.name)
+    rodar(["gh", "release", "upload", tag, str(sig), "--repo", REPO])
+    return sig
+
+
+def main(argv: list[str]) -> int:
+    if len(argv) != 2:
+        print(__doc__)
+        return 2
+    for programa in ("gh", "ssh-keygen"):
+        if shutil.which(programa) is None:
+            print("Falta o programa %s no PATH." % programa)
+            return 1
+    tag, chave = argv[0], Path(argv[1]).expanduser()
+    with tempfile.TemporaryDirectory(prefix="bestafera-release-") as pasta:
+        try:
+            assinar(tag, chave, Path(pasta))
+        except (Recusado, ValueError, OSError, subprocess.CalledProcessError) as e:
+            print("RECUSADO:", e)
+            return 1
+    print("Pronto. Confira o rascunho no GitHub e publique a release à mão.")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

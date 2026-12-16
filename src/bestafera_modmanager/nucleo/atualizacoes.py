@@ -8,10 +8,13 @@ Antes de abrir o instalador:
    nos endereços de `infra/rede.py`. Os links são montados aqui, nunca copiados da resposta.
 2. Nome e versão: o arquivo tem de ser BestaFera-ModManager-<versão>-Setup.exe, com a versão da
    tag, e a versão tem de ser maior que a instalada (nada de voltar para uma versão antiga).
-3. Integridade: o SHA-256 que o GitHub publica do arquivo ("digest") tem de ser o mesmo do
-   SHA256SUMS.txt da release, e o arquivo baixado tem de ter esse hash e o tamanho publicado.
+3. Autenticidade: o SHA256SUMS.txt tem de vir com SHA256SUMS.txt.sig, assinado pela chave do
+   mantenedor que está fixa no app (`nucleo/assinatura.py`). Essa chave não fica no GitHub, então
+   uma release adulterada por quem tomou a conta ou um token não passa daqui.
+4. Integridade: o SHA-256 que o GitHub publica do arquivo ("digest") tem de ser o mesmo do
+   SHA256SUMS.txt assinado, e o arquivo baixado tem de ter esse hash e o tamanho publicado.
    Faltando qualquer um, o app não atualiza e manda para a página da release.
-4. O hash é conferido de novo logo antes de abrir o instalador.
+5. O hash é conferido de novo logo antes de abrir o instalador.
 
 O instalador roda com /SILENT /NOCANCEL: mostra só a barra de progresso (sem Cancelar), mantém
 o idioma e as opções da instalação anterior e, com /ATUALIZACAO=1, reabre o app no fim. Mods, backups e configurações
@@ -30,12 +33,13 @@ from ..dominio.erros import ModManagerErro, RedeErro
 from ..i18n import t
 from ..infra import arquivos as fs
 from ..infra import rede
-from . import app_instalado
+from . import app_instalado, assinatura
 
 REPOSITORIO = "NegativoPai/BestaFera-ModManager"
 _API = "https://api.github.com/repos/%s/releases/latest" % REPOSITORIO
 PAGINA = "https://github.com/%s" % REPOSITORIO
 SOMAS = "SHA256SUMS.txt"
+ASSINATURA = SOMAS + ".sig"  # gerado por: ssh-keygen -Y sign -n bestafera-modmanager-release
 TETO_INSTALADOR = 300 * 1024 * 1024
 TETO_SOMAS = 64 * 1024
 LIMITE_NOVIDADES = 20_000  # caracteres das notas mostrados no aviso
@@ -53,8 +57,9 @@ class ArquivoSetup:
     nome: str
     url: str
     tamanho: int
-    sha256: str  # publicado pelo GitHub e igual ao do SHA256SUMS.txt
+    sha256: str  # publicado pelo GitHub e igual ao do SHA256SUMS.txt assinado
     url_somas: str
+    url_assinatura: str
 
 
 @dataclass(frozen=True)
@@ -86,14 +91,16 @@ def _instalador_de(release: dict, tag: str) -> ArquivoSetup | None:
     assets = {a.get("name"): a for a in release.get("assets", []) if isinstance(a, dict)}
     nome = nome_instalador(tag)
     exe = assets.get(nome)
-    if not exe or SOMAS not in assets:
+    if not exe or SOMAS not in assets or ASSINATURA not in assets or not assinatura.tem_chave():
         return None
     digest = str(exe.get("digest") or "")
     sha = digest.removeprefix("sha256:").lower()
     tamanho = int(exe.get("size") or 0)
     if not digest.startswith("sha256:") or not _SHA.match(sha) or not 0 < tamanho <= TETO_INSTALADOR:
         return None
-    return ArquivoSetup(nome, _url_do_arquivo(tag, nome), tamanho, sha, _url_do_arquivo(tag, SOMAS))
+    return ArquivoSetup(
+        nome, _url_do_arquivo(tag, nome), tamanho, sha, _url_do_arquivo(tag, SOMAS), _url_do_arquivo(tag, ASSINATURA)
+    )
 
 
 def verificar(versao_atual: str, abrir: rede.Abrir | None = None) -> NovaVersao | None:
@@ -146,7 +153,17 @@ def baixar(
             t("Esta versão não tem um instalador que o Mod Manager consiga conferir. Baixe pela página da release.")
         )
     _esvaziar(pasta)
-    somas = ler_somas(rede.baixar_bytes(inst.url_somas, abrir, TETO_SOMAS).decode("utf-8-sig", errors="replace"))
+    texto_somas = rede.baixar_bytes(inst.url_somas, abrir, TETO_SOMAS)
+    assinatura_somas = rede.baixar_bytes(inst.url_assinatura, abrir, assinatura.TETO_ASSINATURA)
+    # a assinatura vale para os bytes exatos que chegaram; só depois disso o conteúdo é lido
+    if not assinatura.conferir(texto_somas, assinatura_somas):
+        raise RedeErro(
+            t(
+                "A assinatura do SHA256SUMS.txt não confere com a chave do mantenedor. "
+                "Atualização cancelada: baixe pela página da release e avise no GitHub."
+            )
+        )
+    somas = ler_somas(texto_somas.decode("utf-8-sig", errors="replace"))
     if somas.get(inst.nome) != inst.sha256:
         raise RedeErro(t("O SHA-256 do instalador não bate com o SHA256SUMS.txt da release. Atualização cancelada."))
     destino = pasta / inst.nome
