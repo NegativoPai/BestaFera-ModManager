@@ -33,8 +33,8 @@ TEXTOS: dict[str, str] = {
         "The folder has a system shortcut (link) at '{nome}'. For safety, import a .zip or copy the actual files.",
     'A release {versao} de github.com/{repo} não publicou o SHA-256 do zip. Sem ele o Mod Manager não instala o framework.':
         "Release {versao} on github.com/{repo} did not publish the zip's SHA-256. Without it, the Mod Manager does not install the framework.",
-    'A release {versao} de github.com/{repo} não tem o zip esperado.':
-        'Release {versao} on github.com/{repo} does not have the expected zip.',
+    'A release {versao} de github.com/{repo} não tem o zip esperado. Arquivos da release: {lista}':
+        'Release {versao} on github.com/{repo} does not have the expected zip. Files in the release: {lista}',
     'A versão antiga não saiu por completo; nada foi instalado. {avisos}':
         'The old version was not fully removed; nothing was installed. {avisos}',
     'ATENÇÃO: {motivo}\n\nO dinput8.dll roda dentro do jogo com as mesmas permissões dele. Só instale se você sabe de onde veio este arquivo.':

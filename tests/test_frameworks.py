@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 from pathlib import Path
 
 import pytest
@@ -28,6 +29,8 @@ ARQUIVOS = {
     "cet": {
         "bin/x64/global.ini": "x",
         "bin/x64/LICENSE": "x",
+        "bin/x64/LICENSE-EXCEPTION": "x",
+        "bin/x64/LICENSE-MIT": "x",
         "bin/x64/version.dll": b"MZ cet",
         "bin/x64/plugins/cyber_engine_tweaks.asi": b"MZ asi",
         "bin/x64/plugins/cyber_engine_tweaks/fonts/NotoSans-Regular.ttf": b"f",
@@ -143,6 +146,32 @@ def test_ultima_versao_pega_so_o_zip_certo():
     assert (d.nome, d.versao, d.repositorio) == ("red4ext-1.30.0.zip", "v1.30.0", "wopss/RED4ext")
     assert d.pagina == "https://github.com/wopss/RED4ext/releases/tag/v1.30.0"
     assert abrir.pedidos == ["https://api.github.com/repos/wopss/RED4ext/releases/latest"]
+
+
+@pytest.mark.parametrize(
+    ("fw_id", "nome"),
+    [
+        ("cet", "cet_1.37.1.zip"),
+        ("cet", "CET_1_39_2.zip"),  # o padrão mudou na v1.39.2 (o dono achou testando)
+        ("red4ext", "red4ext-1.30.0.zip"),
+        ("redscript", "redscript-v0.5.32-windows.zip"),
+        ("archivexl", "ArchiveXL-1.28.0.zip"),
+        ("tweakxl", "TweakXL-1.12.0.zip"),
+        ("codeware", "Codeware-1.21.1.zip"),
+    ],
+)
+def test_nomes_de_zip_das_releases_oficiais(fw_id, nome):
+    fw = FW[fw_id]
+    assert [f.id for f in FW.values() if re.match(f.asset, nome)] == [fw_id]
+    for errado in ("pdb_" + nome, nome.replace(".zip", "-pdb.zip"), nome.replace(".zip", ".7z")):
+        assert not re.match(fw.asset, errado)
+
+
+def test_zip_inesperado_diz_o_que_a_release_tem():
+    fw = FW["cet"]
+    abrir = _servidor({"https://api.github.com/": _release(fw, [_asset(fw, "outro_nome.zip")])})
+    with pytest.raises(RedeErro, match=r"outro_nome\.zip"):
+        frameworks.ultima_versao(fw, abrir)
 
 
 @pytest.mark.parametrize(

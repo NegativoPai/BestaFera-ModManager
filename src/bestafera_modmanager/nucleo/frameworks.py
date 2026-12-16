@@ -107,21 +107,25 @@ def _permitido(fw: Framework, rel_minusculo: str) -> str:
 
 _REDSCRIPT_DEPS = ("red4ext", "redscript")
 
-# Layouts conferidos nos zips oficiais (dez/2026): CET 1.37.1, RED4ext 1.30.0, redscript 0.5.32,
-# ArchiveXL 1.28.0, TweakXL 1.12.0 e Codeware 1.21.1. Versão nova com arquivo de código em outro
-# lugar é recusada com a lista dos arquivos; aí este mapa precisa ser revisto (fail closed).
+# Layouts conferidos nos zips oficiais (dez/2026), versões antigas e as mais novas: CET 1.37.1 e 1.39.2,
+# RED4ext 1.30.0 e 1.32.0, redscript 0.5.32 e 1.0.5, ArchiveXL 1.28.0 e 1.29.1, TweakXL 1.12.0 e 1.13.1, Codeware
+# 1.21.1 e 1.22.1. O nome do zip também muda (o CET passou de cet_1.37.1.zip para CET_1_39_2.zip).
+# Versão nova com arquivo de código em outro lugar é recusada com a lista dos arquivos; aí este
+# mapa precisa ser revisto (fail closed).
 FRAMEWORKS: dict[str, tuple[Framework, ...]] = {
     "cyberpunk2077": (
         Framework(
             "cet",
             "Cyber Engine Tweaks",
             "maximegmd/CyberEngineTweaks",
-            r"^cet_[0-9][0-9.]*\.zip$",
+            r"^(?i:cet)_[0-9][0-9._]*\.zip$",  # cet_1.37.1.zip, CET_1_39_2.zip
             frozenset({"bin/x64/version.dll", "bin/x64/plugins/cyber_engine_tweaks.asi"}),
             (
                 "bin/x64/version.dll",
                 "bin/x64/global.ini",
                 "bin/x64/license",
+                "bin/x64/license-exception",
+                "bin/x64/license-mit",
                 "bin/x64/plugins/cyber_engine_tweaks.asi",
                 "bin/x64/plugins/cyber_engine_tweaks/",
             ),
@@ -269,8 +273,15 @@ def ultima_versao(fw: Framework, abrir: rede.Abrir | None = None) -> Download:
     padrao = re.compile(fw.asset)
     assets = [a for a in release.get("assets", []) if isinstance(a, dict) and padrao.match(str(a.get("name", "")))]
     if len(assets) != 1:
+        # Os nomes ajudam a ver se o projeto mudou o padrão (o mapa daqui precisa ser revisto).
+        nomes = [str(a.get("name", ""))[:80] for a in release.get("assets", []) if isinstance(a, dict)]
         raise RedeErro(
-            t("A release {versao} de github.com/{repo} não tem o zip esperado.", versao=tag, repo=fw.repositorio)
+            t(
+                "A release {versao} de github.com/{repo} não tem o zip esperado. Arquivos da release: {lista}",
+                versao=tag,
+                repo=fw.repositorio,
+                lista=", ".join(nomes[:6]) or "-",
+            )
         )
     asset = assets[0]
     digest = str(asset.get("digest") or "")
