@@ -20,15 +20,16 @@ import os
 import re
 import shutil
 import zipfile
-from collections.abc import Callable
-from pathlib import Path
+from collections.abc import Callable, Iterable
+from pathlib import Path, PurePosixPath
 from typing import IO
 
 from ..dominio import seguranca
 from ..dominio.erros import ModManagerErro, PacoteBloqueadoErro, PacoteInvalidoErro
 from ..dominio.modelos import Addon, Pacote
-from ..i18n import t
+from ..i18n import marcar, t, tn
 from ..infra.arquivos import e_link, gravar_json_atomico, juntar_seguro, ler_json, normalizar_relativo
+from .andamento import NULO, Andamento
 
 MODINFO = "modinfo.ini"
 METADADOS = ".bf_pacote.json"  # gravado pelo Mod Manager na importação (nome original)
@@ -48,6 +49,7 @@ def slug(texto: str) -> str:
 
 
 Validador = Callable[[Pacote], None]
+Reconhecedor = Callable[[list[str]], None]  # recebe os nomes dos arquivos; levanta erro se o pacote não serve
 
 
 def importar(
@@ -58,8 +60,15 @@ def importar(
     validar: Validador | None = None,
     id_existente: Callable[[Pacote, str], str | None] | None = None,
     regras: seguranca.Regras = seguranca.REGRAS_RE_ENGINE,
+    andamento: Andamento = NULO,
+    reconhecer: Reconhecedor | None = None,
 ) -> Pacote:
     """Copia/extrai o pacote para a biblioteca e devolve o Pacote lido de lá.
+
+    Antes de gravar qualquer byte, lê só a lista de arquivos (cabeçalho do zip ou nomes da
+    pasta): limites, links, pasta cheia de .zip e `reconhecer` (mod de outro jogo) recusam ali,
+    sem extrair gigas à toa. `andamento` recebe o progresso da cópia e pode cancelar até o
+    ponto sem volta (a troca de pastas no fim); cancelado, nada fica na biblioteca.
 
     O id do pacote vem, nesta ordem: do argumento, de `id_existente` (um pacote da
     biblioteca que é versão anterior deste, veja `identidade`), do nome do mod base
@@ -75,11 +84,17 @@ def importar(
         shutil.rmtree(temporario)
     try:
         if origem.is_dir():
-            _copiar_pasta(origem, temporario)
+            itens = _listar_pasta(origem)
+            _recusar_programas_nos_nomes(rel for rel, _ in itens)
+            if reconhecer:
+                reconhecer([rel for rel, _ in itens])
+            _recusar_pasta_de_zips(itens)
+            _copiar_pasta(origem, temporario, itens, andamento)
         elif zipfile.is_zipfile(origem):
-            _extrair_zip(origem, temporario)
+            _extrair_zip(origem, temporario, andamento, reconhecer)
         else:
             raise PacoteInvalidoErro(t("Formato não suportado: use .zip ou uma pasta ({nome}).", nome=origem.name))
+        andamento.conferir()  # último ponto para cancelar: depois daqui a biblioteca muda
         _recusar_programas(temporario)
         provisorio = ler(temporario, "tmp", nome=exibir, regras=regras)
         pacote_id = pacote_id or (id_existente and id_existente(provisorio, nome)) or _id_do_pacote(provisorio, nome)
@@ -170,20 +185,71 @@ def ler(
 
 
 # ---- extração segura ---------------------------------------------------------
-def _extrair_zip(zip_path: Path, destino: Path) -> None:
+def _extrair_zip(
+    zip_path: Path, destino: Path, andamento: Andamento = NULO, reconhecer: Reconhecedor | None = None
+) -> None:
     with zipfile.ZipFile(zip_path) as z:
         infos = [i for i in z.infolist() if not i.is_dir()]
+        _recusar_programas_nos_nomes(i.filename for i in infos)
+        if reconhecer:
+            reconhecer([i.filename for i in infos])
         total = _conferir_limites(infos)
         _recusar_repetidos(infos)
         destino.mkdir(parents=True, exist_ok=True)
-        livre = shutil.disk_usage(destino).free
-        if total + 512 * 1024**2 > livre:  # sobra meio GB: encher o disco derruba o Windows
-            raise PacoteInvalidoErro(t("Não há espaço livre para extrair este pacote ({mb} MB).", mb=total // 10**6))
+        _conferir_espaco(destino, total)
+        andamento.comecar(total)
         for info in infos:
             alvo = juntar_seguro(destino, info.filename)  # bloqueia "../" (zip slip)
             alvo.parent.mkdir(parents=True, exist_ok=True)
             with z.open(info) as src, open(alvo, "wb") as dst:
-                _copiar_com_teto(src, dst, info.file_size, info.filename)
+                _copiar_com_teto(src, dst, info.file_size, info.filename, andamento)
+
+
+def zips_de_dentro(origem: Path) -> list[str]:
+    """Nomes (relativos) dos .zip de um "pacote de pacotes": zip ou pasta que só tem .zip e
+    documentação dentro, como uma pasta de downloads. Devolve [] se não for um. Só lê a lista de
+    nomes; pasta com link ou grande demais levanta o mesmo erro da importação."""
+    if origem.is_dir():
+        nomes = [rel for rel, _ in _listar_pasta(origem)]
+    elif origem.suffix.lower() == ".zip" and zipfile.is_zipfile(origem):
+        with zipfile.ZipFile(origem) as z:
+            nomes = [i.filename for i in z.infolist() if not i.is_dir()]
+    else:
+        return []
+    uteis = [
+        n
+        for n in nomes
+        if PurePosixPath(n.replace("\\", "/")).name.lower() not in IGNORAR and not seguranca.e_documentacao(n)
+    ]
+    zips = [n for n in uteis if n.lower().endswith(".zip")]
+    return zips if zips and len(zips) == len(uteis) else []
+
+
+def extrair_zips(origem: Path, destino: Path, andamento: Andamento = NULO) -> list[Path]:
+    """Tira os .zip de dentro de um zip de zips para `destino` (um nível só: quem chama importa
+    cada um como um pacote comum, com todas as conferências). Os mesmos limites de extração de
+    sempre (quantidade, tamanho, taxa de compressão, espaço livre, zip slip, nomes repetidos)."""
+    with zipfile.ZipFile(origem) as z:
+        infos = [i for i in z.infolist() if not i.is_dir() and i.filename.lower().endswith(".zip")]
+        total = _conferir_limites(infos)
+        _recusar_repetidos(infos)
+        destino.mkdir(parents=True, exist_ok=True)
+        _conferir_espaco(destino, total)
+        andamento.comecar(total)
+        caminhos = []
+        for info in infos:
+            alvo = juntar_seguro(destino, info.filename)
+            alvo.parent.mkdir(parents=True, exist_ok=True)
+            with z.open(info) as src, open(alvo, "wb") as dst:
+                _copiar_com_teto(src, dst, info.file_size, info.filename, andamento)
+            caminhos.append(alvo)
+    return caminhos
+
+
+def _conferir_espaco(destino: Path, total: int) -> None:
+    livre = shutil.disk_usage(destino).free
+    if total + 512 * 1024**2 > livre:  # sobra meio GB: encher o disco derruba o Windows
+        raise PacoteInvalidoErro(t("Não há espaço livre para extrair este pacote ({mb} MB).", mb=total // 10**6))
 
 
 def _conferir_limites(infos: list[zipfile.ZipInfo]) -> int:
@@ -228,7 +294,7 @@ def _recusar_repetidos(infos: list[zipfile.ZipInfo]) -> None:
         )
 
 
-def _copiar_com_teto(src: IO[bytes], dst: IO[bytes], declarado: int, nome: str) -> None:
+def _copiar_com_teto(src: IO[bytes], dst: IO[bytes], declarado: int, nome: str, andamento: Andamento = NULO) -> None:
     """O tamanho do cabeçalho pode mentir: para de gravar se passar do declarado."""
     gravado = 0
     while bloco := src.read(1024 * 1024):
@@ -236,23 +302,71 @@ def _copiar_com_teto(src: IO[bytes], dst: IO[bytes], declarado: int, nome: str) 
         if gravado > declarado:
             raise PacoteBloqueadoErro(t("'{nome}' é maior do que o zip declara. Nada foi instalado.", nome=nome))
         dst.write(bloco)
+        andamento.avancar(len(bloco))  # cancelar para aqui, no meio de um arquivo grande
 
 
-def _copiar_pasta(origem: Path, destino: Path) -> None:
-    """Pasta com link simbólico ou junção pode puxar arquivos de qualquer lugar do PC.
+def _listar_pasta(origem: Path) -> list[tuple[str, int]]:
+    """(caminho relativo, tamanho) de cada arquivo, sem copiar nada.
+
+    Pasta com link simbólico ou junção pode puxar arquivos de qualquer lugar do PC.
     Confere item por item ANTES de descer (os.walk sem seguir links), para uma junção
-    apontando para C:\\ não fazer o programa varrer o disco inteiro."""
+    apontando para C:\\ não fazer o programa varrer o disco inteiro. Os mesmos limites do zip
+    (quantidade e tamanho) valem aqui, antes da cópia."""
     if e_link(origem):
         _recusar_link(origem)
-    quantidade = 0
+    itens: list[tuple[str, int]] = []
+    total = 0
     for raiz, pastas, arquivos in os.walk(origem, followlinks=False):
         for nome in pastas + arquivos:
             if e_link(Path(raiz) / nome):
                 _recusar_link(Path(raiz) / nome)
-        quantidade += len(arquivos)
-        if quantidade > seguranca.MAX_ARQUIVOS:
-            raise PacoteBloqueadoErro(t("A pasta tem arquivos demais ({n}). Isso não parece um mod.", n=quantidade))
-    shutil.copytree(origem, destino, symlinks=True)
+        for nome in arquivos:
+            caminho = Path(raiz) / nome
+            tamanho = caminho.stat().st_size
+            total += tamanho
+            itens.append((caminho.relative_to(origem).as_posix(), tamanho))
+        if len(itens) > seguranca.MAX_ARQUIVOS:
+            raise PacoteBloqueadoErro(t("A pasta tem arquivos demais ({n}). Isso não parece um mod.", n=len(itens)))
+        if total > seguranca.MAX_TOTAL_BYTES:
+            raise PacoteBloqueadoErro(
+                t("A pasta passa de {gb} GB. Isso não parece um mod.", gb=seguranca.MAX_TOTAL_BYTES // 1024**3)
+            )
+    return itens
+
+
+def _recusar_pasta_de_zips(itens: list[tuple[str, int]]) -> None:
+    """Uma pasta de downloads com vários .zip não é um mod: copiar gigas para depois dizer
+    "não reconheci" seria só perda de tempo e de disco."""
+    uteis = [rel for rel, _ in itens if PurePosixPath(rel).name.lower() not in IGNORAR]
+    zips = [rel for rel in uteis if rel.lower().endswith(".zip")]
+    if zips and len(zips) == len(uteis):
+        raise PacoteInvalidoErro(
+            tn(
+                "Esta pasta tem {n} arquivo .zip dentro, e não um mod. Importe o .zip direto pelo "
+                "Importar mod > Arquivos .zip.",
+                "Esta pasta tem {n} arquivos .zip dentro, e não um mod. Importe os .zip direto pelo "
+                "Importar mod > Arquivos .zip (dá para escolher todos de uma vez).",
+                len(zips),
+                n=len(zips),
+            )
+        )
+
+
+def _copiar_pasta(origem: Path, destino: Path, itens: list[tuple[str, int]], andamento: Andamento = NULO) -> None:
+    """Copia só os arquivos listados (a lista já passou pelas conferências), em blocos, para
+    o progresso andar e o cancelar funcionar no meio de um arquivo grande."""
+    destino.mkdir(parents=True, exist_ok=True)
+    _conferir_espaco(destino, sum(tamanho for _, tamanho in itens))
+    andamento.comecar(sum(tamanho for _, tamanho in itens))
+    for rel, tamanho in itens:
+        alvo = juntar_seguro(destino, rel)
+        alvo.parent.mkdir(parents=True, exist_ok=True)
+        fonte = origem / rel
+        if e_link(fonte):  # trocado por link depois da listagem
+            _recusar_link(fonte)
+        with open(fonte, "rb") as src, open(alvo, "wb") as dst:
+            _copiar_com_teto(src, dst, tamanho, rel, andamento)
+        shutil.copystat(fonte, alvo)
 
 
 def _recusar_link(item: Path) -> None:
@@ -268,11 +382,12 @@ def _recusar_link(item: Path) -> None:
 def _recusar_programas(pasta: Path) -> None:
     """Vale para o pacote inteiro, não só para os addons: nada perigoso fica nem na biblioteca
     (o usuário pode abrir a pasta do pacote no Explorer)."""
-    achados = [
-        p.relative_to(pasta).as_posix()
-        for p in pasta.rglob("*")
-        if p.is_file() and seguranca.extensao_bloqueada(p.name)
-    ]
+    _recusar_programas_nos_nomes(p.relative_to(pasta).as_posix() for p in pasta.rglob("*") if p.is_file())
+
+
+def _recusar_programas_nos_nomes(nomes: Iterable[str]) -> None:
+    """A mesma regra, só pela lista de nomes: recusa antes de extrair (e de novo depois, no disco)."""
+    achados = [n for n in nomes if seguranca.extensao_bloqueada(PurePosixPath(n.replace("\\", "/")).name)]
     if achados:
         raise PacoteBloqueadoErro(
             t(
@@ -346,9 +461,15 @@ def _dentro_de(arquivo: Path, raiz: Path, aninhados: set[Path]) -> bool:
     return False
 
 
+_MSG_PAK = marcar(
+    "Mod em .pak (como re_chunk_000.pak.patch_004.pak) ainda não é aceito: o número do .pak muda quando o "
+    "jogo atualiza e pode estragar a instalação. Veja se o autor oferece a versão em pastas (natives/)."
+)
+
+
 def _rejeitar_pak(arquivos: list[str]) -> None:
     if any(a.lower().endswith(".pak") and "/" not in a for a in arquivos):
-        raise PacoteInvalidoErro(t("Mods em .pak ainda não são suportados nesta versão."))
+        raise PacoteInvalidoErro(t(_MSG_PAK))
 
 
 def _capa(raiz: Path, info: dict[str, str]) -> Path | None:
@@ -396,22 +517,44 @@ def _addon_solto(pasta: Path, nome: str, regras: seguranca.Regras) -> Addon:
 
 def _achar_raiz_jogo(pasta: Path, regras: seguranca.Regras) -> Path:
     atual = pasta
-    for _ in range(3):  # aceita até 3 pastas "embrulhando" o conteúdo
+    for _ in range(4):  # a raiz e até 3 pastas "embrulhando" o conteúdo
         nomes = {p.name.lower() for p in atual.iterdir()}
         if any(m in nomes for m in regras.marcas_raiz):
             return atual
         subpastas = [p for p in atual.iterdir() if p.is_dir()]
-        arquivos = [p for p in atual.iterdir() if p.is_file() and p.name.lower() not in IGNORAR]
+        # Leia-me e imagem soltos ao lado da pasta do mod não impedem de descer nela
+        # (zip "Mod/natives/..." + "LEIA.txt" é comum). Eles ficam só na biblioteca.
+        arquivos = [
+            p
+            for p in atual.iterdir()
+            if p.is_file() and p.name.lower() not in IGNORAR and not seguranca.e_documentacao(p.name)
+        ]
         if len(subpastas) != 1 or arquivos:
             break
         atual = subpastas[0]
+    if regras.avisa_pak_solto and any(p.suffix.lower() == ".pak" for p in pasta.rglob("*") if p.is_file()):
+        raise PacoteInvalidoErro(t(_MSG_PAK))  # .pak dentro de uma pasta: a mesma explicação do .pak solto
+    achado = _resumo_da_pasta(atual)
     if regras.pastas_de_mod:
         raise PacoteInvalidoErro(
             t(
-                "Não reconheci o pacote: não achei as pastas de mod deste jogo ({pastas}).",
+                "Não reconheci o pacote: não achei as pastas de mod deste jogo ({pastas}). O que tem nele: {achado}",
                 pastas=", ".join(regras.pastas_de_mod),
+                achado=achado,
             )
         )
     raise PacoteInvalidoErro(
-        t("Não reconheci o pacote: falta o modinfo.ini e não achei as pastas reframework/ nem natives/.")
+        t(
+            "Não reconheci o pacote: falta o modinfo.ini e não achei as pastas reframework/ nem natives/. "
+            "O que tem nele: {achado}",
+            achado=achado,
+        )
     )
+
+
+def _resumo_da_pasta(pasta: Path, limite: int = 6) -> str:
+    """Primeiro nível de onde a procura parou, para a pessoa ver o que o zip tem ("Mod A/, LEIA.txt")."""
+    itens = sorted((p.name + "/" if p.is_dir() else p.name) for p in pasta.iterdir() if p.name.lower() not in IGNORAR)
+    if not itens:
+        return t("(vazio)")
+    return ", ".join(itens[:limite]) + (" ..." if len(itens) > limite else "")
