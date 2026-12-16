@@ -6,6 +6,8 @@
 - Cyberpunk 2077 com mods de script: aba **Frameworks** nova, que instala Cyber Engine Tweaks, RED4ext, redscript, ArchiveXL, TweakXL e Codeware direto da release oficial de cada um no GitHub, mostrando versão e SHA-256 antes. E a aba Mods passa a aceitar mods Lua do CET (`bin\x64\plugins\cyber_engine_tweaks\mods`), redscript (`r6\scripts`), TweakXL (`r6\tweaks`), Input Loader (`r6\input`) e plugins do RED4ext (`red4ext\plugins`, DLL com confirmação reforçada). O Diagnóstico avisa quando um mod instalado precisa de um framework que não está no jogo. REDmod continua de fora.
 
 **Interface**
+- Importar vários mods de uma vez: "Importar mod > Arquivos .zip..." aceita vários arquivos, e arrastar vários .zip para a janela importa todos (antes só o primeiro entrava). Cada mod entra ou é recusado sozinho: um pacote recusado no meio (por exemplo, com um script do Windows) aparece num resumo com o motivo e os outros entram normalmente.
+- Barra de progresso no rodapé, à esquerda, com o nome do mod que está sendo importado e quantos faltam. Também aparece ao conferir arquivos e ao baixar.
 - Lista de jogos na lateral: o nome da loja aparece menor, embaixo do nome do jogo, e com 5 jogos ou mais a lista se agrupa por série (Resident Evil, Monster Hunter, Onimusha, outros).
 - Aba Mods: os detalhes do mod ficam alinhados ao topo (antes flutuavam no meio de um espaço vazio quando o mod não tinha imagem) e "será removido" aparece em vermelho, diferente de "será instalado".
 - Textos com plural de verdade nos três idiomas: "Aplicar 1 mudança", "Aplicar 5 mudanças", em vez de "mudança(s)".

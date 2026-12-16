@@ -1,20 +1,23 @@
-"""Janela principal: jogos na lateral, cabeçalho do jogo, abas e barra de status com a versão."""
+"""Janela principal: jogos na lateral, cabeçalho do jogo, abas e barra de status com a versão
+e, durante tarefas longas (importar vários mods, conferir arquivos, baixar), a barra de progresso."""
 
 from __future__ import annotations
 
 from pathlib import Path
 
 from PySide6.QtCore import QByteArray, QFileInfo, QModelIndex, QPoint, QRect, QSize, Qt
-from PySide6.QtGui import QCloseEvent, QColor, QDragEnterEvent, QDropEvent, QFont, QPainter, QPixmap
+from PySide6.QtGui import QCloseEvent, QColor, QDragEnterEvent, QDropEvent, QFont, QFontMetrics, QPainter, QPixmap
 from PySide6.QtWidgets import (
     QFileDialog,
     QFileIconProvider,
     QFrame,
     QHBoxLayout,
+    QLabel,
     QListWidget,
     QListWidgetItem,
     QMainWindow,
     QMenu,
+    QProgressBar,
     QStyle,
     QStyledItemDelegate,
     QStyleOptionViewItem,
@@ -118,6 +121,8 @@ class JanelaPrincipal(QMainWindow):
         self.mm = mm
         self.executor = Executor(self)
         self.executor.ocupado.connect(self._ocupado)
+        self.executor.progresso.connect(self._progredir)
+        self._descricao_ocupado = ""
         self._jogos: list[JogoInstalado] = []
         self._nova_versao: NovaVersao | None = None
         self.setWindowTitle(NOME_APP)
@@ -179,10 +184,54 @@ class JanelaPrincipal(QMainWindow):
         rh.addWidget(corpo, 1)
         self.setCentralWidget(raiz)
 
+        self.statusBar().addWidget(self._barra_progresso())  # widget comum: fica à esquerda
         self.versao = botao("v" + __version__, "link")
         self.versao.clicked.connect(self._clicar_versao)
         self.statusBar().addPermanentWidget(self.versao)
         self._pintar_versao(None)
+
+    def _barra_progresso(self) -> QWidget:
+        """Rodapé, à esquerda: nome do item atual + barra, como a cópia de arquivos do Windows.
+        Fica escondida fora de tarefas com progresso."""
+        caixa = QWidget()
+        caixa.setObjectName("progressoRodape")
+        h = QHBoxLayout(caixa)
+        h.setContentsMargins(8, 0, 8, 0)
+        h.setSpacing(8)
+        self.progresso_texto = QLabel()
+        self.progresso_texto.setTextFormat(Qt.TextFormat.PlainText)  # nome de arquivo de terceiros: nunca HTML
+        self.progresso_texto.setFixedWidth(320)
+        self.progresso_barra = QProgressBar()
+        self.progresso_barra.setTextVisible(False)
+        self.progresso_barra.setFixedWidth(180)
+        self.progresso_barra.setAccessibleName(t("Progresso"))
+        h.addWidget(self.progresso_texto)
+        h.addWidget(self.progresso_barra)
+        caixa.hide()
+        self._progresso = caixa
+        return caixa
+
+    def _progredir(self, feito: int, total: int, nome: str) -> None:
+        if total <= 0:
+            self.progresso_barra.setRange(0, 0)  # total desconhecido: barra "andando"
+        else:
+            self.progresso_barra.setRange(0, 1000)  # em milésimos: total em bytes não estoura o int do Qt
+            self.progresso_barra.setValue(min(feito, total) * 1000 // total)
+        if nome and total > 0:
+            texto = t("{nome} ({atual} de {total})", nome=nome, atual=min(feito + 1, total), total=total)
+        else:
+            texto = self._descricao_ocupado
+        # Reticências no meio: o começo e a extensão do nome são o que distingue um mod do outro.
+        self.progresso_texto.setText(
+            QFontMetrics(self.progresso_texto.font()).elidedText(
+                texto, Qt.TextElideMode.ElideMiddle, self.progresso_texto.width()
+            )
+        )
+        self.progresso_texto.setToolTip(dica_segura(texto))
+        self.progresso_barra.setAccessibleDescription(texto)
+        if not self._progresso.isVisible():
+            self.statusBar().clearMessage()  # mensagem temporária esconde os widgets comuns do rodapé
+            self._progresso.show()
 
     def _barra_lateral(self) -> QFrame:
         barra = QFrame()
@@ -509,8 +558,13 @@ class JanelaPrincipal(QMainWindow):
                 w.setEnabled(jogo is not None)
         self.setCursor(Qt.CursorShape.BusyCursor if ocupado else Qt.CursorShape.ArrowCursor)
         if ocupado:
-            self.statusBar().showMessage(descricao)
+            self._descricao_ocupado = descricao
+            if not self._progresso.isVisible():
+                self.statusBar().showMessage(descricao)
         else:
+            self._descricao_ocupado = ""
+            self._progresso.hide()
+            self.progresso_barra.reset()
             self.statusBar().clearMessage()
 
     def _restaurar_janela(self) -> None:

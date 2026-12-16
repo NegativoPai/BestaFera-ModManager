@@ -10,7 +10,7 @@ from __future__ import annotations
 import logging
 import shutil
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field, replace
 from enum import IntEnum
 from pathlib import Path
@@ -30,7 +30,7 @@ from .dominio.modelos import (
     Verificacao,
     chave_addon,
 )
-from .i18n import marcar, t
+from .i18n import marcar, t, tn
 from .infra import arquivos as fs
 from .infra import instancia, rede
 from .infra.armazenamento import Armazenamento
@@ -66,6 +66,7 @@ __all__ = [
     "Categoria",
     "Download",
     "EntradaLog",
+    "FalhaImportacao",
     "Framework",
     "InstaladoNoJogo",
     "ModManager",
@@ -77,6 +78,7 @@ __all__ = [
     "ResultadoAplicacao",
     "ResultadoImportacao",
     "ResultadoInstalacao",
+    "ResultadoLote",
     "SaidaDesinstalacao",
     "Situacao",
     "SituacaoAddon",
@@ -154,6 +156,54 @@ class PacoteSemUso:
     jogo: JogoInstalado
     pacote_id: str
     tamanho: int
+
+
+@dataclass(frozen=True)
+class FalhaImportacao:
+    """Um item do lote que não entrou na biblioteca, com o motivo (texto já traduzido)."""
+
+    arquivo: str  # só o nome do arquivo ou da pasta, nunca o caminho inteiro
+    motivo: str
+
+
+@dataclass
+class ResultadoLote:
+    """Resultado de importar vários mods de uma vez: cada item entra ou é recusado sozinho."""
+
+    importados: list[ResultadoImportacao] = field(default_factory=list)
+    falhas: list[FalhaImportacao] = field(default_factory=list)
+
+    @property
+    def total(self) -> int:
+        return len(self.importados) + len(self.falhas)
+
+    def resumo(self, limite: int = 12) -> str:
+        """Texto simples (nunca HTML: nomes de arquivo e de mod vêm de terceiros)."""
+        linhas = [
+            tn(
+                "{ok} de {total} mod importado.",
+                "{ok} de {total} mods importados.",
+                self.total,
+                ok=len(self.importados),
+                total=self.total,
+            )
+        ]
+        if self.importados:
+            linhas.append(t("Marque os addons e clique em Revisar e aplicar."))
+        if self.falhas:
+            linhas += ["", t("Não importados (os outros não foram afetados):")]
+            linhas += [t("• {arquivo}: {motivo}", arquivo=f.arquivo, motivo=f.motivo) for f in self.falhas[:limite]]
+            if len(self.falhas) > limite:
+                linhas.append(t("... e mais {n}.", n=len(self.falhas) - limite))
+        novos = [r for r in self.importados if r.e_atualizacao]
+        if novos:
+            linhas += ["", t("Versões novas na biblioteca:")]
+            linhas += [
+                t("• {nome} (substituiu {anterior})", nome=r.pacote.nome, anterior=r.substituiu) for r in novos[:limite]
+            ]
+            if len(novos) > limite:
+                linhas.append(t("... e mais {n}.", n=len(novos) - limite))
+        return "\n".join(linhas)
 
 
 class SaidaDesinstalacao(IntEnum):
@@ -376,6 +426,51 @@ class ModManager:
                 anterior=resultado.substituiu,
             )
         return resultado
+
+    def importar_varios(
+        self,
+        jogo: JogoInstalado,
+        origens: Sequence[Path],
+        progresso: Callable[[int, int, str], None] | None = None,
+    ) -> ResultadoLote:
+        """Importa um de cada vez, na ordem recebida. Um pacote recusado (script do Windows, zip
+        quebrado, formato errado...) entra em `falhas` com o motivo e o lote continua: cada
+        importação já é tudo-ou-nada sozinha, então um item recusado não deixa resto na
+        biblioteca nem mexe nos outros.
+
+        `progresso(feito, total, nome)` é chamado antes de cada item e uma vez no fim."""
+        unicas = list(dict.fromkeys(origens))  # o mesmo arquivo arrastado duas vezes conta uma
+        lote = ResultadoLote()
+        total = len(unicas)
+        for feito, origem in enumerate(unicas):
+            if progresso:
+                progresso(feito, total, origem.name)
+            if origem.is_file() and origem.suffix.lower() != ".zip":
+                # Só .zip ou pasta: um .exe autoextraível também "é zip" para o Python e não deve entrar.
+                lote.falhas.append(
+                    FalhaImportacao(
+                        origem.name, t("Formato não suportado: use .zip ou uma pasta ({nome}).", nome=origem.name)
+                    )
+                )
+                continue
+            try:
+                lote.importados.append(self.importar_com_novidades(jogo, origem))
+            except ModManagerErro as e:
+                lote.falhas.append(FalhaImportacao(origem.name, str(e)))
+            except Exception as e:  # zip corrompido, disco, permissão: registra e segue com os outros
+                log.exception("falha ao importar %s", origem.name)
+                lote.falhas.append(
+                    FalhaImportacao(
+                        origem.name,
+                        t(
+                            "Erro inesperado: {erro}. Os detalhes estão no log (Configurações > Abrir logs).",
+                            erro=e,
+                        ),
+                    )
+                )
+        if progresso:
+            progresso(total, total, "")
+        return lote
 
     def conferir_arquivos(
         self, jogo: JogoInstalado, progresso: Callable[[int, int], None] | None = None

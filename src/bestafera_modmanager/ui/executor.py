@@ -2,6 +2,8 @@
 
 Uma operação por vez (fila): enquanto houver tarefa na fila, a janela fica bloqueada.
 O resultado (ou o erro) volta para a thread da interface por sinal do Qt.
+Tarefas com progresso recebem `progresso(feito, total, nome="")`; além do retorno da própria
+tarefa, o executor repassa o progresso no sinal `progresso`, que a janela mostra no rodapé.
 """
 
 from __future__ import annotations
@@ -22,7 +24,7 @@ log = logging.getLogger(__name__)
 class _Sinais(QObject):
     concluido = Signal(object)
     falhou = Signal(str)
-    progresso = Signal(int, int)
+    progresso = Signal(object, object, str)  # object: total em bytes pode passar de 2 GB (int do Qt é 32 bits)
 
 
 class _Tarefa(QRunnable):
@@ -35,7 +37,9 @@ class _Tarefa(QRunnable):
     def run(self) -> None:
         try:
             if self._com_progresso:
-                resultado = self._funcao(lambda feito, total: self._emitir(self._sinais.progresso, feito, total))
+                resultado = self._funcao(
+                    lambda feito, total, nome="": self._emitir(self._sinais.progresso, feito, total, nome)
+                )
             else:
                 resultado = self._funcao()
             self._emitir(self._sinais.concluido, resultado)
@@ -58,6 +62,7 @@ class _Tarefa(QRunnable):
 
 class Executor(QObject):
     ocupado = Signal(bool, str)  # (ocupado?, descrição)
+    progresso = Signal(object, object, str)  # (feito, total, nome do item atual ou "") da tarefa que está rodando
 
     def __init__(self, parent: QObject | None = None):
         super().__init__(parent)
@@ -75,7 +80,10 @@ class Executor(QObject):
         ao_concluir: Callable[[Any], None] | None = None,
         ao_falhar: Callable[[str], None] | None = None,
         ao_progredir: Callable[[int, int], None] | None = None,
+        com_progresso: bool = False,
     ) -> None:
+        """`com_progresso=True` passa o callback de progresso para `funcao` mesmo sem `ao_progredir`
+        (o progresso aparece só no rodapé da janela)."""
         sinais = _Sinais()
         self._ativos.append(sinais)  # mantém vivo até o fim
 
@@ -87,9 +95,10 @@ class Executor(QObject):
         sinais.concluido.connect(lambda r: (fim(), ao_concluir and ao_concluir(r)))
         sinais.falhou.connect(lambda m: (fim(), ao_falhar and ao_falhar(m)))
         if ao_progredir:
-            sinais.progresso.connect(ao_progredir)
+            sinais.progresso.connect(lambda feito, total, _nome: ao_progredir(feito, total))
+        sinais.progresso.connect(self.progresso)
         self.ocupado.emit(True, descricao)
-        self._pool.start(_Tarefa(funcao, sinais, ao_progredir is not None))
+        self._pool.start(_Tarefa(funcao, sinais, com_progresso or ao_progredir is not None))
 
     @property
     def trabalhando(self) -> bool:
