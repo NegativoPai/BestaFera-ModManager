@@ -18,7 +18,7 @@ from ..dominio.modelos import Addon, EstadoJogo, JogoInstalado
 from ..i18n import t
 from ..infra import arquivos as fs
 from ..infra.armazenamento import Armazenamento
-from . import analise, mods_de_fora
+from . import analise, mods_de_fora, paks
 from .instalador import Instalador, planejar
 
 log = logging.getLogger(__name__)
@@ -132,8 +132,9 @@ class Planejador:
             )
         destinos_do_lote: dict[str, str] = {}
         donos = estado.indice_donos()  # um índice por prévia: consultar arquivo por arquivo era O(n²)
+        numerador = paks.Numerador(jogo.pasta)  # um por prévia: .pak de addons diferentes não repetem número
         for chave in instalar:
-            plano.itens.append(self._item_instalar(jogo, estado, chave, saindo, destinos_do_lote, donos))
+            plano.itens.append(self._item_instalar(jogo, estado, chave, saindo, destinos_do_lote, donos, numerador))
         return plano
 
     def _item_instalar(
@@ -144,6 +145,7 @@ class Planejador:
         saindo: set[str],
         destinos_do_lote: dict[str, str],
         donos: dict[str, str],
+        numerador: paks.Numerador,
     ) -> ItemPlano:
         try:
             _pacote_id, addon = self._localizar(jogo, chave)
@@ -152,8 +154,13 @@ class Planejador:
         acao = Acao.ATUALIZAR if chave in estado.registros else Acao.INSTALAR
         item = ItemPlano(chave, addon.nome, addon.versao, acao)
         try:
-            passos = planejar(addon, jogo.loja)
-            item.analise = analise.analisar(addon, jogo.loja, seguranca.regras_do_jogo(jogo.definicao))
+            passos = planejar(addon, jogo.loja, numerador)
+            item.analise = analise.analisar(
+                addon,
+                jogo.loja,
+                seguranca.regras_do_jogo(jogo.definicao),
+                {p.origem_rel: p.destino_rel for p in passos},
+            )
         except (ModManagerErro, OSError) as e:
             item.impedimento = str(e)
             return item

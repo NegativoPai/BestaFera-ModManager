@@ -49,6 +49,7 @@ def _texto_categoria(c: Categoria) -> str:
         Categoria.NATIVO: t("DLL (código nativo)"),
         Categoria.SCRIPT: t("script Lua"),
         Categoria.DADOS: t("dados"),
+        Categoria.PAK: t(".pak de mod (entra com o próximo número de patch)"),
     }.get(c, "")
 
 

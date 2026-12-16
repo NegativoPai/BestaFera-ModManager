@@ -102,6 +102,7 @@ class Categoria(str, Enum):
     BLOQUEADO = "bloqueado"  # programa/script do Windows: nunca instala
     RAIZ_PROIBIDA = "raiz_proibida"  # arquivo solto na raiz fora da lista
     FORA_DA_PASTA_DE_MOD = "fora_da_pasta_de_mod"  # outro motor: fora das pastas de mod do jogo
+    PAK = "pak"  # .pak de mod (RE Engine): dados, instalado como o próximo patch numerado
 
 
 @dataclass(frozen=True)
@@ -114,15 +115,16 @@ class Regras:
     marcas_raiz: tuple[str, ...]  # nomes que mostram que uma pasta do pacote é a raiz do jogo
     # Vazio = qualquer pasta (RE Engine). Preenchido = todo arquivo tem de estar dentro de uma delas.
     pastas_de_mod: tuple[str, ...] = ()
-    # Só o RE Engine: .pak solto na raiz é mod de "pak patch", que este app não instala.
-    avisa_pak_solto: bool = False
+    # Só o RE Engine: .pak na raiz do addon é mod de "patch pak". Vai para a raiz do jogo com o
+    # próximo número livre (nucleo/paks.py), nunca com o nome que veio no pacote.
+    aceita_pak: bool = False
 
 
 REGRAS_RE_ENGINE = Regras(
     raiz_permitida=RAIZ_PERMITIDA,
     pastas_de_dll=_PASTAS_DE_DLL,
     marcas_raiz=("reframework", "natives", CARREGADOR),
-    avisa_pak_solto=True,
+    aceita_pak=True,
 )
 
 
@@ -148,6 +150,8 @@ def classificar(rel: str, regras: Regras = REGRAS_RE_ENGINE) -> Categoria:
     if ext in EXTENSOES_BLOQUEADAS:
         return Categoria.BLOQUEADO
     na_raiz = len(caminho.parts) == 1
+    if na_raiz and ext == ".pak" and regras.aceita_pak:
+        return Categoria.PAK
     if na_raiz and caminho.name not in regras.raiz_permitida:
         return Categoria.DOC if ext in _DOC_NA_RAIZ else Categoria.RAIZ_PROIBIDA
     if regras.pastas_de_mod and not na_raiz and not str(caminho).startswith(regras.pastas_de_mod):
