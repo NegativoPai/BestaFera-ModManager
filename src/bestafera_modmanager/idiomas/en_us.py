@@ -65,6 +65,8 @@ TEXTOS: dict[str, str] = {
         'Add folder...',
     'Agora não':
         'Not now',
+    'Ainda não há nada para desfazer neste jogo.':
+        'There is nothing to undo in this game yet.',
     'Ao abrir, consultar o GitHub se saiu uma versão nova (só avisa, nunca baixa sozinho)':
         'On startup, check GitHub for a new version (it only notifies, it never downloads by itself)',
     'Ao jogar':
@@ -245,6 +247,12 @@ TEXTOS: dict[str, str] = {
         'Discard pending install...',
     'Descartou uma instalação pendente (arquivos do jogo não mexidos)':
         'Discarded a pending install (game files untouched)',
+    'Desfazer':
+        'Undo',
+    'Desfazer última aplicação...':
+        'Undo last apply...',
+    'Desfez a última aplicação ({n} mudança(s))':
+        'Undid the last apply ({n} change(s))',
     'Desfez uma instalação que tinha sido interrompida':
         'Undid an install that had been interrupted',
     'Desinstalando REFramework...':
@@ -777,6 +785,10 @@ TEXTOS: dict[str, str] = {
         "You're on the latest version.",
     'Você está na v{atual}. Novidades desta versão:':
         "You're on v{atual}. What's new in this version:",
+    'Volta os mods para como estavam antes do último Aplicar, com prévia. Guarda os 10 últimos.':
+        'Puts the mods back as they were before the last Apply, with a preview. Keeps the last 10.',
+    'Voltar para como estava em {quando}: {i} para instalar e {r} para desinstalar.':
+        'Go back to how it was on {quando}: {i} to install and {r} to uninstall.',
     'Zip do REFramework':
         'REFramework zip',
     'a unidade {unidade} não está conectada':
@@ -917,6 +929,10 @@ TEXTOS: dict[str, str] = {
         '{pacote} (outside the library)',
     '• Sem telemetria, sem conta, sem anúncio. Nada sobre você é enviado.\n• O Mod Manager só acessa a internet quando você baixa uma ferramenta de jogo (como o REFramework) ou verifica e baixa atualizações, e só nos endereços do GitHub.\n• Tudo o que ele fez fica na aba Atividade. Backups, biblioteca e logs ficam na pasta de dados.':
         '• No telemetry, no account, no ads. Nothing about you is sent.\n• The Mod Manager only goes online when you download a game tool (such as REFramework) or check for and download updates, and only to GitHub addresses.\n• Everything it did is in the Activity tab. Backups, library and logs are in the data folder.',
+    '• {mod}: a versão {antes} não está mais na biblioteca; fica a {agora}.':
+        '• {mod}: version {antes} is no longer in the library; {agora} stays.',
+    '• {mod}: o pacote saiu da biblioteca; importe de novo para reinstalar.':
+        '• {mod}: the package left the library; import it again to reinstall.',
     '• {nome} {versao}: nenhum arquivo mudou.':
         '• {nome} {versao}: no files changed.',
     '• {nome} {versao}: {novos} novo(s), {alterados} alterado(s), {removidos} removido(s).':

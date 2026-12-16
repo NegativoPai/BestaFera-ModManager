@@ -33,13 +33,13 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from ...aplicacao import AnaliseAddon, Categoria, ModManager, Plano, ResultadoImportacao, SituacaoAddon
+from ...aplicacao import AnaliseAddon, Categoria, ModManager, Plano, ResultadoImportacao, SituacaoAddon, Volta
 from ...dominio.modelos import JogoInstalado
 from ...i18n import marcar, t
 from ...nucleo.categorias import NOMES as NOMES_CATEGORIA
 from .. import dialogos, tema
 from ..executor import Executor
-from ..widgets import EstadoVazio, Selo, abrir_pasta, botao, dica_segura, rotulo, tamanho_legivel
+from ..widgets import EstadoVazio, Selo, abrir_pasta, botao, dica_segura, quando_legivel, rotulo, tamanho_legivel
 from .base import Pagina
 
 _PAPEL_CHAVE = Qt.ItemDataRole.UserRole
@@ -111,6 +111,12 @@ class PaginaMods(Pagina):
         self.atualizar_todos.clicked.connect(self._atualizar_todos)
         self.atualizar_todos.hide()
         topo.addWidget(self.atualizar_todos)
+        self.desfazer = botao(t("Desfazer última aplicação..."))
+        self.desfazer.setToolTip(
+            t("Volta os mods para como estavam antes do último Aplicar, com prévia. Guarda os 10 últimos.")
+        )
+        self.desfazer.clicked.connect(self._desfazer)
+        topo.addWidget(self.desfazer)
         self.desinstalar_todos = botao(t("Desinstalar todos..."))
         self.desinstalar_todos.setToolTip(
             t("Tira do jogo todos os mods instalados pelo Mod Manager. O REFramework fica (ele tem aba própria).")
@@ -591,6 +597,52 @@ class PaginaMods(Pagina):
                 )
 
         self.rodar(t("Preparando..."), gerar, ao_concluir=self.se_ainda_for(jogo, confirmar), recarregar=False)
+
+    def _desfazer(self) -> None:
+        jogo = self.jogo
+        if jogo:
+            self.rodar(
+                t("Preparando..."),
+                lambda: self.mm.descrever_desfazer(jogo),
+                ao_concluir=self.se_ainda_for(jogo, self._confirmar_desfazer),
+                recarregar=False,
+            )
+
+    def _confirmar_desfazer(self, volta: Volta | None) -> None:
+        jogo = self.jogo
+        if not jogo:
+            return
+        if volta is None:
+            dialogos.info(self, t("Ainda não há nada para desfazer neste jogo."), t("Desfazer"))
+            return
+        quando = quando_legivel(volta.ponto.quando)
+        linhas = [
+            t(
+                "Voltar para como estava em {quando}: {i} para instalar e {r} para desinstalar.",
+                quando=quando,
+                i=len(volta.instalar),
+                r=len(volta.remover),
+            )
+        ]
+        for chave, antes, agora in volta.versoes_perdidas:
+            linhas.append(
+                t(
+                    "• {mod}: a versão {antes} não está mais na biblioteca; fica a {agora}.",
+                    mod=chave,
+                    antes=antes or "?",
+                    agora=agora or "?",
+                )
+            )
+        for chave in volta.sem_pacote:
+            linhas.append(t("• {mod}: o pacote saiu da biblioteca; importe de novo para reinstalar.", mod=chave))
+        if volta.vazia:
+            dialogos.info(self, "\n".join([*linhas, "", t("Nada para mudar.")]), t("Desfazer"))
+            return
+        if dialogos.confirmar(self, "\n".join(linhas), t("Desfazer"), sim=t("Ver prévia")):
+            self.revisar_e_aplicar(
+                lambda: self.mm.prever_desfazer(jogo, volta),
+                aplicar=lambda plano: self.mm.aplicar_desfazer(jogo, plano, volta),
+            )
 
     def _atualizar_todos(self) -> None:
         jogo = self.jogo

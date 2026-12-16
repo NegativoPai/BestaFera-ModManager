@@ -256,3 +256,70 @@ def test_conferir_nao_le_fora_do_jogo_com_estado_adulterado(mm, arm, jogo, pasta
     monkeypatch.setattr(arquivos, "hash_arquivo", lambda p: (lidos.append(Path(p)), hash_real(p))[1])
     mm.conferir_arquivos(jogo)
     assert lidos and all(pasta_jogo in p.parents or arm.raiz in p.parents for p in lidos)
+
+
+# ---- desfazer a última aplicação (#19) ---------------------------------------------------------
+def _desfazer(mm, jogo):
+    volta = mm.descrever_desfazer(jogo)
+    return volta, mm.aplicar_desfazer(jogo, mm.prever_desfazer(jogo, volta), volta)
+
+
+def test_desfazer_volta_uma_aplicacao_por_vez(mm, jogo, pasta_jogo, tmp_path):
+    a, b = _importar_varios(mm, jogo, tmp_path, 2)
+    assert mm.descrever_desfazer(jogo) is None
+    mm.aplicar(jogo, mm.prever(jogo, [a], []))
+    mm.aplicar(jogo, mm.prever(jogo, [b], [a]))
+    assert mm.mods_instalados(jogo) == [b]
+
+    volta, res = _desfazer(mm, jogo)
+    assert (volta.instalar, volta.remover) == ([a], [b]) and not res.falhas
+    assert mm.mods_instalados(jogo) == [a]
+
+    volta, res = _desfazer(mm, jogo)  # mais um: volta para antes do primeiro Aplicar
+    assert (volta.instalar, volta.remover) == ([], [a]) and not res.falhas
+    assert mm.mods_instalados(jogo) == [] and mm.descrever_desfazer(jogo) is None
+    assert not (pasta_jogo / "reframework/autorun/m0.lua").exists()
+
+
+def test_desfazer_avisa_versao_que_nao_existe_mais(mm, jogo, tmp_path):
+    mm.importar(jogo, _zip_mod(tmp_path / "Meu Mod-1-1-0-1700000000.zip", "1.0", {"reframework/autorun/m.lua": "1"}))
+    [s] = mm.situacao(jogo)
+    mm.aplicar(jogo, mm.prever(jogo, [s.chave], []))
+    mm.importar(jogo, _zip_mod(tmp_path / "Meu Mod-1-2-0-1800000000.zip", "2.0", {"reframework/autorun/m.lua": "2"}))
+    mm.aplicar(jogo, mm.prever_atualizacoes(jogo))
+    volta = mm.descrever_desfazer(jogo)
+    assert volta.vazia and volta.versoes_perdidas == [(s.chave, "1.0", "2.0")]
+
+
+def test_pontos_guardam_so_dados_sem_repetir_e_no_maximo_10(mm, arm, jogo, tmp_path):
+    from bestafera_modmanager.nucleo import pontos
+
+    chaves = _importar_varios(mm, jogo, tmp_path, 12)
+    for c in chaves:
+        mm.aplicar(jogo, mm.prever(jogo, [c], []))
+    salvos = arm.carregar_pontos(jogo)
+    assert len(salvos) == pontos.MAXIMO
+    assert len(salvos[-1].addons) == 11  # antes do 12º Aplicar
+    mm.aplicar(jogo, mm.prever(jogo, [], []))  # plano vazio: não guarda ponto
+    pontos.GerenciadorPontos(arm).guardar(jogo)
+    pontos.GerenciadorPontos(arm).guardar(jogo)  # igual ao último: não repete
+    assert len(arm.carregar_pontos(jogo)) == pontos.MAXIMO
+    assert not any(c.startswith("reframework/") for p in arm.carregar_pontos(jogo) for c in p.addons)
+
+
+def test_pontos_corrompidos_nao_quebram(mm, arm, jogo):
+    (arm.pasta_jogo(jogo)).mkdir(parents=True, exist_ok=True)
+    (arm.pasta_jogo(jogo) / "pontos.json").write_text("{nao e json", encoding="utf-8")
+    assert mm.descrever_desfazer(jogo) is None
+    (arm.pasta_jogo(jogo) / "pontos.json").write_text('[{"quando": "x"}, 5, {"quando": 1, "addons": {"a/a": "1"}}]')
+    assert [p.addons for p in arm.carregar_pontos(jogo)] == [{"a/a": "1"}]
+
+
+def test_desfazer_com_falha_mantem_o_ponto(mm, arm, jogo, tmp_path, monkeypatch):
+    [a] = _importar_varios(mm, jogo, tmp_path, 1)
+    mm.aplicar(jogo, mm.prever(jogo, [a], []))
+    volta = mm.descrever_desfazer(jogo)
+    plano = mm.prever_desfazer(jogo, volta)
+    monkeypatch.setattr(mm._instalador, "desinstalar", lambda *_: (_ for _ in ()).throw(ModManagerErro("travado")))
+    res = mm.aplicar_desfazer(jogo, plano, volta)
+    assert res.falhas and arm.carregar_pontos(jogo) == [volta.ponto]

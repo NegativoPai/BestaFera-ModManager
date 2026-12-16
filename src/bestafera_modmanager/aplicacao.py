@@ -54,6 +54,7 @@ from .nucleo.instalador import Instalador
 from .nucleo.leitor_log import EntradaLog
 from .nucleo.perfis import GerenciadorPerfis
 from .nucleo.plano import Acao, Planejador, Plano, ResultadoAplicacao, Situacao
+from .nucleo.pontos import GerenciadorPontos, Volta
 from .nucleo.reframework import Download
 from .nucleo.verificador import Verificador
 
@@ -76,6 +77,7 @@ __all__ = [
     "SaidaDesinstalacao",
     "Situacao",
     "SituacaoAddon",
+    "Volta",
 ]
 
 log = logging.getLogger(__name__)
@@ -145,6 +147,7 @@ class ModManager:
         self._biblioteca = Biblioteca(self._arm)
         self._instalador = Instalador(self._arm)
         self._perfis = GerenciadorPerfis(self._arm)
+        self._pontos = GerenciadorPontos(self._arm)
         self._verificador = Verificador(self._arm)
         self._planejador = Planejador(self._arm, self._instalador, self._achar_addon)
         self._zips_oficiais: dict[Path, str] = {}  # cópia privada do zip escolhido -> SHA-256 conferido
@@ -425,7 +428,13 @@ class ModManager:
     def prever(self, jogo: JogoInstalado, instalar: list[str], remover: list[str]) -> Plano:
         return self._planejador.prever(jogo, instalar, remover)
 
-    def aplicar(self, jogo: JogoInstalado, plano: Plano) -> ResultadoAplicacao:
+    def aplicar(self, jogo: JogoInstalado, plano: Plano, guardar_ponto: bool = True) -> ResultadoAplicacao:
+        """Aplica um plano já revisado. Antes, guarda um ponto de restauração (para "Desfazer")."""
+        if guardar_ponto and any(not i.impedimento for i in plano.itens):
+            try:
+                self._pontos.guardar(jogo)
+            except OSError:
+                log.exception("nao deu para guardar o ponto de restauracao")  # não impede a aplicação
         res = self._planejador.aplicar(jogo, plano)
         feitos = set(res.feitos)
         for item in plano.itens:
@@ -445,6 +454,23 @@ class ModManager:
                 )
         for falha in res.falhas:
             self._registrar(jogo, marcar("Falhou: {detalhe}"), detalhe=falha)
+        return res
+
+    # ---- desfazer a última aplicação ----------------------------------------------------
+    def descrever_desfazer(self, jogo: JogoInstalado) -> Volta | None:
+        """O que "Desfazer a última aplicação" faria agora (None: não há ponto guardado)."""
+        na_biblioteca = {s.chave: s.addon.versao for s in self.situacao(jogo) if not s.orfao}
+        return self._pontos.volta(jogo, na_biblioteca)
+
+    def prever_desfazer(self, jogo: JogoInstalado, volta: Volta) -> Plano:
+        return self.prever(jogo, volta.instalar, volta.remover)
+
+    def aplicar_desfazer(self, jogo: JogoInstalado, plano: Plano, volta: Volta) -> ResultadoAplicacao:
+        """Volta ao ponto. Se tudo deu certo, o ponto sai da lista (o próximo Desfazer vai mais para trás)."""
+        res = self.aplicar(jogo, plano, guardar_ponto=False)
+        if not res.falhas:
+            self._pontos.descartar_ultimo(jogo, volta.ponto)
+        self._registrar(jogo, marcar("Desfez a última aplicação ({n} mudança(s))"), n=len(res.feitos))
         return res
 
     def restaurar_original(self, jogo: JogoInstalado) -> Plano:

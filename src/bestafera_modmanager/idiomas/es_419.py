@@ -66,6 +66,8 @@ TEXTOS: dict[str, str] = {
         'Agregar carpeta...',
     'Agora não':
         'Ahora no',
+    'Ainda não há nada para desfazer neste jogo.':
+        'Todavía no hay nada que deshacer en este juego.',
     'Ao abrir, consultar o GitHub se saiu uma versão nova (só avisa, nunca baixa sozinho)':
         'Al abrir, consultar en GitHub si salió una versión nueva (solo avisa, nunca descarga por su cuenta)',
     'Ao jogar':
@@ -246,6 +248,12 @@ TEXTOS: dict[str, str] = {
         'Descartar instalación pendiente...',
     'Descartou uma instalação pendente (arquivos do jogo não mexidos)':
         'Descartó una instalación pendiente (archivos del juego sin tocar)',
+    'Desfazer':
+        'Deshacer',
+    'Desfazer última aplicação...':
+        'Deshacer última aplicación...',
+    'Desfez a última aplicação ({n} mudança(s))':
+        'Deshizo la última aplicación ({n} cambio(s))',
     'Desfez uma instalação que tinha sido interrompida':
         'Deshizo una instalación que se había interrumpido',
     'Desinstalando REFramework...':
@@ -778,6 +786,10 @@ TEXTOS: dict[str, str] = {
         'Tienes la versión más reciente.',
     'Você está na v{atual}. Novidades desta versão:':
         'Estás en la v{atual}. Novedades de esta versión:',
+    'Volta os mods para como estavam antes do último Aplicar, com prévia. Guarda os 10 últimos.':
+        'Devuelve los mods a como estaban antes del último Aplicar, con vista previa. Guarda los 10 últimos.',
+    'Voltar para como estava em {quando}: {i} para instalar e {r} para desinstalar.':
+        'Volver a como estaba el {quando}: {i} para instalar y {r} para desinstalar.',
     'Zip do REFramework':
         'Zip de REFramework',
     'a unidade {unidade} não está conectada':
@@ -918,6 +930,10 @@ TEXTOS: dict[str, str] = {
         '{pacote} (fuera de la biblioteca)',
     '• Sem telemetria, sem conta, sem anúncio. Nada sobre você é enviado.\n• O Mod Manager só acessa a internet quando você baixa uma ferramenta de jogo (como o REFramework) ou verifica e baixa atualizações, e só nos endereços do GitHub.\n• Tudo o que ele fez fica na aba Atividade. Backups, biblioteca e logs ficam na pasta de dados.':
         '• Sin telemetría, sin cuenta, sin anuncios. No se envía nada sobre ti.\n• El Mod Manager solo se conecta a internet cuando descargas una herramienta de juego (como REFramework) o buscas y descargas actualizaciones, y solo a direcciones de GitHub.\n• Todo lo que hizo queda en la pestaña Actividad. Los respaldos, la biblioteca y los logs están en la carpeta de datos.',
+    '• {mod}: a versão {antes} não está mais na biblioteca; fica a {agora}.':
+        '• {mod}: la versión {antes} ya no está en la biblioteca; queda la {agora}.',
+    '• {mod}: o pacote saiu da biblioteca; importe de novo para reinstalar.':
+        '• {mod}: el paquete salió de la biblioteca; impórtalo de nuevo para reinstalar.',
     '• {nome} {versao}: nenhum arquivo mudou.':
         '• {nome} {versao}: ningún archivo cambió.',
     '• {nome} {versao}: {novos} novo(s), {alterados} alterado(s), {removidos} removido(s).':

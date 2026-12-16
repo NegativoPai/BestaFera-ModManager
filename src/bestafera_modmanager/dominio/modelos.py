@@ -173,6 +173,14 @@ class Perfil:
     addons: list[str] = field(default_factory=list)  # ids no formato "pacote_id/addon_id"
 
 
+@dataclass
+class PontoRestauracao:
+    """O que estava instalado num jogo logo antes de um Aplicar (para "Desfazer a última aplicação")."""
+
+    quando: float  # time.time()
+    addons: dict[str, str] = field(default_factory=dict)  # chave "pacote/addon" -> versão instalada
+
+
 class Gravidade(str, Enum):
     OK = "ok"
     AVISO = "aviso"
