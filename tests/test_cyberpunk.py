@@ -1,7 +1,9 @@
-"""Cyberpunk 2077 (issue #32): só mods .archive em archive/pc/mod, com o catálogo de verdade.
+"""Cyberpunk 2077 (issues #32 e #41), com o catálogo de verdade.
 
-O que não é .archive (CET, RED4ext, redscript, TweakXL, REDmod) é recusado com o nome certo, e
-nada fica na biblioteca. Mods "só o arquivo" (roupa.archive solto no zip) vão para archive/pc/mod.
+Mods .archive em archive/pc/mod e mods de script nas pastas dos frameworks (Lua do CET, redscript,
+TweakXL, Input Loader, plugins do RED4ext). Os frameworks em si são recusados como mod (só entram
+pela aba Frameworks, veja test_frameworks.py) e REDmod tem recusa com o nome certo; nada fica na
+biblioteca. Mods "só o arquivo" (roupa.archive solto no zip) vão para archive/pc/mod.
 """
 
 from __future__ import annotations
@@ -42,8 +44,16 @@ def _importar(tmp_path: Path, arquivos: dict[str, bytes | str], nome: str = "mod
 def test_entrada_do_catalogo():
     assert CP.motor == Motor.REDENGINE and not CP.usa_reframework
     assert CP.steam_appid == 1091500
-    assert REGRAS.pastas_de_mod == ("archive/pc/mod/",)
-    assert not REGRAS.raiz_permitida and not REGRAS.pastas_de_dll
+    assert REGRAS.pastas_de_mod == (
+        "archive/pc/mod/",
+        "bin/x64/plugins/cyber_engine_tweaks/mods/",
+        "r6/scripts/",
+        "r6/tweaks/",
+        "r6/input/",
+        "red4ext/plugins/",
+    )
+    assert not REGRAS.raiz_permitida and REGRAS.pastas_de_dll == ("red4ext/plugins/",)
+    assert ".reds" in REGRAS.extensoes_script and ".lua" in REGRAS.extensoes_script
     assert catalogo.serie("cyberpunk2077") == ""  # sem série: vai para "Outros jogos" na lateral
 
 
@@ -125,13 +135,28 @@ def test_soltos_nunca_passam_por_cima_de_programa(tmp_path):
 @pytest.mark.parametrize(
     ("arquivos", "nome"),
     [
-        ({"bin/x64/plugins/cyber_engine_tweaks/mods/x/init.lua": "x"}, "Cyber Engine Tweaks"),
         ({"version.dll": b"MZ", "bin/x64/plugins/cyber_engine_tweaks.asi": b"MZ"}, "Cyber Engine Tweaks"),
-        ({"red4ext/plugins/ArchiveXL/ArchiveXL.dll": b"MZ"}, "RED4ext"),
-        ({"r6/scripts/meu_mod/x.reds": "x"}, "redscript"),
-        ({"r6/tweaks/x.yaml": "x"}, "TweakXL"),
+        ({"bin/x64/winmm.dll": b"MZ", "red4ext/RED4ext.dll": b"MZ"}, "RED4ext"),
+        ({"red4ext/plugins/ArchiveXL/ArchiveXL.dll": b"MZ"}, "ArchiveXL"),
+        ({"red4ext/plugins/TweakXL/Scripts/TweakXL.reds": "x"}, "TweakXL"),
+        ({"red4ext/plugins/Codeware/Codeware.dll": b"MZ"}, "Codeware"),
+        ({"r6/config/cybercmd/scc.toml": "x"}, "redscript"),
+        ({"engine/config/base/scripts.ini": "x"}, "redscript"),
+        # misto (mod + framework embutido): recusa tudo
+        ({"r6/scripts/meu/x.reds": "x", "red4ext/plugins/Codeware/Codeware.dll": b"MZ"}, "Codeware"),
+    ],
+)
+def test_framework_nao_entra_como_mod(tmp_path, arquivos, nome):
+    with pytest.raises(PacoteBloqueadoErro, match="aba Frameworks") as erro:
+        _importar(tmp_path, arquivos)
+    assert nome in str(erro.value)
+    assert not any((tmp_path / "biblioteca").iterdir())
+
+
+@pytest.mark.parametrize(
+    ("arquivos", "nome"),
+    [
         ({"mods/MeuMod/info.json": "{}", "mods/MeuMod/archives/x.archive": b"a"}, "REDmod"),
-        ({"archive/pc/mod/a.archive": b"a", "r6/scripts/x.reds": "x"}, "redscript"),  # misto: recusa tudo
         ({"engine/config/platform/pc/x.ini": "x"}, "engine/config"),
     ],
 )
@@ -139,6 +164,47 @@ def test_carregadores_sem_suporte_recusados_com_o_nome(tmp_path, arquivos, nome)
     with pytest.raises(PacoteBloqueadoErro, match=nome.replace("(", r"\(")):
         _importar(tmp_path, arquivos)
     assert not any((tmp_path / "biblioteca").iterdir())
+
+
+@pytest.mark.parametrize(
+    "arquivos",
+    [
+        {"bin/x64/plugins/cyber_engine_tweaks/mods/lanterna/init.lua": "x"},  # Lua do CET
+        {"r6/scripts/meu_mod/x.reds": "x"},  # redscript
+        {"r6/tweaks/meu_mod.yaml": "x"},  # TweakXL
+        {"r6/input/meu_mod.xml": "<x/>"},  # Input Loader
+        {"archive/pc/mod/a.archive": b"a", "r6/scripts/a/x.reds": "x", "r6/tweaks/a.yaml": "x"},
+    ],
+)
+def test_mods_de_script_nas_pastas_dos_frameworks(tmp_path, arquivos):
+    addon = _importar(tmp_path, arquivos).addons[0]
+    assert sorted(addon.arquivos) == sorted(arquivos)
+
+
+def test_script_e_dll_de_plugin_sao_codigo(tmp_path):
+    from bestafera_modmanager.nucleo import analise
+
+    addon = _importar(
+        tmp_path,
+        {"red4ext/plugins/MeuPlugin/MeuPlugin.dll": b"MZ", "r6/scripts/MeuPlugin/x.reds": "x"},
+    ).addons[0]
+    categorias = {a: seguranca.classificar(a, REGRAS) for a in addon.arquivos}
+    assert categorias["red4ext/plugins/MeuPlugin/MeuPlugin.dll"] == seguranca.Categoria.NATIVO
+    assert categorias["r6/scripts/MeuPlugin/x.reds"] == seguranca.Categoria.SCRIPT
+    assert analise.analisar(addon, Loja.STEAM, REGRAS).nativos  # pede a confirmação reforçada
+
+
+@pytest.mark.parametrize(
+    "arquivos",
+    [
+        {"r6/scripts/meu/x.dll": b"MZ"},  # DLL só em red4ext/plugins
+        {"bin/x64/plugins/cyber_engine_tweaks/mods/x/x.dll": b"MZ"},
+        {"archive/pc/mod/x.asi": b"MZ"},
+    ],
+)
+def test_dll_fora_de_red4ext_plugins_e_recusada(tmp_path, arquivos):
+    with pytest.raises(PacoteBloqueadoErro):
+        _importar(tmp_path, arquivos)
 
 
 def test_archive_com_modinfo_nao_e_movido(tmp_path):

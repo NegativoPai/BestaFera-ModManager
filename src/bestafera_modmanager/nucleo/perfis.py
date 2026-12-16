@@ -6,16 +6,16 @@ e a interface passa isso pela mesma prévia transparente da aba Mods.
 
 from __future__ import annotations
 
+from ..dominio import seguranca
 from ..dominio.erros import ModManagerErro
 from ..dominio.modelos import JogoInstalado, Perfil
 from ..i18n import t
 from ..infra.armazenamento import Armazenamento
-from . import reframework
 
 
 def entra_em_perfil(chave: str) -> bool:
-    """O REFramework é a base de tudo: perfil nunca liga nem desliga ele."""
-    return not chave.startswith(reframework.PACOTE_ID + "/")
+    """O REFramework e os frameworks são a base de tudo: perfil nunca liga nem desliga eles."""
+    return not seguranca.id_reservado(chave.partition("/")[0])
 
 
 class GerenciadorPerfis:

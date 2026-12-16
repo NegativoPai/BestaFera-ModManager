@@ -158,7 +158,7 @@ class Biblioteca:
         iguais = [
             p.id
             for p in self.listar(jogo)
-            if p.id not in seguranca.IDS_RESERVADOS and leitor_pacote.identidade_salva(pasta / p.id, p) == alvo
+            if not seguranca.id_reservado(p.id) and leitor_pacote.identidade_salva(pasta / p.id, p) == alvo
         ]
         iguais.sort(key=lambda i: i not in instalados)  # instalado primeiro; sort é estável
         return iguais[0] if iguais else None
@@ -190,6 +190,13 @@ class Biblioteca:
             return achado
 
         def checar(pacote: Pacote) -> None:
+            if pacote_id is None and pacote.id.startswith(seguranca.PREFIXO_FRAMEWORK):
+                raise ModManagerErro(
+                    t(
+                        "O nome deste arquivo ('{id}') é reservado para os frameworks. Renomeie antes de importar.",
+                        id=pacote.id,
+                    )
+                )
             if pacote_id is None and pacote.id in seguranca.IDS_RESERVADOS:
                 raise ModManagerErro(
                     t(

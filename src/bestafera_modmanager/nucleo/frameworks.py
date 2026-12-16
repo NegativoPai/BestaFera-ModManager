@@ -1,0 +1,391 @@
+"""Frameworks de jogos fora do RE Engine (Cyberpunk 2077: CET, RED4ext, redscript, ArchiveXL...).
+
+São programas que rodam dentro do jogo e carregam os mods de script. Por isso NUNCA entram
+como mod comum (o leitor de pacotes recusa os arquivos deles) e só são instalados por aqui,
+com a mesma confiança em camadas do REFramework, só que mais estrita:
+
+1. Origem: só o repositório oficial de cada um no GitHub, por HTTPS (`infra/rede.py`), e só
+   um zip com o nome esperado da release mais recente.
+2. Integridade: a release PRECISA publicar o SHA-256 do zip ("digest"). Sem ele, nada é
+   instalado (o REFramework antigo ainda pergunta; aqui não há exceção).
+3. Conteúdo: cada DLL, ASI ou EXE do zip tem de estar na lista exata do framework, e todo
+   o resto tem de ficar nas pastas dele. Um arquivo fora disso recusa o zip inteiro. Um
+   arquivo que cairia numa pasta de mod do jogo também (a pasta do framework tem de estar
+   dentro dela, como red4ext/plugins/archivexl/).
+4. Instalação pelo mesmo Instalador dos mods (pacote "fw-<id>"): backup, diário e
+   desinstalação limpa. A cópia fica em <biblioteca>/.frameworks/, fora da lista de mods.
+
+Único EXE que entra no jogo: o compilador do redscript (engine/tools/scc.exe). Quem o roda é
+o próprio jogo, com o RED4ext; o Mod Manager nunca executa nada.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import logging
+import re
+import shutil
+import urllib.parse
+from collections.abc import Callable
+from dataclasses import dataclass
+from pathlib import Path, PurePosixPath
+
+from ..dominio import seguranca
+from ..dominio.erros import ModManagerErro, PacoteBloqueadoErro, RedeErro
+from ..dominio.modelos import Addon, DefinicaoJogo, EstadoJogo, JogoInstalado, RegistroAddon, chave_addon
+from ..i18n import marcar, t
+from ..infra import arquivos as fs
+from ..infra import rede
+from . import leitor_pacote
+from .reframework import AUSENTE, CONFERIDO, NAO_CONFERIDO, OFICIAL, POR_FORA, SEM_CONFERENCIA, Download
+
+log = logging.getLogger(__name__)
+
+__all__ = [
+    "AUSENTE",
+    "CONFERIDO",
+    "NAO_CONFERIDO",
+    "OFICIAL",
+    "POR_FORA",
+    "SEM_CONFERENCIA",
+    "Framework",
+    "frameworks_do_jogo",
+]
+
+_API_ULTIMA = "https://api.github.com/repos/%s/releases/latest"
+TETO_DOWNLOAD = 100 * 1024**2  # o maior (CET) tem ~35 MB
+PASTA_COPIAS = ".frameworks"  # dentro da biblioteca do jogo; começa com "." para a lista de mods ignorar
+_EXT_CODIGO = frozenset({".dll", ".asi", ".exe"})
+
+
+@dataclass(frozen=True)
+class Framework:
+    id: str
+    nome: str
+    repositorio: str  # dono/projeto no GitHub
+    asset: str  # regex do nome do zip na release (inteiro, com ^ e $)
+    nativos: frozenset[str]  # DLL/ASI/EXE (minúsculas) que o zip TEM de trazer, e os únicos aceitos
+    permitidos: tuple[str, ...]  # pastas ("x/") ou arquivos exatos (minúsculas) onde o resto pode ficar
+    descricao: str = ""  # marcada para tradução
+    depende: tuple[str, ...] = ()  # ids de outros frameworks que precisam estar instalados
+    usado_por: tuple[str, ...] = ()  # pastas de mod cujos mods precisam deste framework
+
+    def __post_init__(self) -> None:
+        # Fixo no código: um erro aqui quebra a importação e o CI, nunca o usuário.
+        regras_ok = all(
+            n == n.lower() and PurePosixPath(n).suffix in _EXT_CODIGO and _relativo(n) for n in self.nativos
+        ) and all(p == p.lower() and _relativo(p.rstrip("/")) for p in self.permitidos)
+        if not (self.id.isascii() and self.id.isalnum() and self.id == self.id.lower()) or not regras_ok:
+            raise ValueError("framework mal definido: %s" % self.id)
+        if not self.nativos or not all(_permitido(self, n) for n in self.nativos):
+            raise ValueError("framework sem arquivo principal ou com nativo fora das pastas: %s" % self.id)
+
+    @property
+    def pacote_id(self) -> str:
+        return seguranca.PREFIXO_FRAMEWORK + self.id
+
+    @property
+    def chave(self) -> str:
+        return chave_addon(self.pacote_id, self.id)
+
+    @property
+    def pagina(self) -> str:
+        return "https://github.com/%s" % self.repositorio
+
+
+def _relativo(caminho: str) -> bool:
+    if not caminho or "\\" in caminho or ":" in caminho:
+        return False
+    return all(p not in ("", ".", "..") for p in caminho.split("/"))
+
+
+def _permitido(fw: Framework, rel_minusculo: str) -> str:
+    """A entrada de `permitidos` que cobre este arquivo (a mais comprida), ou ""."""
+    achados = [p for p in fw.permitidos if rel_minusculo == p or (p.endswith("/") and rel_minusculo.startswith(p))]
+    return max(achados, key=len) if achados else ""
+
+
+_REDSCRIPT_DEPS = ("red4ext", "redscript")
+
+# Layouts conferidos nos zips oficiais (dez/2026): CET 1.37.1, RED4ext 1.30.0, redscript 0.5.32,
+# ArchiveXL 1.28.0, TweakXL 1.12.0 e Codeware 1.21.1. Versão nova com arquivo de código em outro
+# lugar é recusada com a lista dos arquivos; aí este mapa precisa ser revisto (fail closed).
+FRAMEWORKS: dict[str, tuple[Framework, ...]] = {
+    "cyberpunk2077": (
+        Framework(
+            "cet",
+            "Cyber Engine Tweaks",
+            "maximegmd/CyberEngineTweaks",
+            r"^cet_[0-9][0-9.]*\.zip$",
+            frozenset({"bin/x64/version.dll", "bin/x64/plugins/cyber_engine_tweaks.asi"}),
+            (
+                "bin/x64/version.dll",
+                "bin/x64/global.ini",
+                "bin/x64/license",
+                "bin/x64/plugins/cyber_engine_tweaks.asi",
+                "bin/x64/plugins/cyber_engine_tweaks/",
+            ),
+            marcar("Roda mods em Lua e abre um console dentro do jogo."),
+            usado_por=("bin/x64/plugins/cyber_engine_tweaks/mods/",),
+        ),
+        Framework(
+            "red4ext",
+            "RED4ext",
+            "wopss/RED4ext",
+            r"^red4ext-[0-9][0-9.]*\.zip$",  # "red4ext-symbols-..." (depuração) fica de fora
+            frozenset({"bin/x64/winmm.dll", "red4ext/red4ext.dll"}),
+            ("bin/x64/winmm.dll", "red4ext/"),
+            marcar("Carrega os plugins em DLL (red4ext/plugins). Base do ArchiveXL, TweakXL e Codeware."),
+            usado_por=("red4ext/plugins/",),
+        ),
+        Framework(
+            "redscript",
+            "redscript",
+            "jac3km4/redscript",
+            r"^redscript-v[0-9][0-9.]*-windows\.zip$",
+            frozenset({"engine/tools/scc.exe", "engine/tools/scc_lib.dll"}),
+            ("engine/tools/", "engine/config/base/scripts.ini", "r6/config/cybercmd/"),
+            marcar("Compila os mods .reds de r6/scripts quando o jogo abre."),
+            usado_por=("r6/scripts/",),
+        ),
+        Framework(
+            "archivexl",
+            "ArchiveXL",
+            "psiberx/cp2077-archive-xl",
+            r"^ArchiveXL-[0-9][0-9.]*\.zip$",
+            frozenset({"red4ext/plugins/archivexl/archivexl.dll"}),
+            ("red4ext/plugins/archivexl/", "r6/config/redsuserhints/"),
+            marcar("Deixa mods .archive adicionarem itens e roupas novos (arquivos .xl)."),
+            depende=_REDSCRIPT_DEPS,
+        ),
+        Framework(
+            "tweakxl",
+            "TweakXL",
+            "psiberx/cp2077-tweak-xl",
+            r"^TweakXL-[0-9][0-9.]*\.zip$",
+            frozenset({"red4ext/plugins/tweakxl/tweakxl.dll"}),
+            ("red4ext/plugins/tweakxl/", "r6/config/redsuserhints/"),
+            marcar("Aplica os ajustes de r6/tweaks (.yaml e .tweak)."),
+            depende=_REDSCRIPT_DEPS,
+            usado_por=("r6/tweaks/",),
+        ),
+        Framework(
+            "codeware",
+            "Codeware",
+            "psiberx/cp2077-codeware",
+            r"^Codeware-[0-9][0-9.]*\.zip$",
+            frozenset({"red4ext/plugins/codeware/codeware.dll"}),
+            ("red4ext/plugins/codeware/", "r6/config/redsuserhints/"),
+            marcar("Biblioteca que muitos mods de redscript pedem."),
+            depende=_REDSCRIPT_DEPS,
+        ),
+    ),
+}
+
+
+def frameworks_do_jogo(definicao: DefinicaoJogo) -> tuple[Framework, ...]:
+    return FRAMEWORKS.get(definicao.id, ())
+
+
+def achar(definicao: DefinicaoJogo, framework_id: str) -> Framework:
+    fw = next((f for f in frameworks_do_jogo(definicao) if f.id == framework_id), None)
+    if fw is None:
+        raise ModManagerErro(t("{id} não é um framework de {jogo}.", id=framework_id, jogo=definicao.nome))
+    return fw
+
+
+# ---- situação -------------------------------------------------------------------------
+def _no_disco(pasta: Path, rel_minusculo: str) -> Path | None:
+    """O arquivo `rel_minusculo` dentro de `pasta`, sem ligar para maiúsculas (o zip traz
+    "red4ext/RED4ext.dll"; no Windows tanto faz, mas assim vale igual em qualquer sistema)."""
+    atual = pasta
+    for parte in rel_minusculo.split("/"):
+        direto = atual / parte
+        if direto.exists():
+            atual = direto
+            continue
+        try:
+            atual = next(p for p in atual.iterdir() if p.name.lower() == parte)
+        except (OSError, StopIteration):
+            return None
+    return atual if atual.is_file() and not fs.e_link(atual) else None
+
+
+def presente(jogo: JogoInstalado, fw: Framework) -> bool:
+    return all(_no_disco(jogo.pasta, n) is not None for n in fw.nativos)
+
+
+def assinatura_nativos(pasta: Path, fw: Framework) -> str:
+    """Um SHA-256 só para todos os arquivos de código do framework: muda se qualquer um mudar."""
+    h = hashlib.sha256()
+    for nome in sorted(fw.nativos):
+        arquivo = _no_disco(pasta, nome)
+        h.update(("%s:%s\n" % (nome, fs.hash_arquivo(arquivo) if arquivo else "-")).encode())
+    return h.hexdigest()
+
+
+def registro(estado: EstadoJogo, fw: Framework) -> RegistroAddon | None:
+    return estado.registros.get(fw.chave)
+
+
+def situacao(jogo: JogoInstalado, fw: Framework, estado: EstadoJogo) -> str:
+    """CONFERIDO só se foi o Mod Manager que instalou da release oficial conferida E os arquivos
+    de código no jogo ainda são exatamente aqueles."""
+    if not presente(jogo, fw):
+        return AUSENTE
+    reg = registro(estado, fw)
+    if reg is None:
+        return POR_FORA
+    if reg.verificacao == OFICIAL and reg.sha_verificado == assinatura_nativos(jogo.pasta, fw):
+        return CONFERIDO
+    return SEM_CONFERENCIA
+
+
+def faltando_para_mods(jogo: JogoInstalado, estado: EstadoJogo) -> list[tuple[Framework, str]]:
+    """(framework, mod) para cada framework que um mod instalado usa e que não está no jogo."""
+    achados = []
+    for fw in frameworks_do_jogo(jogo.definicao):
+        if not fw.usado_por or presente(jogo, fw):
+            continue
+        dono = next(
+            (
+                r.nome
+                for r in estado.registros.values()
+                if not seguranca.id_reservado(r.pacote_id)
+                and any(a.caminho.lower().startswith(fw.usado_por) for a in r.arquivos)
+            ),
+            None,
+        )
+        if dono:
+            achados.append((fw, dono))
+    return achados
+
+
+# ---- release oficial --------------------------------------------------------------------
+def ultima_versao(fw: Framework, abrir: rede.Abrir | None = None) -> Download:
+    """O zip da release mais recente. Exige um único zip com o nome esperado e com SHA-256 publicado."""
+    release = rede.baixar_json(_API_ULTIMA % fw.repositorio, abrir)
+    tag = str(release.get("tag_name") or "")
+    padrao = re.compile(fw.asset)
+    assets = [a for a in release.get("assets", []) if isinstance(a, dict) and padrao.match(str(a.get("name", "")))]
+    if len(assets) != 1:
+        raise RedeErro(
+            t("A release {versao} de github.com/{repo} não tem o zip esperado.", versao=tag, repo=fw.repositorio)
+        )
+    asset = assets[0]
+    digest = str(asset.get("digest") or "")
+    if not digest.startswith("sha256:") or not re.fullmatch(r"[0-9a-f]{64}", digest[7:].lower()):
+        raise RedeErro(
+            t(
+                "A release {versao} de github.com/{repo} não publicou o SHA-256 do zip. Sem ele o Mod Manager "
+                "não instala o framework.",
+                versao=tag,
+                repo=fw.repositorio,
+            )
+        )
+    return Download(
+        nome=str(asset.get("name", "")),
+        url=str(asset.get("browser_download_url", "")),
+        tamanho=int(asset.get("size") or 0),
+        repositorio=fw.repositorio,
+        versao=tag,
+        sha256=digest[7:].lower(),
+        publicado=str(release.get("published_at") or ""),
+        # montada aqui, nunca copiada da resposta: o link que o usuário abre é sempre do repositório oficial
+        pagina="https://github.com/%s/releases/tag/%s" % (fw.repositorio, urllib.parse.quote(tag, safe="")),
+    )
+
+
+def validar_download(fw: Framework, download: Download) -> None:
+    """Nunca baixa de outro repositório, de outro endereço, outro zip ou sem hash publicado."""
+    rede.conferir_url(download.url)
+    caminho = urllib.parse.urlsplit(download.url).path.lower()
+    if (
+        download.repositorio != fw.repositorio
+        or not caminho.startswith("/%s/releases/download/" % fw.repositorio.lower())
+        or not re.match(fw.asset, download.nome)
+        or not download.sha256
+        or not 0 < download.tamanho <= TETO_DOWNLOAD
+    ):
+        raise ModManagerErro(t("{nome} não é o zip oficial do {framework}.", nome=download.nome, framework=fw.nome))
+
+
+def baixar(
+    download: Download,
+    destino: Path,
+    progresso: Callable[[int, int], None] | None = None,
+    abrir: rede.Abrir | None = None,
+) -> str:
+    """Baixa e confere tamanho e SHA-256 com o publicado. Devolve o hash calculado."""
+    rede.baixar_arquivo(download.url, destino, download.tamanho, progresso, abrir)
+    calculado = fs.hash_arquivo(destino)
+    if destino.stat().st_size != download.tamanho or calculado != download.sha256:
+        destino.unlink(missing_ok=True)
+        raise RedeErro(t("O SHA-256 do arquivo baixado não confere com o publicado no GitHub. Nada foi instalado."))
+    log.info("%s baixado de %s, sha256 %s conferido", download.nome, download.repositorio, calculado)
+    return calculado
+
+
+# ---- conteúdo -----------------------------------------------------------------------------
+def conferir_conteudo(fw: Framework, definicao: DefinicaoJogo, arquivos: list[str]) -> None:
+    """Regra 3 do topo do módulo. `arquivos` são caminhos relativos (com /) à raiz do jogo."""
+    estranhos = []
+    for rel in arquivos:
+        minusculo = rel.lower()
+        ext = PurePosixPath(minusculo).suffix
+        entrada = _permitido(fw, minusculo)
+        mods = [m for m in definicao.pastas_de_mod if minusculo.startswith(m)]
+        codigo_fora = (ext in _EXT_CODIGO or seguranca.extensao_bloqueada(minusculo)) and minusculo not in fw.nativos
+        # Cairia numa pasta de mod do jogo sem ser a pasta do próprio framework: seria "mod" escondido.
+        em_pasta_de_mod = not all(entrada.startswith(m) for m in mods)
+        if not entrada or codigo_fora or em_pasta_de_mod:
+            estranhos.append(rel)
+    if estranhos:
+        raise PacoteBloqueadoErro(
+            t(
+                "O zip do {framework} tem arquivos fora do esperado: {lista}. Nada foi instalado.",
+                framework=fw.nome,
+                lista=", ".join(sorted(estranhos)[:5]) + (" ..." if len(estranhos) > 5 else ""),
+            )
+        )
+    faltam = sorted(fw.nativos - {a.lower() for a in arquivos})
+    if faltam:
+        raise PacoteBloqueadoErro(
+            t("O zip do {framework} não tem {lista}. Nada foi instalado.", framework=fw.nome, lista=", ".join(faltam))
+        )
+
+
+def preparar(fw: Framework, jogo: JogoInstalado, zip_path: Path, biblioteca: Path, versao: str) -> Addon:
+    """Extrai e confere o zip numa pasta temporária; só depois troca a cópia da biblioteca."""
+    base = biblioteca / PASTA_COPIAS
+    base.mkdir(parents=True, exist_ok=True)
+    temporario = base / (".importando_" + fw.pacote_id)
+    destino = base / fw.pacote_id
+    antigo = base / (".antigo_" + fw.pacote_id)
+    shutil.rmtree(temporario, ignore_errors=True)
+    try:
+        leitor_pacote.extrair_zip(zip_path, temporario)
+        arquivos = sorted(
+            fs.normalizar_relativo(p.relative_to(temporario).as_posix()) for p in temporario.rglob("*") if p.is_file()
+        )
+        if any(fs.e_link(p) for p in temporario.rglob("*")):
+            raise PacoteBloqueadoErro(t("O zip do {framework} tem um link. Nada foi instalado.", framework=fw.nome))
+        conferir_conteudo(fw, jogo.definicao, arquivos)
+    except BaseException:
+        shutil.rmtree(temporario, ignore_errors=True)
+        raise
+    if antigo.exists():
+        shutil.rmtree(antigo)
+    if destino.exists():
+        destino.rename(antigo)  # troca em dois passos: nunca fica sem nenhuma cópia
+    temporario.rename(destino)
+    shutil.rmtree(antigo, ignore_errors=True)
+    return Addon(
+        id=fw.id,
+        nome=fw.nome,
+        pasta_origem=destino,
+        arquivos=tuple(arquivos),
+        autor=fw.repositorio.split("/")[0],
+        versao=versao,
+        descricao=fw.descricao,
+    )

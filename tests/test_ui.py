@@ -317,3 +317,38 @@ def test_lateral_sem_cabecalho_com_poucos_jogos(app, mm, jogo, monkeypatch):
     assert lista.count() == 1 and janela._indice(lista.item(0)) == 0
     assert janela._jogo_atual() == jogo
     janela.close()
+
+
+def test_aba_frameworks_so_no_cyberpunk_e_lista_na_ordem(app, mm, jogo, tmp_path, monkeypatch):
+    from bestafera_modmanager.dominio import catalogo
+    from bestafera_modmanager.dominio.modelos import JogoInstalado, Loja
+    from bestafera_modmanager.ui.executor import Executor
+    from bestafera_modmanager.ui.paginas.frameworks import PaginaFrameworks
+
+    cp = JogoInstalado(catalogo.por_id("cyberpunk2077"), tmp_path / "cp", Loja.STEAM)
+    (cp.pasta / "bin" / "x64").mkdir(parents=True)
+    pagina = PaginaFrameworks(mm, Executor())
+    assert not pagina.aplica_a(jogo) and not pagina.aplica_a(None)  # RE Engine tem a aba REFramework
+    assert pagina.aplica_a(cp)
+
+    pagina.definir_jogo(cp)
+    pagina.atualizar()
+    textos = [pagina.lista.item(i).text() for i in range(pagina.lista.count())]
+    assert [t.split("  ·  ")[0] for t in textos] == [
+        "Cyber Engine Tweaks",
+        "RED4ext",
+        "redscript",
+        "ArchiveXL",
+        "TweakXL",
+        "Codeware",
+    ]
+    assert "Precisa também de: RED4ext, redscript" in textos[3]
+    assert pagina.instalar.isEnabled() and not pagina.desinstalar.isEnabled()  # nada instalado por aqui
+
+    pedidos = []
+    monkeypatch.setattr(mm, "framework_ultima_versao", lambda _j, fw_id: pedidos.append(fw_id) or 1 / 0)
+    monkeypatch.setattr("bestafera_modmanager.ui.dialogos.erro", lambda *_a: pedidos.append("erro"))
+    pagina.lista.setCurrentRow(1)
+    pagina._consultar()
+    _esperar(app, pagina.executor)
+    assert pedidos == ["red4ext", "erro"]  # falha de rede vira mensagem, nunca instala

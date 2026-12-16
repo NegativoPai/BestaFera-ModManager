@@ -171,6 +171,12 @@ def ler(
 
 
 # ---- extração segura ---------------------------------------------------------
+def extrair_zip(zip_path: Path, destino: Path) -> None:
+    """Extração com os mesmos limites dos mods (zip bomba, zip slip, nomes repetidos, disco cheio).
+    Usada também pelos frameworks (nucleo/frameworks.py)."""
+    _extrair_zip(zip_path, destino)
+
+
 def _extrair_zip(zip_path: Path, destino: Path) -> None:
     with zipfile.ZipFile(zip_path) as z:
         infos = [i for i in z.infolist() if not i.is_dir()]
@@ -316,7 +322,16 @@ def _arquivos_do_addon(raiz: Path, excluir: set[Path], regras: seguranca.Regras)
             arquivos.append(rel)
     if regras.avisa_pak_solto:
         _rejeitar_pak(arquivos + recusados)  # .pak solto tem mensagem própria, mais útil
-    # Carregador conhecido (CET, REDmod...) primeiro: dizer o que o pacote é ajuda mais que a lista.
+    # Framework ou carregador conhecido primeiro: dizer o que o pacote é ajuda mais que a lista.
+    frameworks = sorted({n for n in (seguranca.de_framework(r, regras) for r in arquivos + fora + recusados) if n})
+    if frameworks:
+        raise PacoteBloqueadoErro(
+            t(
+                "Este pacote traz arquivos do {nomes}. Frameworks não entram como mod: instale-os pela aba "
+                "Frameworks, que confere a origem e o SHA-256. Nada foi importado.",
+                nomes=", ".join(frameworks),
+            )
+        )
     nomes = sorted({n for n in (seguranca.sem_suporte(r, regras) for r in fora + recusados) if n})
     if nomes:
         raise PacoteBloqueadoErro(

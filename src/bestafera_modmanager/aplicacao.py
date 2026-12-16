@@ -41,6 +41,7 @@ from .nucleo import (
     categorias,
     conferencia,
     detector,
+    frameworks,
     lancador,
     leitor_log,
     reframework,
@@ -50,6 +51,7 @@ from .nucleo.atualizacoes import NovaVersao
 from .nucleo.biblioteca import Biblioteca, MudancaAddon, ResultadoImportacao
 from .nucleo.categorias import Categoria
 from .nucleo.conferencia import RelatorioConferencia
+from .nucleo.frameworks import Framework
 from .nucleo.instalador import Instalador
 from .nucleo.leitor_log import EntradaLog
 from .nucleo.perfis import GerenciadorPerfis
@@ -64,6 +66,7 @@ __all__ = [
     "Categoria",
     "Download",
     "EntradaLog",
+    "Framework",
     "InstaladoNoJogo",
     "ModManager",
     "MudancaAddon",
@@ -77,6 +80,7 @@ __all__ = [
     "SaidaDesinstalacao",
     "Situacao",
     "SituacaoAddon",
+    "SituacaoFramework",
     "Volta",
 ]
 
@@ -108,6 +112,16 @@ class SituacaoAddon:
     @property
     def tem_atualizacao(self) -> bool:
         return self.instalado and not self.orfao and self.addon.versao != self.versao_instalada
+
+
+@dataclass(frozen=True)
+class SituacaoFramework:
+    """Linha da aba Frameworks."""
+
+    framework: Framework
+    situacao: str  # frameworks.AUSENTE, CONFERIDO, SEM_CONFERENCIA ou POR_FORA
+    versao_instalada: str  # tag da release instalada pelo Mod Manager ("" se não foi ele)
+    faltam: tuple[str, ...]  # nomes dos frameworks de que este depende e que não estão no jogo
 
 
 @dataclass(frozen=True)
@@ -384,9 +398,7 @@ class ModManager:
 
     def chaves_com_atualizacao(self, jogo: JogoInstalado) -> list[str]:
         """Addons instalados cuja versão na biblioteca é outra (o REFramework tem aba própria)."""
-        return [
-            s.chave for s in self.situacao(jogo) if s.tem_atualizacao and s.pacote.id not in seguranca.IDS_RESERVADOS
-        ]
+        return [s.chave for s in self.situacao(jogo) if s.tem_atualizacao and not seguranca.id_reservado(s.pacote.id)]
 
     def prever_atualizacoes(self, jogo: JogoInstalado) -> Plano:
         """Uma prévia só para atualizar todos os mods que têm versão nova na biblioteca."""
@@ -404,7 +416,8 @@ class ModManager:
                 vistas.add(chave)
                 linhas.append(SituacaoAddon(pacote, addon, chave, reg is not None, reg.versao if reg else ""))
         for chave, reg in estado.registros.items():
-            if chave not in vistas:
+            # Frameworks (fw-...) ficam na aba Frameworks: a cópia deles não está na lista da biblioteca.
+            if chave not in vistas and not reg.pacote_id.startswith(seguranca.PREFIXO_FRAMEWORK):
                 linhas.append(_linha_orfa(chave, reg))
         return [_com_categoria(linha, manuais.get(linha.chave)) for linha in linhas]
 
@@ -424,8 +437,8 @@ class ModManager:
         return self.prever(jogo, [], [c for c in chaves if c in instalados])
 
     def mods_instalados(self, jogo: JogoInstalado) -> list[str]:
-        """Chaves dos mods instalados, sem o REFramework (que tem aba e botão próprios)."""
-        return [c for c in self._arm.carregar_estado(jogo).registros if c.partition("/")[0] != reframework.PACOTE_ID]
+        """Chaves dos mods instalados, sem o REFramework e os frameworks (que têm aba e botão próprios)."""
+        return [c for c in self._arm.carregar_estado(jogo).registros if not seguranca.id_reservado(c.partition("/")[0])]
 
     def analisar(self, jogo: JogoInstalado, chave: str) -> AnaliseAddon:
         _, addon = self._achar_addon(jogo, chave)
@@ -624,6 +637,67 @@ class ModManager:
             conferido=t("conferido com o publicado") if download.sha256 else t("sem hash publicado"),
         )
         return resultado
+
+    # ---- frameworks (Cyberpunk: CET, RED4ext, redscript...) ---------------------------------
+    def frameworks(self, jogo: JogoInstalado) -> list[SituacaoFramework]:
+        """Frameworks do jogo, na ordem de instalação recomendada (vazio para os jogos do RE Engine)."""
+        estado = self._arm.carregar_estado(jogo)
+        lista = frameworks.frameworks_do_jogo(jogo.definicao)
+        nomes = {f.id: f.nome for f in lista}
+        presentes = {f.id for f in lista if frameworks.presente(jogo, f)}
+        linhas = []
+        for fw in lista:
+            reg = frameworks.registro(estado, fw)
+            linhas.append(
+                SituacaoFramework(
+                    fw,
+                    frameworks.situacao(jogo, fw, estado),
+                    reg.versao if reg else "",
+                    tuple(nomes[d] for d in fw.depende if d not in presentes),
+                )
+            )
+        return linhas
+
+    def framework_ultima_versao(self, jogo: JogoInstalado, framework_id: str) -> Download:
+        return frameworks.ultima_versao(frameworks.achar(jogo.definicao, framework_id))
+
+    def baixar_e_instalar_framework(
+        self,
+        jogo: JogoInstalado,
+        framework_id: str,
+        download: Download,
+        progresso: Callable[[int, int], None] | None = None,
+    ) -> ResultadoInstalacao:
+        """Só da release oficial, com SHA-256 publicado e conferido, e conteúdo na lista do framework."""
+        fw = frameworks.achar(jogo.definicao, framework_id)
+        frameworks.validar_download(fw, download)
+        destino = self._arm.pasta_jogo(jogo) / "downloads" / download.nome
+        sha = frameworks.baixar(download, destino, progresso)
+        addon = frameworks.preparar(fw, jogo, destino, self._arm.pasta_biblioteca(jogo), download.versao)
+        esperado = frameworks.assinatura_nativos(addon.pasta_origem, fw)  # o código que foi conferido
+        resultado = self._instalador.instalar(jogo, fw.pacote_id, addon)
+        estado = self._arm.carregar_estado(jogo)
+        registro = estado.registros[fw.chave]
+        instalado = frameworks.assinatura_nativos(jogo.pasta, fw)
+        registro.verificacao = frameworks.OFICIAL if instalado == esperado else frameworks.NAO_CONFERIDO
+        registro.sha_verificado = instalado
+        self._arm.salvar_estado(jogo, estado)
+        destino.unlink(missing_ok=True)  # a cópia conferida fica na biblioteca; o zip não serve mais
+        self._registrar(
+            jogo,
+            marcar("Baixou e instalou {nome} {versao} de github.com/{repo} (SHA-256 {sha}, conferido com o publicado)"),
+            nome=fw.nome,
+            versao=download.versao,
+            repo=download.repositorio,
+            sha=sha,
+        )
+        return resultado
+
+    def desinstalar_framework(self, jogo: JogoInstalado, framework_id: str) -> list[str]:
+        fw = frameworks.achar(jogo.definicao, framework_id)
+        if fw.chave not in self._arm.carregar_estado(jogo).registros:
+            raise ModManagerErro(t("{nome} não foi instalado pelo Mod Manager.", nome=fw.nome))
+        return self.desinstalar(jogo, fw.chave)
 
     # ---- diagnóstico ----------------------------------------------------------------
     def verificar(self, jogo: JogoInstalado) -> list[Verificacao]:

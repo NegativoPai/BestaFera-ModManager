@@ -85,7 +85,9 @@ def test_catalogo_de_verdade_continua_valido():
         if jogo.motor == Motor.RE_ENGINE:
             assert regras is seguranca.REGRAS_RE_ENGINE
         else:
-            assert regras.pastas_de_mod and not regras.raiz_permitida and not regras.pastas_de_dll
+            assert regras.pastas_de_mod and not regras.raiz_permitida
+            # DLL de mod só dentro de uma pasta de mod (no Cyberpunk, red4ext/plugins/)
+            assert all(any(d.startswith(m) for m in regras.pastas_de_mod) for d in regras.pastas_de_dll)
 
 
 def test_regras_de_outro_motor_sao_fechadas():

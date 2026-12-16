@@ -37,6 +37,7 @@ from .paginas.atividade import PaginaAtividade
 from .paginas.base import Pagina
 from .paginas.configuracoes import PaginaConfiguracoes
 from .paginas.diagnostico import PaginaDiagnostico
+from .paginas.frameworks import PaginaFrameworks
 from .paginas.mods import PaginaMods
 from .paginas.perfis import PaginaPerfis
 from .paginas.reframework import PaginaREFramework
@@ -147,6 +148,7 @@ class JanelaPrincipal(QMainWindow):
             self.mods,
             PaginaPerfis(self.mm, self.executor),
             PaginaREFramework(self.mm, self.executor),
+            PaginaFrameworks(self.mm, self.executor),
             PaginaDiagnostico(self.mm, self.executor),
             PaginaAtividade(self.mm, self.executor),
             self.config,

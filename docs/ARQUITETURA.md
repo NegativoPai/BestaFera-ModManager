@@ -33,6 +33,7 @@ Regra de dependência: `ui → aplicacao → nucleo → infra → dominio`. Nada
 | `nucleo/plano.py` | prévia transparente (arquivo por arquivo) e aplicação em lote (remove antes, instala depois) |
 | `nucleo/instalador.py` | instalar e desinstalar com diário, backup conferido por hash e recuperação |
 | `nucleo/reframework.py` | releases oficiais, SHA-256 publicado conferido, zip próprio comparado com as oficiais |
+| `nucleo/frameworks.py` | frameworks de outros motores (Cyberpunk: CET, RED4ext, redscript, ArchiveXL, TweakXL, Codeware): release oficial com SHA-256 obrigatório e lista exata de arquivos de código |
 | `nucleo/atualizacoes.py` | versão nova do Mod Manager: consulta (desligada por padrão), download do instalador conferido pela assinatura do mantenedor e por SHA-256 (GitHub e SHA256SUMS.txt assinado) e abertura em modo silencioso |
 | `nucleo/assinatura.py`, `infra/ed25519.py` | raiz de confiança do atualizador: assinatura SSHSIG (Ed25519) do SHA256SUMS.txt, com a chave do mantenedor fixa no código ([ASSINATURA.md](ASSINATURA.md)) |
 | `nucleo/app_instalado.py` | o próprio app instalado: acha o desinstalador do Windows e abre instalador ou desinstalador fora do app |
@@ -69,7 +70,16 @@ Regra de dependência: `ui → aplicacao → nucleo → infra → dominio`. Nada
 
 **REFramework conferido**: o registro do REFramework guarda como ele foi conferido (`oficial`, `zip_oficial`
 ou `nao_conferido`) e o SHA-256 do dinput8.dll. A tela só diz "conferido" se o arquivo de agora for o mesmo.
-O id de pacote `reframework` é reservado (`dominio/seguranca.IDS_RESERVADOS`).
+O id de pacote `reframework` é reservado (`dominio/seguranca.IDS_RESERVADOS`), e todo id que começa com `fw-`
+também (`seguranca.id_reservado`), porque é dos frameworks.
+
+**Frameworks** (`nucleo/frameworks.py`, aba Frameworks): rodam código dentro do jogo, então nunca entram como
+mod (o leitor recusa qualquer arquivo das `DefinicaoJogo.pastas_de_framework` e manda para a aba). Só a release
+mais recente do repositório oficial, só com SHA-256 publicado (sem ele, nada é instalado), cada DLL/ASI/EXE do zip
+na lista exata do framework e o resto nas pastas dele; arquivo que cairia numa pasta de mod do jogo recusa o zip.
+O único EXE aceito é o `engine/tools/scc.exe` do redscript, que o jogo roda; o app nunca executa nada. A cópia
+conferida fica em `<biblioteca>/.frameworks/fw-<id>` (fora da lista de mods) e o registro guarda um SHA-256 de
+todos os arquivos de código: a tela só diz "conferido" enquanto eles forem os mesmos.
 
 **Internet** (`infra/rede.py`): só `api.github.com`, `github.com` e os dois domínios de download do GitHub, por HTTPS. O REFramework só é instalado se o SHA-256 bater com o publicado pelo GitHub.
 
@@ -90,10 +100,11 @@ mas só se o caminho bater com o catálogo. Use `jogo.executavel` e `jogo.pasta_
 
 **Regras por motor** (`seguranca.regras_do_jogo`). O RE Engine usa as listas de sempre (arquivos conhecidos do
 REFramework na raiz, DLL só em `reframework/plugins/`, aviso próprio para `.pak` solto). Fora dele a regra é
-fechada: nada solto na raiz, nenhuma DLL e todo arquivo dentro de uma das `DefinicaoJogo.pastas_de_mod`
+fechada: nada solto na raiz e todo arquivo dentro de uma das `DefinicaoJogo.pastas_de_mod`
 (obrigatórias fora do RE Engine; o catálogo nem importa sem elas). Arquivo fora delas recusa o pacote inteiro,
-até `.ini` e `.txt`. Quem lê pacote (`leitor_pacote`, `biblioteca`, `analise`) recebe as regras do jogo da
-biblioteca. Carregadores desses motores (CET, RED4ext, UE4SS) entram depois, cada um com regra e teste próprios.
+até `.ini` e `.txt`. DLL de mod só nas `DefinicaoJogo.pastas_de_dll` (no Cyberpunk, `red4ext/plugins/`, sempre
+com confirmação reforçada na prévia). Quem lê pacote (`leitor_pacote`, `biblioteca`, `analise`) recebe as regras
+do jogo da biblioteca. Os frameworks do jogo ficam em `nucleo/frameworks.py` (acima); UE4SS e outros entram depois.
 
 ## Idiomas
 

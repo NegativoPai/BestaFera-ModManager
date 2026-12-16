@@ -2,7 +2,8 @@
 
 ## Próxima versão
 **Uso**
-- Primeiro jogo fora da RE Engine: **Cyberpunk 2077** (Steam, GOG e Epic), com mods `.archive` em `archive\pc\mod`. Detectado sozinho como os outros, com prévia, backup e hash iguais. Mod que vem só com o arquivo (`roupa.archive` solto no zip) vai sozinho para `archive\pc\mod`. Ainda não instala Cyber Engine Tweaks, RED4ext, redscript, TweakXL nem REDmod: esses pacotes são recusados com o nome do que eles são, sem importar nada. Ainda não foi testado no jogo de verdade.
+- Primeiro jogo fora da RE Engine: **Cyberpunk 2077** (Steam, GOG e Epic), com mods `.archive` em `archive\pc\mod`. Detectado sozinho como os outros, com prévia, backup e hash iguais. Mod que vem só com o arquivo (`roupa.archive` solto no zip) vai sozinho para `archive\pc\mod`. Ainda não foi testado no jogo de verdade.
+- Cyberpunk 2077 com mods de script: aba **Frameworks** nova, que instala Cyber Engine Tweaks, RED4ext, redscript, ArchiveXL, TweakXL e Codeware direto da release oficial de cada um no GitHub, mostrando versão e SHA-256 antes. E a aba Mods passa a aceitar mods Lua do CET (`bin\x64\plugins\cyber_engine_tweaks\mods`), redscript (`r6\scripts`), TweakXL (`r6\tweaks`), Input Loader (`r6\input`) e plugins do RED4ext (`red4ext\plugins`, DLL com confirmação reforçada). O Diagnóstico avisa quando um mod instalado precisa de um framework que não está no jogo. REDmod continua de fora.
 
 **Interface**
 - Lista de jogos na lateral: o nome da loja aparece menor, embaixo do nome do jogo, e com 5 jogos ou mais a lista se agrupa por série (Resident Evil, Monster Hunter, Onimusha, outros).
@@ -15,7 +16,12 @@
 
 **Por dentro (base para jogos de outros motores, #31)**
 - Cada jogo do catálogo pode ter o executável numa subpasta (como `bin\x64` no Cyberpunk) e uma lista fechada de pastas de mod. O app guarda a raiz do jogo e aceita tanto a raiz quanto a pasta do exe ao adicionar um jogo à mão.
-- Regras de segurança por motor: fora do RE Engine nada vai solto na raiz, nenhuma DLL é aceita e qualquer arquivo fora das pastas de mod recusa o pacote inteiro. Nos jogos do RE Engine nada muda.
+- Regras de segurança por motor: fora do RE Engine nada vai solto na raiz, DLL só onde o jogo carrega plugins e qualquer arquivo fora das pastas de mod recusa o pacote inteiro. Nos jogos do RE Engine nada muda.
+
+**Segurança (frameworks, #41)**
+- Um framework nunca entra pela aba Mods: o pacote é recusado com o nome dele e manda para a aba Frameworks.
+- Na aba Frameworks, sem SHA-256 publicado na release não há instalação (não existe "instalar mesmo assim"). Cada DLL, ASI ou EXE do zip tem de estar na lista do framework e o resto nas pastas dele; qualquer coisa fora disso, inclusive um mod escondido no zip, recusa tudo. O único EXE que entra no jogo é o compilador do redscript (`engine\tools\scc.exe`), que o próprio jogo roda.
+- Se um arquivo de código de um framework mudar depois da instalação, a aba e o Diagnóstico deixam de dizer "conferido".
 
 ## 0.3.0
 **Uso**

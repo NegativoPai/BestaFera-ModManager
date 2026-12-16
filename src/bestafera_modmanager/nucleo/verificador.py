@@ -16,7 +16,7 @@ from ..dominio.modelos import EstadoJogo, Gravidade, JogoInstalado, Verificacao
 from ..i18n import t, tn
 from ..infra import arquivos as fs
 from ..infra.armazenamento import Armazenamento
-from . import mods_de_fora, reframework
+from . import frameworks, mods_de_fora, reframework
 from .instalador import Instalador
 
 LOOSE = "LooseFileLoader_Enabled"
@@ -102,6 +102,36 @@ def _checar_reframework(ctx: _Contexto) -> Verificacao | None:
         if precisa
         else t("Necessário para mods de script (Lua). Instale pela aba REFramework."),
     )
+
+
+def _checar_frameworks(ctx: _Contexto) -> Verificacao | None:
+    """Fora do RE Engine: mod de script instalado sem o framework que o roda, ou framework mexido."""
+    faltando = frameworks.faltando_para_mods(ctx.jogo, ctx.estado)
+    if faltando:
+        return Verificacao(
+            t("Mods instalados precisam de frameworks que não estão no jogo"),
+            Gravidade.ERRO,
+            t(
+                "Estes mods não vão rodar sem o framework: {lista}. Instale pela aba Frameworks.",
+                lista="; ".join("%s (%s)" % (fw.nome, mod) for fw, mod in faltando[:5]),
+            ),
+        )
+    mexidos = [
+        fw.nome
+        for fw in frameworks.frameworks_do_jogo(ctx.jogo.definicao)
+        if frameworks.situacao(ctx.jogo, fw, ctx.estado) == frameworks.SEM_CONFERENCIA
+    ]
+    if mexidos:
+        return Verificacao(
+            t("Frameworks sem origem conferida"),
+            Gravidade.AVISO,
+            t(
+                "Os arquivos de código destes frameworks mudaram depois que o Mod Manager os conferiu: {lista}. "
+                "Reinstale pela aba Frameworks.",
+                lista=", ".join(mexidos),
+            ),
+        )
+    return None
 
 
 def _checar_loose(ctx: _Contexto) -> Verificacao | None:
@@ -190,6 +220,7 @@ CHECAGENS: tuple[Callable[[_Contexto], Verificacao | None], ...] = (
     _checar_pendencia,
     _checar_escrita,
     _checar_reframework,
+    _checar_frameworks,
     _checar_loose,
     _checar_atualizacao,
     _checar_integridade,

@@ -75,9 +75,11 @@ JOGOS: tuple[DefinicaoJogo, ...] = (
         Motor.RE_ENGINE,
         "STARFORCE",
     ),
-    # Fora do RE Engine. Cyberpunk 2077: exe em bin/x64 (Steam, GOG e Epic). Só mods .archive em
-    # archive/pc/mod, que o jogo carrega sem carregador nenhum (wiki.redmodding.org). CET, RED4ext,
-    # redscript, TweakXL e REDmod rodam código ou precisam do redMod.exe: recusados com o nome certo.
+    # Fora do RE Engine. Cyberpunk 2077: exe em bin/x64 (Steam, GOG e Epic). Mods .archive em
+    # archive/pc/mod (sem carregador) e mods de script nas pastas de cada framework (Lua do CET,
+    # redscript, TweakXL, Input Loader, plugins do RED4ext). Os frameworks em si só entram pela aba
+    # Frameworks (nucleo/frameworks.py), conferidos pelo SHA-256 da release oficial. REDmod precisa
+    # do redMod.exe e fica de fora.
     DefinicaoJogo(
         "cyberpunk2077",
         "Cyberpunk 2077",
@@ -85,15 +87,30 @@ JOGOS: tuple[DefinicaoJogo, ...] = (
         1091500,
         Motor.REDENGINE,
         subpasta_executavel="bin/x64",
-        pastas_de_mod=("archive/pc/mod/",),
+        pastas_de_mod=(
+            "archive/pc/mod/",
+            "bin/x64/plugins/cyber_engine_tweaks/mods/",  # mods Lua do CET
+            "r6/scripts/",  # redscript (.reds)
+            "r6/tweaks/",  # TweakXL (.yaml, .tweak)
+            "r6/input/",  # Input Loader (.xml)
+            "red4ext/plugins/",  # plugins do RED4ext (DLL, com confirmação reforçada)
+        ),
         pasta_para_soltos="archive/pc/mod/",
         extensoes_soltas=(".archive", ".xl"),
-        pastas_sem_suporte=(
-            ("bin/x64/", "Cyber Engine Tweaks"),  # CET e outros plugins ficam ao lado do exe
+        pastas_de_dll=("red4ext/plugins/",),
+        extensoes_script=(".reds",),
+        pastas_de_framework=(
+            ("bin/x64/", "Cyber Engine Tweaks / RED4ext"),  # version.dll, winmm.dll e plugins ao lado do exe
             ("red4ext/", "RED4ext"),
-            ("r6/scripts/", "redscript"),
-            ("r6/tweaks/", "TweakXL"),
-            ("r6/input/", "Input Loader"),
+            ("engine/tools/", "redscript"),
+            ("engine/config/base/", "redscript"),
+            ("r6/config/", "redscript"),
+            # Plugins do RED4ext que o app instala como framework (o resto de red4ext/plugins/ é mod).
+            ("red4ext/plugins/archivexl/", "ArchiveXL"),
+            ("red4ext/plugins/tweakxl/", "TweakXL"),
+            ("red4ext/plugins/codeware/", "Codeware"),
+        ),
+        pastas_sem_suporte=(
             ("mods/", "REDmod"),
             ("engine/", "engine/config (.ini)"),
         ),
