@@ -99,8 +99,9 @@ class Instalador:
         estado = self._arm.carregar_estado(jogo)
         propria = chave_addon(pacote_id, addon.id)
         achados = {}
+        donos = estado.indice_donos()
         for passo in planejar(addon, jogo.loja):
-            dono = estado.dono_de(passo.destino_rel)
+            dono = donos.get(passo.destino_rel.casefold())
             if dono and dono != propria:
                 achados[passo.destino_rel] = dono
         return achados
@@ -216,11 +217,21 @@ class Instalador:
                         raise ModManagerErro(
                             t("O backup de {arquivo} não conferiu. Nada foi instalado.", arquivo=passo.destino_rel)
                         )
-                fs.copiar(addon.pasta_origem / passo.origem_rel, destino)
+                gravado = fs.copiar(addon.pasta_origem / passo.origem_rel, destino)
+                if gravado != entrada["hash_novo"]:
+                    # O arquivo da biblioteca mudou no meio. O que foi gravado é nosso (o hash veio da
+                    # própria cópia), então o desfazer pode tirá-lo: anota o hash real antes de abortar.
+                    entrada["hash_novo"] = gravado
+                    raise ModManagerErro(
+                        t(
+                            "O pacote mudou durante a instalação ({arquivo}). Nada foi instalado.",
+                            arquivo=passo.destino_rel,
+                        )
+                    )
                 registro.arquivos.append(
                     ArquivoInstalado(
                         passo.destino_rel,
-                        fs.hash_arquivo(destino),
+                        gravado,  # hash calculado na cópia: não precisa reler o arquivo do jogo
                         passo.destino_rel if entrada["existia"] else None,
                         entrada["hash_original"],
                     )

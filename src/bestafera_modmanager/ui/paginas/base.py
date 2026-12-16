@@ -77,7 +77,10 @@ class Pagina(QWidget):
         self.executor.rodar(descricao, funcao, ok, falha)
 
     def revisar_e_aplicar(
-        self, gerar_plano: Callable[[], Plano], ao_terminar: Callable[[], None] | None = None
+        self,
+        gerar_plano: Callable[[], Plano],
+        ao_terminar: Callable[[], None] | None = None,
+        aplicar: Callable[[Plano], ResultadoAplicacao] | None = None,
     ) -> None:
         """Fluxo único de mudança no jogo: monta o plano, mostra a prévia e só aplica se o usuário confirmar."""
         jogo = self.jogo
@@ -92,7 +95,7 @@ class Pagina(QWidget):
                 return
             self.rodar(
                 t("Aplicando mudanças..."),
-                lambda: self.mm.aplicar(jogo, plano),
+                lambda: aplicar(plano) if aplicar else self.mm.aplicar(jogo, plano),
                 ao_concluir=lambda r: (self._relatar(r), ao_terminar and ao_terminar(), self.jogo_alterado.emit()),
             )
 

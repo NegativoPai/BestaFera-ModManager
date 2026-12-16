@@ -11,7 +11,7 @@ from PySide6.QtCore import Qt
 from PySide6.QtGui import QColor
 from PySide6.QtWidgets import QListWidget, QListWidgetItem, QScrollArea, QVBoxLayout, QWidget
 
-from ...aplicacao import EntradaLog, ModManager
+from ...aplicacao import EntradaLog, ModManager, RelatorioConferencia
 from ...dominio.modelos import JogoInstalado, Verificacao
 from ...i18n import marcar, t
 from .. import dialogos, tema
@@ -43,6 +43,14 @@ class PaginaDiagnostico(Pagina):
             t("Remove tudo que o Mod Manager instalou neste jogo e devolve os arquivos originais."),
         )
         restaurar.clicked.connect(self._restaurar)
+        conferir = botao(
+            t("Conferir arquivos dos mods"),
+            dica=t(
+                "Lê cada arquivo de mod no jogo e cada original no backup e compara com o SHA-256 da "
+                "instalação. Não muda nada. Pode demorar em mods grandes."
+            ),
+        )
+        conferir.clicked.connect(self._conferir_arquivos)
 
         self.cartoes = QWidget()
         self.lista_cartoes = QVBoxLayout(self.cartoes)
@@ -58,7 +66,7 @@ class PaginaDiagnostico(Pagina):
         layout = QVBoxLayout(self)
         layout.setContentsMargins(16, 14, 16, 14)
         layout.setSpacing(10)
-        layout.addLayout(linha(verificar, restaurar))
+        layout.addLayout(linha(verificar, conferir, restaurar))
         layout.addWidget(rolagem, 3)
         layout.addWidget(rotulo(t("Erros recentes no log do REFramework"), "secao"))
         layout.addWidget(self.log, 2)
@@ -149,6 +157,34 @@ class PaginaDiagnostico(Pagina):
             lambda: self.mm.corrigir(jogo, codigo),
             ao_concluir=lambda msg: (self.mensagem.emit(msg), self.jogo_alterado.emit()),
         )
+
+    def _conferir_arquivos(self) -> None:
+        jogo = self.jogo
+        if not jogo:
+            return
+        self.executor.rodar(
+            t("Conferindo arquivos dos mods..."),
+            lambda progresso: self.mm.conferir_arquivos(jogo, progresso),
+            self.se_ainda_for(jogo, self._mostrar_conferencia),
+            lambda m: dialogos.erro(self, m),
+            lambda feito, total: self.mensagem.emit(
+                t("Conferindo arquivo {feito} de {total}...", feito=feito, total=total)
+            ),
+        )
+
+    def _mostrar_conferencia(self, rel: RelatorioConferencia) -> None:
+        jogo = self.jogo
+        afetados = rel.para_reinstalar
+        if not jogo or not afetados:
+            dialogos.info(self, rel.resumo(), t("Conferir arquivos dos mods"))
+            return
+        pergunta = (
+            rel.resumo()
+            + "\n\n"
+            + t("Reinstalar {n} mod(s) afetado(s)? Você vê a prévia antes de qualquer arquivo mudar.", n=len(afetados))
+        )
+        if dialogos.confirmar(self, pergunta, t("Conferir arquivos dos mods"), sim=t("Ver prévia")):
+            self.revisar_e_aplicar(lambda: self.mm.prever_reinstalacao(jogo, afetados), ao_terminar=self.atualizar)
 
     def _restaurar(self) -> None:
         jogo = self.jogo

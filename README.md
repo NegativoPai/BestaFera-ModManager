@@ -14,7 +14,7 @@ A transparent, safety-first mod manager for Windows games, by **NegativoPai**. I
 - **Updates from inside the app.** When a new version is out, it shows what's new and, if you click Update, downloads the installer, checks the maintainer's signature and the SHA-256 and reopens on the new version. Mods, backups and settings stay put.
 - **No leftovers.** Uninstalling asks whether to restore your games or keep the mods, then removes the program, the shortcuts and the data folder.
 - **Plays nice with other managers.** Mods installed by another manager or by hand are detected and never overwritten without a backup.
-- Categories (scripts, models, textures, sounds, text), one-click install and uninstall per mod, packages with modinfo.ini (works with mods made for Fluffy Mod Manager), profiles, diagnostics with one-click fixes, accent color and interface size, Steam, Game Pass, Epic and GOG detection, English, Brazilian Portuguese and Latin American Spanish.
+- Categories (scripts, models, textures, sounds, text), one-click install and uninstall per mod, packages with modinfo.ini (works with mods made for Fluffy Mod Manager), profiles, "Undo last apply", "Update all" (a new version is recognized even with a different file name, Nexus style included), "Verify mod files" by SHA-256, diagnostics with one-click fixes, accent color and interface size, Steam, Game Pass, Epic and GOG detection, English, Brazilian Portuguese and Latin American Spanish.
 
 ## Install
 
@@ -67,7 +67,7 @@ Gerenciador de mods para jogos de Windows, transparente e com segurança em prim
 - **Atualiza por dentro do app.** Quando sai versão nova, ele mostra as novidades e, se você clicar em Atualizar, baixa o instalador, confere a assinatura do mantenedor e o SHA-256 e abre de novo na versão nova. Mods, backups e configurações continuam como estão.
 - **Sem resto no PC.** Ao desinstalar, ele pergunta se devolve os jogos ao original ou mantém os mods, e depois apaga o programa, os atalhos e a pasta de dados.
 - **Convive com outros gerenciadores.** Mods instalados por outro gerenciador ou à mão são reconhecidos e nunca substituídos sem backup.
-- Categorias (scripts, modelos, texturas, sons, textos), instalar e desinstalar cada mod com um clique, pacotes com modinfo.ini (funciona com mods feitos para o Fluffy Mod Manager), perfis, diagnóstico com correção em um clique, cor de destaque e tamanho da interface, detecção na Steam, no Game Pass, na Epic e no GOG, português, inglês e espanhol.
+- Categorias (scripts, modelos, texturas, sons, textos), instalar e desinstalar cada mod com um clique, pacotes com modinfo.ini (funciona com mods feitos para o Fluffy Mod Manager), perfis, "Desfazer última aplicação", "Atualizar todos" (a versão nova é reconhecida mesmo com outro nome de arquivo, inclusive no padrão do Nexus), "Conferir arquivos dos mods" pelo SHA-256, diagnóstico com correção em um clique, cor de destaque e tamanho da interface, detecção na Steam, no Game Pass, na Epic e no GOG, português, inglês e espanhol.
 
 **Instalar:** baixe o `BestaFera-ModManager-x.y.z-Setup.exe` em [Releases](../../releases). Instala só para o seu usuário, sem pedir administrador. Cada release é gerada pelo GitHub Actions a partir deste código, com `SHA256SUMS.txt` assinado pelo mantenedor (`SHA256SUMS.txt.sig`, veja [docs/ASSINATURA.md](docs/ASSINATURA.md)) e atestado de origem (comando acima).
 

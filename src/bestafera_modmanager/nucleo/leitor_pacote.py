@@ -54,16 +54,19 @@ def importar(
     pacote_id: str | None = None,
     nome: str | None = None,
     validar: Validador | None = None,
+    id_existente: Callable[[Pacote, str], str | None] | None = None,
 ) -> Pacote:
     """Copia/extrai o pacote para a biblioteca e devolve o Pacote lido de lá.
 
-    O id do pacote vem, nesta ordem: do argumento, do nome do mod base (modinfo sem
-    AddonFor; assim a v9.7 substitui a v9.6 em vez de virar outro pacote) ou do nome
-    do arquivo. `validar` roda ANTES de substituir a cópia antiga: se levantar erro,
-    a biblioteca fica como estava."""
+    O id do pacote vem, nesta ordem: do argumento, de `id_existente` (um pacote da
+    biblioteca que é versão anterior deste, veja `identidade`), do nome do mod base
+    (modinfo sem AddonFor; assim a v9.7 substitui a v9.6 em vez de virar outro pacote)
+    ou do nome do arquivo. `validar` roda ANTES de substituir a cópia antiga: se levantar
+    erro, a biblioteca fica como estava."""
     if not origem.exists():
         raise PacoteInvalidoErro(t("Arquivo não encontrado: {caminho}", caminho=origem))
-    nome = nome or (origem.stem if origem.is_file() else origem.name)
+    exibir = nome or nome_legivel(origem.stem if origem.is_file() else origem.name)
+    nome = nome or (origem.stem if origem.is_file() else origem.name)  # id e identidade: o nome inteiro
     temporario = biblioteca / (".importando_" + slug(nome))
     if temporario.exists():
         shutil.rmtree(temporario)
@@ -75,16 +78,18 @@ def importar(
         else:
             raise PacoteInvalidoErro(t("Formato não suportado: use .zip ou uma pasta ({nome}).", nome=origem.name))
         _recusar_programas(temporario)
-        provisorio = ler(temporario, "tmp", nome=nome)
-        pacote_id = pacote_id or _id_do_pacote(provisorio, nome)
-        pacote = ler(temporario, pacote_id, nome=nome)
+        provisorio = ler(temporario, "tmp", nome=exibir)
+        pacote_id = pacote_id or (id_existente and id_existente(provisorio, nome)) or _id_do_pacote(provisorio, nome)
+        pacote = ler(temporario, pacote_id, nome=exibir)
         if validar:
             validar(pacote)
     except BaseException:
         shutil.rmtree(temporario, ignore_errors=True)
         raise
     destino = biblioteca / pacote_id
-    gravar_json_atomico(temporario / METADADOS, {"nome": pacote.nome, "origem": origem.name})
+    gravar_json_atomico(
+        temporario / METADADOS, {"nome": pacote.nome, "origem": origem.name, "identidade": identidade(pacote, nome)}
+    )
     antigo = biblioteca / (".antigo_" + pacote_id)
     if antigo.exists():
         shutil.rmtree(antigo)
@@ -93,6 +98,45 @@ def importar(
     temporario.rename(destino)
     shutil.rmtree(antigo, ignore_errors=True)
     return ler(destino, pacote_id)
+
+
+# Nome de arquivo do Nexus Mods: "<nome>-<id do mod>-<versão em partes>-<data unix>",
+# por exemplo "Meu Mod-123-1-2-1700000000". O id do mod não muda entre versões.
+_NEXUS = re.compile(r"^(?P<nome>.+?)-(?P<mod>\d+)(?:-[0-9A-Za-z]+)*-(?P<data>\d{9,11})$")
+
+
+def nome_legivel(nome_arquivo: str) -> str:
+    """Nome para mostrar: "Lanterna-10-1-1-1800000000" (padrão do Nexus) vira "Lanterna".
+    Só a exibição muda; o id do pacote continua vindo do nome inteiro do arquivo."""
+    nexus = _NEXUS.match(nome_arquivo)
+    return nexus.group("nome").strip() or nome_arquivo if nexus else nome_arquivo
+
+
+def identidade(pacote: Pacote, nome_arquivo: str) -> str:
+    """O que faz duas importações serem VERSÕES do mesmo mod (e não dois mods diferentes).
+
+    Em ordem de confiança:
+    - "modinfo:<nome>|<autor>": um único mod base com modinfo.ini (nome e autor juntos,
+      para dois mods de autores diferentes com o mesmo nome não se misturarem);
+    - "nexus:<id do mod>:<nome>": nome de arquivo no padrão do Nexus Mods;
+    - "arquivo:<nome do arquivo>": o comportamento de antes (mesmo nome de arquivo).
+    Nunca decide por número solto no fim do nome: "Pack 2" pode ser outro mod."""
+    bases = [a for a in pacote.addons if not a.addon_de]
+    if len(bases) == 1 and bases[0].pasta_origem.joinpath(MODINFO).is_file():
+        return "modinfo:%s|%s" % (slug(bases[0].nome), slug(bases[0].autor) if bases[0].autor else "")
+    nexus = _NEXUS.match(nome_arquivo)
+    if nexus:
+        return "nexus:%s:%s" % (nexus.group("mod"), slug(nexus.group("nome")))
+    return "arquivo:" + slug(nome_arquivo)
+
+
+def identidade_salva(pasta_pacote: Path, pacote: Pacote) -> str:
+    """Identidade de um pacote que já está na biblioteca (importações antigas não a gravavam)."""
+    dados = ler_json(pasta_pacote / METADADOS, {})
+    if isinstance(dados, dict) and isinstance(dados.get("identidade"), str):
+        return dados["identidade"]
+    origem = dados.get("origem") if isinstance(dados, dict) else None
+    return identidade(pacote, Path(origem).stem if isinstance(origem, str) and origem else pasta_pacote.name)
 
 
 def id_vem_do_mod_base(pacote: Pacote) -> bool:
@@ -247,10 +291,14 @@ def ler_modinfo(caminho: Path) -> dict[str, str]:
 
 def _arquivos_do_addon(raiz: Path, excluir: set[Path]) -> tuple[str, ...]:
     arquivos, recusados = [], []
-    for p in sorted(raiz.rglob("*")):
+    todos = sorted(raiz.rglob("*"))
+    # Pastas de addons aninhados, tiradas da mesma varredura: antes, cada arquivo perguntava
+    # ao disco se havia modinfo.ini em cada pasta acima dele (centenas de milhares de consultas).
+    aninhados = {p.parent for p in todos if p.name.lower() == MODINFO and p.parent != raiz and p.is_file()}
+    for p in todos:
         if not p.is_file() or p in excluir or p.name.lower() in IGNORAR:
             continue
-        if _tem_modinfo_entre(p, raiz):
+        if _dentro_de(p, raiz, aninhados):
             continue  # pertence a um addon aninhado
         rel = normalizar_relativo(p.relative_to(raiz).as_posix())
         categoria = seguranca.classificar(rel)
@@ -272,11 +320,11 @@ def _arquivos_do_addon(raiz: Path, excluir: set[Path]) -> tuple[str, ...]:
     return tuple(arquivos)
 
 
-def _tem_modinfo_entre(arquivo: Path, raiz: Path) -> bool:
-    """True se o arquivo está dentro de uma subpasta que é outro addon."""
+def _dentro_de(arquivo: Path, raiz: Path, aninhados: set[Path]) -> bool:
+    """True se o arquivo está dentro de uma subpasta (abaixo de raiz) que é outro addon."""
     pasta = arquivo.parent
-    while pasta != raiz:
-        if (pasta / MODINFO).exists():
+    while pasta != raiz and pasta != pasta.parent:
+        if pasta in aninhados:
             return True
         pasta = pasta.parent
     return False

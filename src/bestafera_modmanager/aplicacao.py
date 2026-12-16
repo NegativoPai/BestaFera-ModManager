@@ -16,6 +16,7 @@ from enum import IntEnum
 from pathlib import Path
 
 from . import __version__
+from .dominio import seguranca
 from .dominio.erros import ModManagerErro
 from .dominio.modelos import (
     Addon,
@@ -33,15 +34,27 @@ from .i18n import marcar, t
 from .infra import arquivos as fs
 from .infra import instancia, rede
 from .infra.armazenamento import Armazenamento
-from .nucleo import analise, app_instalado, atualizacoes, categorias, detector, lancador, leitor_log, reframework
+from .nucleo import (
+    analise,
+    app_instalado,
+    atualizacoes,
+    categorias,
+    conferencia,
+    detector,
+    lancador,
+    leitor_log,
+    reframework,
+)
 from .nucleo.analise import AnaliseAddon
 from .nucleo.atualizacoes import NovaVersao
-from .nucleo.biblioteca import Biblioteca
+from .nucleo.biblioteca import Biblioteca, MudancaAddon, ResultadoImportacao
 from .nucleo.categorias import Categoria
+from .nucleo.conferencia import RelatorioConferencia
 from .nucleo.instalador import Instalador
 from .nucleo.leitor_log import EntradaLog
 from .nucleo.perfis import GerenciadorPerfis
 from .nucleo.plano import Acao, Planejador, Plano, ResultadoAplicacao, Situacao
+from .nucleo.pontos import GerenciadorPontos, Volta
 from .nucleo.reframework import Download
 from .nucleo.verificador import Verificador
 
@@ -53,14 +66,18 @@ __all__ = [
     "EntradaLog",
     "InstaladoNoJogo",
     "ModManager",
+    "MudancaAddon",
     "NovaVersao",
     "PacoteSemUso",
     "Plano",
+    "RelatorioConferencia",
     "ResultadoAplicacao",
+    "ResultadoImportacao",
     "ResultadoInstalacao",
     "SaidaDesinstalacao",
     "Situacao",
     "SituacaoAddon",
+    "Volta",
 ]
 
 log = logging.getLogger(__name__)
@@ -130,6 +147,7 @@ class ModManager:
         self._biblioteca = Biblioteca(self._arm)
         self._instalador = Instalador(self._arm)
         self._perfis = GerenciadorPerfis(self._arm)
+        self._pontos = GerenciadorPontos(self._arm)
         self._verificador = Verificador(self._arm)
         self._planejador = Planejador(self._arm, self._instalador, self._achar_addon)
         self._zips_oficiais: dict[Path, str] = {}  # cópia privada do zip escolhido -> SHA-256 conferido
@@ -312,7 +330,12 @@ class ModManager:
 
     # ---- mods -----------------------------------------------------------------
     def importar(self, jogo: JogoInstalado, origem: Path) -> Pacote:
-        pacote = self._biblioteca.importar(jogo, origem)
+        return self.importar_com_novidades(jogo, origem).pacote
+
+    def importar_com_novidades(self, jogo: JogoInstalado, origem: Path) -> ResultadoImportacao:
+        """Importa para a biblioteca. Se for versão nova de um pacote que já estava lá, diz o que muda."""
+        resultado = self._biblioteca.importar_com_novidades(jogo, origem)
+        pacote = resultado.pacote
         sha = fs.hash_arquivo(origem) if origem.is_file() else ""
         self._registrar(
             jogo,
@@ -322,7 +345,43 @@ class ModManager:
             origem=origem.name,
             sha=("SHA-256 " + sha) if sha else "",
         )
-        return pacote
+        if resultado.e_atualizacao and resultado.substituiu != origem.name:
+            self._registrar(
+                jogo,
+                marcar("{origem} substituiu {anterior} na biblioteca (versão nova do mesmo mod)"),
+                origem=origem.name,
+                anterior=resultado.substituiu,
+            )
+        return resultado
+
+    def conferir_arquivos(
+        self, jogo: JogoInstalado, progresso: Callable[[int, int], None] | None = None
+    ) -> RelatorioConferencia:
+        """Confere pelo SHA-256 os arquivos dos mods no jogo e os originais no backup. Só lê."""
+        rel = conferencia.conferir(self._arm, jogo, progresso)
+        self._registrar(
+            jogo,
+            marcar("Conferiu {n} arquivo(s) de mod e {b} original(is) no backup: {p} problema(s)"),
+            n=rel.arquivos,
+            b=rel.backups,
+            p=len(rel.achados),
+        )
+        return rel
+
+    def prever_reinstalacao(self, jogo: JogoInstalado, chaves: list[str]) -> Plano:
+        """Prévia para reinstalar addons afetados (arquivo sumido ou trocado no jogo)."""
+        instalados = self._arm.carregar_estado(jogo).registros
+        return self.prever(jogo, [c for c in chaves if c in instalados], [])
+
+    def chaves_com_atualizacao(self, jogo: JogoInstalado) -> list[str]:
+        """Addons instalados cuja versão na biblioteca é outra (o REFramework tem aba própria)."""
+        return [
+            s.chave for s in self.situacao(jogo) if s.tem_atualizacao and s.pacote.id not in seguranca.IDS_RESERVADOS
+        ]
+
+    def prever_atualizacoes(self, jogo: JogoInstalado) -> Plano:
+        """Uma prévia só para atualizar todos os mods que têm versão nova na biblioteca."""
+        return self.prever(jogo, self.chaves_com_atualizacao(jogo), [])
 
     def situacao(self, jogo: JogoInstalado) -> list[SituacaoAddon]:
         """Addons da biblioteca + instalados cujo pacote saiu dela (para poder desinstalar)."""
@@ -369,7 +428,13 @@ class ModManager:
     def prever(self, jogo: JogoInstalado, instalar: list[str], remover: list[str]) -> Plano:
         return self._planejador.prever(jogo, instalar, remover)
 
-    def aplicar(self, jogo: JogoInstalado, plano: Plano) -> ResultadoAplicacao:
+    def aplicar(self, jogo: JogoInstalado, plano: Plano, guardar_ponto: bool = True) -> ResultadoAplicacao:
+        """Aplica um plano já revisado. Antes, guarda um ponto de restauração (para "Desfazer")."""
+        if guardar_ponto and any(not i.impedimento for i in plano.itens):
+            try:
+                self._pontos.guardar(jogo)
+            except OSError:
+                log.exception("nao deu para guardar o ponto de restauracao")  # não impede a aplicação
         res = self._planejador.aplicar(jogo, plano)
         feitos = set(res.feitos)
         for item in plano.itens:
@@ -389,6 +454,23 @@ class ModManager:
                 )
         for falha in res.falhas:
             self._registrar(jogo, marcar("Falhou: {detalhe}"), detalhe=falha)
+        return res
+
+    # ---- desfazer a última aplicação ----------------------------------------------------
+    def descrever_desfazer(self, jogo: JogoInstalado) -> Volta | None:
+        """O que "Desfazer a última aplicação" faria agora (None: não há ponto guardado)."""
+        na_biblioteca = {s.chave: s.addon.versao for s in self.situacao(jogo) if not s.orfao}
+        return self._pontos.volta(jogo, na_biblioteca)
+
+    def prever_desfazer(self, jogo: JogoInstalado, volta: Volta) -> Plano:
+        return self.prever(jogo, volta.instalar, volta.remover)
+
+    def aplicar_desfazer(self, jogo: JogoInstalado, plano: Plano, volta: Volta) -> ResultadoAplicacao:
+        """Volta ao ponto. Se tudo deu certo, o ponto sai da lista (o próximo Desfazer vai mais para trás)."""
+        res = self.aplicar(jogo, plano, guardar_ponto=False)
+        if not res.falhas:
+            self._pontos.descartar_ultimo(jogo, volta.ponto)
+        self._registrar(jogo, marcar("Desfez a última aplicação ({n} mudança(s))"), n=len(res.feitos))
         return res
 
     def restaurar_original(self, jogo: JogoInstalado) -> Plano:

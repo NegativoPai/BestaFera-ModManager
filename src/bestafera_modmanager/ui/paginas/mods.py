@@ -33,13 +33,13 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from ...aplicacao import AnaliseAddon, Categoria, ModManager, Plano, SituacaoAddon
+from ...aplicacao import AnaliseAddon, Categoria, ModManager, Plano, ResultadoImportacao, SituacaoAddon, Volta
 from ...dominio.modelos import JogoInstalado
 from ...i18n import marcar, t
 from ...nucleo.categorias import NOMES as NOMES_CATEGORIA
 from .. import dialogos, tema
 from ..executor import Executor
-from ..widgets import EstadoVazio, Selo, abrir_pasta, botao, dica_segura, rotulo, tamanho_legivel
+from ..widgets import EstadoVazio, Selo, abrir_pasta, botao, dica_segura, quando_legivel, rotulo, tamanho_legivel
 from .base import Pagina
 
 _PAPEL_CHAVE = Qt.ItemDataRole.UserRole
@@ -86,10 +86,11 @@ class PaginaMods(Pagina):
         menu.addAction(t("Arquivo .zip..."), self._importar_zip)
         menu.addAction(t("Pasta..."), self._importar_pasta)
         importar.setMenu(menu)
+        importar.setToolTip(t("Dica: arraste um .zip para esta janela"))
         self.busca = QLineEdit()
         self.busca.setPlaceholderText(t("Buscar por nome ou autor"))
         self.busca.setClearButtonEnabled(True)
-        self.busca.setMinimumWidth(240)
+        self.busca.setMinimumWidth(140)
         self.busca.setMaximumWidth(320)
         self.busca.textChanged.connect(self._filtrar)
         self.filtro = QComboBox()
@@ -97,19 +98,33 @@ class PaginaMods(Pagina):
             [t("Todos"), t("Instalados"), t("Não instalados"), t("Com atualização"), t("Mudanças pendentes")]
         )
         self.filtro.currentIndexChanged.connect(self._filtrar)
-        topo = QHBoxLayout()
-        topo.addWidget(importar)
-        topo.addSpacing(8)
-        topo.addWidget(self.busca)
-        topo.addWidget(self.filtro)
-        topo.addStretch(1)
-        topo.addWidget(rotulo(t("Dica: arraste um .zip para esta janela"), "apagado"))
-        self.desinstalar_todos = botao(t("Desinstalar todos..."))
+        self.atualizar_todos = botao(t("Atualizar todos..."), "primario")
+        self.atualizar_todos.setToolTip(
+            t("Leva para o jogo a versão nova de todos os mods que têm atualização, numa prévia só.")
+        )
+        self.atualizar_todos.clicked.connect(self._atualizar_todos)
+        self.atualizar_todos.hide()
+        # Ações de lote num menu: na janela mínima (980 px) e em espanhol, botões soltos não cabiam.
+        self.mais = botao(t("Mais"))
+        menu_mais = QMenu(self.mais)
+        menu_mais.setToolTipsVisible(True)
+        self.desfazer = menu_mais.addAction(t("Desfazer última aplicação..."), self._desfazer)
+        self.desfazer.setToolTip(
+            t("Volta os mods para como estavam antes do último Aplicar, com prévia. Guarda os 10 últimos.")
+        )
+        self.desinstalar_todos = menu_mais.addAction(t("Desinstalar todos..."), self._desinstalar_todos)
         self.desinstalar_todos.setToolTip(
             t("Tira do jogo todos os mods instalados pelo Mod Manager. O REFramework fica (ele tem aba própria).")
         )
-        self.desinstalar_todos.clicked.connect(self._desinstalar_todos)
-        topo.addWidget(self.desinstalar_todos)
+        self.mais.setMenu(menu_mais)
+        topo = QHBoxLayout()
+        topo.addWidget(importar)
+        topo.addSpacing(8)
+        topo.addWidget(self.busca, 1)
+        topo.addWidget(self.filtro)
+        topo.addStretch(1)
+        topo.addWidget(self.atualizar_todos)
+        topo.addWidget(self.mais)
 
         self.categorias = QListWidget()
         self.categorias.setObjectName("categorias")
@@ -124,6 +139,9 @@ class PaginaMods(Pagina):
         cab.setSectionResizeMode(_COL_NOME, QHeaderView.ResizeMode.Stretch)
         for col in (_COL_VERSAO, _COL_AUTOR, _COL_ESTADO):
             cab.setSectionResizeMode(col, QHeaderView.ResizeMode.ResizeToContents)
+        # "actualización disponible" espremia a coluna do nome até sumir na janela mínima:
+        # a lista ganha prioridade de largura sobre o painel de detalhes.
+        self.arvore.setMinimumWidth(380)
         self.arvore.itemChanged.connect(self._ao_marcar)
         self.arvore.itemDoubleClicked.connect(self._duplo_clique)
         self.arvore.currentItemChanged.connect(lambda atual, _ant: self._mostrar_detalhes(atual))
@@ -277,6 +295,10 @@ class PaginaMods(Pagina):
         self.pilha.setCurrentIndex(1 if linhas else 0)
         self._preencher_categorias()
         self.desinstalar_todos.setEnabled(any(s.instalado for s in linhas))
+        com_atualizacao = sum(1 for s in linhas if s.tem_atualizacao)
+        self.atualizar_todos.setText(t("Atualizar todos ({n})...", n=com_atualizacao))
+        self.atualizar_todos.setVisible(com_atualizacao > 0)
+        self.atualizar_todos.setMinimumWidth(self.atualizar_todos.sizeHint().width())  # o texto nunca é cortado
         self._filtrar()
         self._atualizar_barra()
         self._mostrar_detalhes(self.arvore.currentItem())
@@ -330,6 +352,7 @@ class PaginaMods(Pagina):
         else:
             texto, cor = "", tema.TEXTO_FRACO
         item.setText(_COL_ESTADO, texto)
+        item.setToolTip(_COL_ESTADO, texto)
         item.setForeground(_COL_ESTADO, QBrush(QColor(cor)))
         fonte = item.font(_COL_ESTADO)
         fonte.setItalic(cor == tema.DESTAQUE)
@@ -582,6 +605,57 @@ class PaginaMods(Pagina):
 
         self.rodar(t("Preparando..."), gerar, ao_concluir=self.se_ainda_for(jogo, confirmar), recarregar=False)
 
+    def _desfazer(self) -> None:
+        jogo = self.jogo
+        if jogo:
+            self.rodar(
+                t("Preparando..."),
+                lambda: self.mm.descrever_desfazer(jogo),
+                ao_concluir=self.se_ainda_for(jogo, self._confirmar_desfazer),
+                recarregar=False,
+            )
+
+    def _confirmar_desfazer(self, volta: Volta | None) -> None:
+        jogo = self.jogo
+        if not jogo:
+            return
+        if volta is None:
+            dialogos.info(self, t("Ainda não há nada para desfazer neste jogo."), t("Desfazer"))
+            return
+        quando = quando_legivel(volta.ponto.quando)
+        linhas = [
+            t(
+                "Voltar para como estava em {quando}: {i} para instalar e {r} para desinstalar.",
+                quando=quando,
+                i=len(volta.instalar),
+                r=len(volta.remover),
+            )
+        ]
+        for chave, antes, agora in volta.versoes_perdidas:
+            linhas.append(
+                t(
+                    "• {mod}: a versão {antes} não está mais na biblioteca; fica a {agora}.",
+                    mod=chave,
+                    antes=antes or "?",
+                    agora=agora or "?",
+                )
+            )
+        for chave in volta.sem_pacote:
+            linhas.append(t("• {mod}: o pacote saiu da biblioteca; importe de novo para reinstalar.", mod=chave))
+        if volta.vazia:
+            dialogos.info(self, "\n".join([*linhas, "", t("Nada para mudar.")]), t("Desfazer"))
+            return
+        if dialogos.confirmar(self, "\n".join(linhas), t("Desfazer"), sim=t("Ver prévia")):
+            self.revisar_e_aplicar(
+                lambda: self.mm.prever_desfazer(jogo, volta),
+                aplicar=lambda plano: self.mm.aplicar_desfazer(jogo, plano, volta),
+            )
+
+    def _atualizar_todos(self) -> None:
+        jogo = self.jogo
+        if jogo:
+            self.revisar_e_aplicar(lambda: self.mm.prever_atualizacoes(jogo))
+
     def _agendar_atualizacao(self, chave: str) -> None:
         self._desejado.pop(chave, None)
         self._atualizar_chaves.add(chave)
@@ -602,11 +676,18 @@ class PaginaMods(Pagina):
         if jogo:
             self.rodar(
                 t("Importando {nome}...", nome=origem.name),
-                lambda: self.mm.importar(jogo, origem),
-                ao_concluir=lambda p: self.mensagem.emit(
-                    t("{nome} importado. Marque os addons e clique em Revisar e aplicar.", nome=p.nome)
-                ),
+                lambda: self.mm.importar_com_novidades(jogo, origem),
+                ao_concluir=self.se_ainda_for(jogo, self._importado),
             )
+
+    def _importado(self, r: ResultadoImportacao) -> None:
+        if not r.e_atualizacao:
+            self.mensagem.emit(
+                t("{nome} importado. Marque os addons e clique em Revisar e aplicar.", nome=r.pacote.nome)
+            )
+            return
+        self.mensagem.emit(t("{nome}: versão nova na biblioteca.", nome=r.pacote.nome))
+        dialogos.info(self, r.resumo(), t("Novidades do mod"))
 
     def _remover_pacote(self, pacote_id: str) -> None:
         jogo = self.jogo

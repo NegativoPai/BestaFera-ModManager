@@ -130,12 +130,19 @@ class Planejador:
                 )
             )
         destinos_do_lote: dict[str, str] = {}
+        donos = estado.indice_donos()  # um índice por prévia: consultar arquivo por arquivo era O(n²)
         for chave in instalar:
-            plano.itens.append(self._item_instalar(jogo, estado, chave, saindo, destinos_do_lote))
+            plano.itens.append(self._item_instalar(jogo, estado, chave, saindo, destinos_do_lote, donos))
         return plano
 
     def _item_instalar(
-        self, jogo: JogoInstalado, estado: EstadoJogo, chave: str, saindo: set[str], destinos_do_lote: dict[str, str]
+        self,
+        jogo: JogoInstalado,
+        estado: EstadoJogo,
+        chave: str,
+        saindo: set[str],
+        destinos_do_lote: dict[str, str],
+        donos: dict[str, str],
     ) -> ItemPlano:
         try:
             _pacote_id, addon = self._localizar(jogo, chave)
@@ -154,7 +161,7 @@ class Planejador:
         conflitos = []
         for passo in passos:
             alvo = passo.destino_rel.lower()
-            dono = estado.dono_de(passo.destino_rel)
+            dono = donos.get(passo.destino_rel.casefold())
             if dono and dono != chave and dono not in saindo:
                 conflitos.append("%s (%s)" % (passo.destino_rel, dono))
             outro = destinos_do_lote.setdefault(alvo, chave)

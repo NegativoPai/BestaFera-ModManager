@@ -7,6 +7,7 @@ Estrutura (padrão %LOCALAPPDATA%/BestaFera Mod Manager, ou a variável BESTAFER
     <jogo>/estado.json              o que está instalado (fonte da verdade)
     <jogo>/diario.json              instalação em andamento (existe só durante ela)
     <jogo>/perfis.json              perfis salvos
+    <jogo>/pontos.json              pontos de restauração (o que estava instalado antes de cada Aplicar)
     <jogo>/categorias.json          categorias trocadas à mão (chave do addon -> categoria)
     <jogo>/backup/<id curto>/...    originais substituidos (nome curto: caminho longo)
     <jogo>/alterados/<data>/...     arquivos mudados por fora, salvos ao desinstalar
@@ -33,6 +34,7 @@ from ..dominio.modelos import (
     JogoInstalado,
     Loja,
     Perfil,
+    PontoRestauracao,
     RegistroAddon,
 )
 from .arquivos import gravar_bytes_atomico, gravar_json_atomico, ler_json
@@ -198,3 +200,23 @@ class Armazenamento:
 
     def salvar_perfis(self, jogo: JogoInstalado, perfis: list[Perfil]) -> None:
         gravar_json_atomico(self.pasta_jogo(jogo) / "perfis.json", [asdict(p) for p in perfis])
+
+    # ---- pontos de restauração ------------------------------------------
+    def carregar_pontos(self, jogo: JogoInstalado) -> list[PontoRestauracao]:
+        """Do mais antigo para o mais recente. Linha estranha (arquivo mexido à mão) é ignorada."""
+        try:
+            dados = ler_json(self.pasta_jogo(jogo) / "pontos.json", [])
+        except (OSError, ValueError):
+            log.warning("pontos.json ilegivel; desfazer fica sem historico")
+            return []
+        pontos = []
+        for item in dados if isinstance(dados, list) else []:
+            try:
+                addons = {str(k): str(v) for k, v in dict(item["addons"]).items()}
+                pontos.append(PontoRestauracao(float(item["quando"]), addons))
+            except (KeyError, TypeError, ValueError):
+                continue
+        return pontos
+
+    def salvar_pontos(self, jogo: JogoInstalado, pontos: list[PontoRestauracao]) -> None:
+        gravar_json_atomico(self.pasta_jogo(jogo) / "pontos.json", [asdict(p) for p in pontos])
