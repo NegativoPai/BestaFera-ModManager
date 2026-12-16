@@ -54,7 +54,9 @@ ssh-keygen -t ed25519 -C "BestaFera-ModManager release" -f $HOME\bestafera-chave
    `vX.Y.Z`, runner do GitHub), confere os hashes, assina com o `ssh-keygen` (ele pede a senha), confere a
    assinatura com o código do app e só então sobe o `SHA256SUMS.txt.sig` para o rascunho. Qualquer
    divergência para tudo antes de assinar ou de enviar.
-   Troque `E:` pela letra do pendrive. O `.pub` tem de estar ao lado da chave.
+   Troque `E:` pela letra do pendrive. O `.pub` tem de estar ao lado da chave. Pendrive em FAT32/exFAT
+   não guarda permissões e o `ssh-keygen` recusa a chave lá ("UNPROTECTED PRIVATE KEY FILE"); por isso o
+   script assina com uma cópia numa pasta temporária sua e apaga a cópia logo depois.
 3. Tire o pendrive. Abra o rascunho no GitHub, confira que tem `SHA256SUMS.txt.sig` e publique à mão.
 
 Sem o script, o mesmo à mão (no `cmd`, porque o PowerShell não tem `<`):

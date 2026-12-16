@@ -12,8 +12,10 @@ O que faz, nesta ordem, parando no primeiro problema:
 5. Confere a assinatura com o MESMO código do app e a chave fixa em nucleo/assinatura.py.
 6. Só então sobe o SHA256SUMS.txt.sig para o rascunho. Publicar continua sendo à mão.
 
-A chave privada nunca é lida por este script: quem abre é o ssh-keygen. Comandos rodam sem shell,
-com a lista de argumentos, e a tag é conferida antes de virar argumento.
+A chave privada não é decifrada por este script: quem pede a senha e assina é o ssh-keygen. Ela é
+copiada (cifrada, como está) para uma pasta temporária do usuário só durante a assinatura, porque
+pendrive em FAT32/exFAT não tem permissões e o ssh-keygen do Windows recusa a chave lá.
+Comandos rodam sem shell, com a lista de argumentos, e a tag é conferida antes de virar argumento.
 """
 
 from __future__ import annotations
@@ -113,7 +115,18 @@ def assinar(tag: str, chave_privada: Path, pasta: Path, rodar: Rodar = _rodar, k
     somas = pasta / atualizacoes.SOMAS
     sig = pasta / atualizacoes.ASSINATURA
     print("4/6 assinando (o ssh-keygen pede a senha da chave)")
-    rodar([keygen, "-Y", "sign", "-f", str(chave_privada), "-n", assinatura.NAMESPACE, str(somas)])
+    # Pendrive em FAT32/exFAT não guarda permissões, e o ssh-keygen recusa chave "aberta para todos".
+    # Uma cópia vai para uma pasta temporária do usuário (só ele, SYSTEM e Administradores leem),
+    # é usada só para assinar e é apagada logo depois, dê certo ou não. A chave continua com senha.
+    copia = pasta / "chave"
+    copia.mkdir()
+    try:
+        temporaria = copia / chave_privada.name
+        shutil.copyfile(chave_privada, temporaria)  # copia só o conteúdo; as permissões vêm da pasta
+        shutil.copyfile(chave_privada.with_name(chave_privada.name + ".pub"), copia / (chave_privada.name + ".pub"))
+        rodar([keygen, "-Y", "sign", "-f", str(temporaria), "-n", assinatura.NAMESPACE, str(somas)])
+    finally:
+        shutil.rmtree(copia, ignore_errors=True)
 
     print("5/6 conferindo a assinatura com o código do app")
     if not sig.is_file() or not assinatura.conferir(somas.read_bytes(), sig.read_bytes()):
