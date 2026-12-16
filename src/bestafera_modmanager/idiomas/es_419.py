@@ -20,6 +20,8 @@ TEXTOS: dict[str, str] = {
         '(vacío)',
     '... e mais {n}.':
         '... y {n} más.',
+    '.pak de mod (entra com o próximo número de patch)':
+        'mod en .pak (entra con el siguiente número de parche)',
     '1. Só baixa dos repositórios oficiais do praydog no GitHub, por HTTPS.\n2. Confere o SHA-256 do arquivo com o que o GitHub publicou para aquela release.\n3. Confere que o zip só tem arquivos do REFramework.\n4. Instala com backup: desinstalar devolve o que havia antes.':
         '1. Solo descarga de los repositorios oficiales de praydog en GitHub, por HTTPS.\n2. Compara el SHA-256 del archivo con el que GitHub publicó para esa release.\n3. Verifica que el zip solo tenga archivos de REFramework.\n4. Instala con respaldo: al desinstalar vuelve lo que había antes.',
     'A assinatura do SHA256SUMS.txt não confere com a chave do mantenedor: esta release pode ter sido adulterada. Atualização cancelada. Não instale esta versão por fora e avise o mantenedor na aba Security do GitHub.':
@@ -422,6 +424,8 @@ TEXTOS: dict[str, str] = {
         'Falló: {detalhe}',
     'Fechar o Mod Manager':
         'Cerrar el Mod Manager',
+    "Ficou um buraco na numeração dos .pak antes de {arquivo}, que não é do Mod Manager. O jogo pode ignorar os .pak depois do buraco. Use 'Verificar arquivos' da loja do jogo e reinstale os mods em .pak.":
+        "Quedó un hueco en la numeración de los .pak antes de {arquivo}, que no es del Mod Manager. El juego puede ignorar los .pak después del hueco. Usa 'Verificar archivos' de la tienda del juego y reinstala los mods en .pak.",
     'Foram trocados por fora (atualização do jogo ou outro programa)':
         'Reemplazados desde fuera (actualización del juego u otro programa)',
     'Formato não suportado: use .zip ou uma pasta ({nome}).':
@@ -540,8 +544,10 @@ TEXTOS: dict[str, str] = {
         'Minimizar el Mod Manager',
     'Mod':
         'Mod',
-    'Mod em .pak (como re_chunk_000.pak.patch_004.pak) ainda não é aceito: o número do .pak muda quando o jogo atualiza e pode estragar a instalação. Veja se o autor oferece a versão em pastas (natives/).':
-        'Un mod en .pak (como re_chunk_000.pak.patch_004.pak) todavía no se acepta: el número del .pak cambia cuando el juego se actualiza y puede romper la instalación. Revisa si el autor ofrece la versión en carpetas (natives/).',
+    'Mod em .pak carregando antes de um .pak mais novo':
+        'Un mod en .pak se carga antes de un .pak más nuevo',
+    'Mod em .pak precisa da pasta do jogo para ser planejado.':
+        'Un mod en .pak necesita la carpeta del juego para planificarse.',
     'Modelos':
         'Modelos',
     'Mods':
@@ -594,6 +600,8 @@ TEXTOS: dict[str, str] = {
         'Novedades del mod',
     'Novo perfil':
         'Perfil nuevo',
+    'Não achei o re_chunk_000.pak na pasta do jogo, então não dá para instalar mod em .pak. Confira a pasta do jogo nas Configurações.':
+        'No encontré re_chunk_000.pak en la carpeta del juego, así que no se pueden instalar mods en .pak. Revisa la carpeta del juego en Configuración.',
     'Não aplicado:':
         'No aplicado:',
     'Não deu certo':
@@ -670,6 +678,8 @@ TEXTOS: dict[str, str] = {
         'El juego está en la misma versión que en la última revisión',
     'O jogo foi atualizado':
         'El juego se actualizó',
+    'O jogo já tem .pak de patch demais (até {n}).':
+        'El juego ya tiene demasiados .pak de parche (hasta {n}).',
     "O nome deste arquivo ('{id}') é reservado para os frameworks. Renomeie antes de importar.":
         "El nombre de este archivo ('{id}') está reservado para los frameworks. Cámbialo antes de importar.",
     'O pacote mudou depois da prévia. Abra a prévia de novo.':
@@ -1038,6 +1048,8 @@ TEXTOS: dict[str, str] = {
         'universal, para todos los juegos',
     'vão para o backup':
         'van al respaldo',
+    '{arquivo} apareceu no jogo agora há pouco. Nada foi instalado.':
+        '{arquivo} apareció en el juego hace un momento. No se instaló nada.',
     '{arquivo} foi alterado depois da instalação (edição ou atualização do jogo) e foi mantido. O original antigo está em {pasta}':
         '{arquivo} se modificó después de la instalación (edición o actualización del juego) y se conservó. El original antiguo está en {pasta}',
     '{arquivo} foi alterado por fora (talvez por uma atualização do jogo) e foi mantido no jogo.':
@@ -1058,6 +1070,8 @@ TEXTOS: dict[str, str] = {
         '{erro}. No se pudo deshacer todo ahora ({detalhes}); el Mod Manager lo intenta de nuevo en la próxima operación.',
     '{id} não é um framework de {jogo}.':
         '{id} no es un framework de {jogo}.',
+    '{lista} ficou antes de um .pak que não é do Mod Manager (provavelmente uma atualização do jogo). O jogo carrega o mais novo por cima, então o mod pode funcionar só em parte. Reinstale o mod: ele volta com o próximo número livre.':
+        '{lista} quedó antes de un .pak que no es del Mod Manager (probablemente una actualización del juego). El juego carga el más nuevo encima, así que el mod puede funcionar solo en parte. Reinstala el mod: vuelve con el siguiente número libre.',
     '{lista}. Isso é só um sinal: há usos legítimos, e um script pode esconder o que faz. Na dúvida, pergunte ao autor.':
         '{lista}. Esto es solo una señal: hay usos legítimos, y un script puede esconder lo que hace. Si tienes dudas, pregúntale al autor.',
     '{nome}   ·   {n} addon':

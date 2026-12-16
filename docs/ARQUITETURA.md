@@ -99,7 +99,8 @@ mas só se o caminho bater com o catálogo. Use `jogo.executavel` e `jogo.pasta_
 `jogo.pasta / executaveis[0]`.
 
 **Regras por motor** (`seguranca.regras_do_jogo`). O RE Engine usa as listas de sempre (arquivos conhecidos do
-REFramework na raiz, DLL só em `reframework/plugins/`, aviso próprio para `.pak` solto). Fora dele a regra é
+REFramework na raiz, DLL só em `reframework/plugins/`, `.pak` na raiz do addon vira o próximo patch numerado, veja
+`nucleo/paks.py`). Fora dele a regra é
 fechada: nada solto na raiz e todo arquivo dentro de uma das `DefinicaoJogo.pastas_de_mod`
 (obrigatórias fora do RE Engine; o catálogo nem importa sem elas). Arquivo fora delas recusa o pacote inteiro,
 até `.ini` e `.txt`. DLL de mod só nas `DefinicaoJogo.pastas_de_dll` (no Cyberpunk, `red4ext/plugins/`, sempre

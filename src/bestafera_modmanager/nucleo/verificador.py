@@ -17,7 +17,7 @@ from ..dominio.modelos import EstadoJogo, Gravidade, JogoInstalado, Verificacao
 from ..i18n import t, tn
 from ..infra import arquivos as fs
 from ..infra.armazenamento import Armazenamento
-from . import frameworks, mods_de_fora, reframework
+from . import frameworks, mods_de_fora, paks, reframework
 from .instalador import Instalador
 
 log = logging.getLogger(__name__)
@@ -241,6 +241,24 @@ def _checar_mods_de_fora(ctx: _Contexto) -> Verificacao:
     )
 
 
+def _checar_paks(ctx: _Contexto) -> Verificacao | None:
+    """Uma atualização do jogo pode pôr um .pak oficial novo DEPOIS do .pak de um mod: o jogo
+    carrega o oficial por cima e o mod deixa de funcionar em parte, sem erro nenhum."""
+    atras = paks.atras_de_oficial(ctx.jogo, ctx.estado)
+    if not atras:
+        return None
+    return Verificacao(
+        t("Mod em .pak carregando antes de um .pak mais novo"),
+        Gravidade.AVISO,
+        t(
+            "{lista} ficou antes de um .pak que não é do Mod Manager (provavelmente uma atualização do jogo). "
+            "O jogo carrega o mais novo por cima, então o mod pode funcionar só em parte. Reinstale o mod: "
+            "ele volta com o próximo número livre.",
+            lista=", ".join(atras[:3]) + (" ..." if len(atras) > 3 else ""),
+        ),
+    )
+
+
 CHECAGENS: tuple[Callable[[_Contexto], Verificacao | None], ...] = (
     _checar_pendencia,
     _checar_escrita,
@@ -250,6 +268,7 @@ CHECAGENS: tuple[Callable[[_Contexto], Verificacao | None], ...] = (
     _checar_atualizacao,
     _checar_integridade,
     _checar_mods_de_fora,
+    _checar_paks,
 )
 
 

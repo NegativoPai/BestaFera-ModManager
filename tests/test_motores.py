@@ -95,7 +95,7 @@ def test_regras_de_outro_motor_sao_fechadas():
     assert REGRAS_RED.marcas_raiz == ("archive",)
     assert REGRAS_UE.marcas_raiz == ("testeue",)
     for regras in (REGRAS_RED, REGRAS_UE):
-        assert not regras.raiz_permitida and not regras.pastas_de_dll and not regras.avisa_pak_solto
+        assert not regras.raiz_permitida and not regras.pastas_de_dll and not regras.aceita_pak
 
 
 # ---- classificação -----------------------------------------------------------------
@@ -176,9 +176,9 @@ def test_dll_e_arquivo_na_raiz_recusam_em_outro_motor(tmp_path, arquivos):
         _importar(tmp_path, arquivos, REGRAS_RED)
 
 
-def test_pak_solto_tem_mensagem_propria_so_no_re_engine(tmp_path):
-    with pytest.raises(PacoteInvalidoErro, match=r"\.pak"):
-        _importar(tmp_path, {"natives/STM/a.tex": b"a", "mod.pak": b"p"}, seguranca.REGRAS_RE_ENGINE)
+def test_pak_na_raiz_so_entra_no_re_engine(tmp_path):
+    pacote = _importar(tmp_path, {"natives/STM/a.tex": b"a", "mod.pak": b"p"}, seguranca.REGRAS_RE_ENGINE)
+    assert set(pacote.addons[0].arquivos) == {"natives/STM/a.tex", "mod.pak"}
     (tmp_path / "mod.zip").unlink()
     with pytest.raises(PacoteBloqueadoErro):  # no Unreal, .pak na raiz é só arquivo fora do lugar (#33)
         _importar(tmp_path, {"TesteUE/Content/Paks/~mods/a.pak": b"a", "b.pak": b"p"}, REGRAS_UE)

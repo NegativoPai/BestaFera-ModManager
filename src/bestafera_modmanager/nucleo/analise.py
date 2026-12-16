@@ -78,15 +78,22 @@ class AnaliseAddon:
         return any(a.destino.lower() == seguranca.CARREGADOR for a in self.arquivos)
 
 
-def analisar(addon: Addon, loja: Loja, regras: seguranca.Regras = seguranca.REGRAS_RE_ENGINE) -> AnaliseAddon:
+def analisar(
+    addon: Addon,
+    loja: Loja,
+    regras: seguranca.Regras = seguranca.REGRAS_RE_ENGINE,
+    destinos: dict[str, str] | None = None,
+) -> AnaliseAddon:
+    """`destinos`: origem -> destino já planejado (o .pak de mod só tem nome na hora de planejar)."""
     analise = AnaliseAddon()
+    destinos = destinos or {}
     for rel in addon.arquivos:
         origem = addon.pasta_origem / rel
         categoria = seguranca.classificar(rel, regras)
         codigo = categoria in (seguranca.Categoria.NATIVO, seguranca.Categoria.SCRIPT)
         analise.arquivos.append(
             ArquivoAnalisado(
-                destino=destino_no_jogo(rel, loja),
+                destino=destinos.get(rel) or destino_no_jogo(rel, loja),
                 origem=rel,
                 categoria=categoria,
                 tamanho=origem.stat().st_size,

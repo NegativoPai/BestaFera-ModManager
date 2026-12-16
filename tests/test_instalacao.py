@@ -120,13 +120,11 @@ def test_zip_slip_rejeitado(mm, jogo, tmp_path):
     assert not (tmp_path / "fora.txt").exists()
 
 
-def test_pak_recusado(mm, jogo, tmp_path):
-    from bestafera_modmanager.dominio.erros import PacoteInvalidoErro
-
-    with pytest.raises(PacoteInvalidoErro, match="pak"):
-        mm.importar(
-            jogo, criar_zip(tmp_path / "pak.zip", {"modinfo.ini": "name=x", "re_chunk_000.pak.patch_004.pak": "x"})
-        )
+def test_pak_com_modinfo_entra_como_mod_de_pak(mm, jogo, tmp_path):
+    pacote = mm.importar(
+        jogo, criar_zip(tmp_path / "pak.zip", {"modinfo.ini": "name=x", "re_chunk_000.pak.patch_004.pak": "x"})
+    )
+    assert pacote.addons[0].arquivos == ("re_chunk_000.pak.patch_004.pak",)
 
 
 @pytest.mark.parametrize(
