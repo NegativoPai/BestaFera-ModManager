@@ -274,6 +274,21 @@ def test_restringir_recusa_se_a_dacl_nao_ficou_exata(tmp_path, ficou):
         _restringir_nt(tmp_path, devolve=ficou)
 
 
+@pytest.mark.parametrize(
+    ("lida", "normal"),
+    [
+        ("D:PAI(A;;FA;;;LA)", "D:P(A;;FA;;;S-1-5-21-1-2-3-500)"),  # como o Windows devolveu no CI
+        ("D:P(A;;FA;;;S-1-5-21-1-2-3-1001)", "D:P(A;;FA;;;S-1-5-21-1-2-3-1001)"),
+        ("D:AI(A;;FA;;;LA)", "D:(A;;FA;;;S-1-5-21-1-2-3-500)"),  # sem P continua sem P
+        ("D:PAI(A;;FA;;;LA)(A;ID;FA;;;OW)", "D:P(A;;FA;;;S-1-5-21-1-2-3-500)(A;ID;FA;;;S-1-3-4)"),
+        ("O:BAG:SY", "O:BAG:SY"),
+    ],
+)
+def test_normalizar_dacl(lida, normal):
+    apelidos = {"LA": "S-1-5-21-1-2-3-500", "OW": "S-1-3-4"}
+    assert ferramenta.normalizar_dacl(lida, lambda t: apelidos.get(t, t)) == normal
+
+
 @pytest.mark.skipif(sys.platform != "win32", reason="só no Windows")
 def test_ssh_keygen_do_windows_aceita_a_copia_restringida(tmp_path):
     """De verdade no CI: chave copiada para uma pasta temporária, restringida, e o ssh-keygen assina."""

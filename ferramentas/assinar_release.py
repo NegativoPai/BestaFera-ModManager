@@ -88,6 +88,23 @@ def sid_do_usuario(executar: Executar = _executar) -> str:
 
 
 AplicarDacl = Callable[[Path, str], str]
+_ACE = re.compile(r"\(([^;()]*);([^;()]*);([^;()]*);([^;()]*);([^;()]*);([^;()]*)\)")
+
+
+def normalizar_dacl(sddl: str, sid_de: Callable[[str], str]) -> str:
+    """DACL em SDDL com cada titular como SID completo e só a marca P (protegida) do cabeçalho.
+
+    O Windows devolve apelidos ("LA" para o Administrador local, "BA"...) e marcas de herança
+    automática ("AI"), que não mudam quem tem acesso; o resto fica como veio, para a comparação
+    exata pegar qualquer entrada a mais.
+    """
+    if not sddl.startswith("D:"):
+        return sddl
+    corpo = sddl[2:]
+    inicio = corpo.find("(")
+    marcas, aces = (corpo, "") if inicio < 0 else (corpo[:inicio], corpo[inicio:])
+    trocadas = _ACE.sub(lambda m: "(%s;%s;%s;%s;%s;%s)" % (*m.groups()[:5], sid_de(m.group(6))), aces)
+    return "D:" + ("P" if "P" in marcas else "") + trocadas
 
 
 def _aplicar_dacl_windows(arquivo: Path, sddl: str) -> str:
@@ -122,6 +139,27 @@ def _aplicar_dacl_windows(arquivo: Path, sddl: str) -> str:
     para_texto.restype = wintypes.BOOL
     kernel32.LocalFree.argtypes = [ctypes.c_void_p]
     kernel32.LocalFree.restype = ctypes.c_void_p
+    texto_para_sid = advapi32.ConvertStringSidToSidW
+    texto_para_sid.argtypes = [wintypes.LPCWSTR, ctypes.POINTER(ctypes.c_void_p)]
+    texto_para_sid.restype = wintypes.BOOL
+    sid_para_texto = advapi32.ConvertSidToStringSidW
+    sid_para_texto.argtypes = [ctypes.c_void_p, ctypes.POINTER(wintypes.LPWSTR)]
+    sid_para_texto.restype = wintypes.BOOL
+
+    def sid_de(titular: str) -> str:  # "LA" -> "S-1-5-21-...-500"; SID completo volta igual
+        sid = ctypes.c_void_p()
+        if not texto_para_sid(titular, ctypes.byref(sid)):
+            return titular  # desconhecido: fica como veio e a comparação recusa
+        try:
+            saida = wintypes.LPWSTR()
+            if not sid_para_texto(sid, ctypes.byref(saida)):
+                return titular
+            try:
+                return saida.value or titular
+            finally:
+                kernel32.LocalFree(saida)
+        finally:
+            kernel32.LocalFree(sid)
 
     se_file_object, dacl_info, protegida = 1, 0x4, 0x80000000
     sd = ctypes.c_void_p()
@@ -146,7 +184,7 @@ def _aplicar_dacl_windows(arquivo: Path, sddl: str) -> str:
         if not para_texto(lido, 1, dacl_info, ctypes.byref(texto), None):
             raise ctypes.WinError(ctypes.get_last_error())
         try:
-            return texto.value or ""
+            return normalizar_dacl(texto.value or "", sid_de)
         finally:
             kernel32.LocalFree(texto)
     finally:
