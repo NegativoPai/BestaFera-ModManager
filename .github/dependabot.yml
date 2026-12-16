@@ -1,7 +1,13 @@
-# Avisa quando sai versão nova das actions usadas nos workflows (abre um pull request).
-# As actions ficam fixadas por SHA; sem isto elas nunca seriam atualizadas.
-# As dependências Python ficam de fora: o requirements-lock.txt é regerado à mão, com hash
-# (comando no topo do arquivo), e revisado antes de entrar.
+# Dependabot neste repositório.
+#
+# - github-actions: avisa quando sai versão nova das actions usadas nos workflows (abre um
+#   pull request). As actions ficam fixadas por SHA; sem isto elas nunca seriam atualizadas.
+# - pip: SÓ correções de segurança. open-pull-requests-limit: 0 desliga as atualizações de
+#   versão; o pull request só aparece quando um alerta do Dependabot aponta uma versão
+#   vulnerável no requirements-lock.txt (exige "Dependabot security updates" ligado nas
+#   configurações do repositório). Fora isso, o lock continua sendo regerado à mão, com hash
+#   (comando no topo do arquivo), e revisado antes de entrar.
+# Todo pull request do Dependabot passa pelo CI ("testes") e pela revisão de quem faz o merge.
 version: 2
 updates:
   - package-ecosystem: "github-actions"
@@ -11,3 +17,13 @@ updates:
     open-pull-requests-limit: 5
     commit-message:
       prefix: "actions"
+
+  - package-ecosystem: "pip"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 0  # só segurança, nada de atualização de versão
+    commit-message:
+      prefix: "segurança"
+    labels:
+      - "dependencies"
