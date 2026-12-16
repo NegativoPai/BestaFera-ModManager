@@ -10,6 +10,11 @@
 - Boas-vindas: os quatro pontos viraram cartões com título.
 - Texto apagado com mais contraste (WCAG AA).
 
+**Por dentro (base para jogos de outros motores, #31)**
+- Cada jogo do catálogo pode ter o executável numa subpasta (como `bin\x64` no Cyberpunk) e uma lista fechada de pastas de mod. O app guarda a raiz do jogo e aceita tanto a raiz quanto a pasta do exe ao adicionar um jogo à mão.
+- Regras de segurança por motor: fora do RE Engine nada vai solto na raiz, nenhuma DLL é aceita e qualquer arquivo fora das pastas de mod recusa o pacote inteiro. Nos jogos do RE Engine nada muda.
+- Ainda não há jogo novo no catálogo: os primeiros vêm nas próximas issues da 0.4.0.
+
 ## 0.3.0
 **Uso**
 - 14 jogos novos da RE Engine, todos os que o REFramework suporta oficialmente: Resident Evil Requiem, Devil May Cry 5, Street Fighter 6, Monster Hunter Rise, Wilds e Stories 3, Dragon's Dogma 2, Dead Rising Deluxe Remaster, Ghosts 'n Goblins Resurrection, Apollo Justice: Ace Attorney Trilogy, Kunitsu-Gami, Onimusha 2, Onimusha: Way of the Sword e Mega Man Star Force Legacy Collection. Detectados sozinhos como os Resident Evil, com REFramework, backup e prévia iguais. Ainda não foram testados em jogo de verdade; avisos de problema são bem-vindos nas issues.

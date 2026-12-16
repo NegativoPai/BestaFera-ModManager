@@ -32,6 +32,8 @@ class Motor(str, Enum):
     catálogo, e a interface esconde o que não se aplica a ele."""
 
     RE_ENGINE = "re_engine"
+    REDENGINE = "redengine"  # Cyberpunk 2077
+    UNREAL = "unreal"  # Unreal Engine 4/5 com mods .pak
     OUTRO = "outro"  # só arquivos soltos, sem carregador de scripts
 
 
@@ -45,18 +47,56 @@ class DefinicaoJogo:
     steam_appid: int | None
     motor: Motor = Motor.OUTRO
     prefixo_reframework: str = ""  # prefixo dos zips antigos por jogo no GitHub (ex.: "RE3")
+    # Pasta do executável relativa à raiz do jogo, com "/" (ex.: "bin/x64" no Cyberpunk).
+    # Vazia = o executável fica na própria raiz, como em todo jogo do RE Engine.
+    subpasta_executavel: str = ""
+    # Únicas pastas (relativas à raiz, em minúsculas, terminando em "/") onde um mod pode gravar.
+    # Obrigatória fora do RE Engine: lá não há lista de arquivos conhecidos, então o que não
+    # cair numa destas pastas é recusado. No RE Engine fica vazia (as regras são as do motor).
+    pastas_de_mod: tuple[str, ...] = ()
+
+    def __post_init__(self) -> None:
+        # O catálogo é fixo no código: um erro aqui quebra a importação do módulo e o CI,
+        # nunca chega ao usuário como uma regra de segurança frouxa.
+        if self.subpasta_executavel and not _caminho_relativo_simples(self.subpasta_executavel):
+            raise ValueError("subpasta_executavel inválida em %s: %r" % (self.id, self.subpasta_executavel))
+        for pasta in self.pastas_de_mod:
+            if pasta != pasta.lower() or not pasta.endswith("/") or not _caminho_relativo_simples(pasta[:-1]):
+                raise ValueError("pasta de mod inválida em %s: %r" % (self.id, pasta))
+        if self.motor != Motor.RE_ENGINE and not self.pastas_de_mod:
+            raise ValueError("%s não é do RE Engine e precisa de pastas_de_mod" % self.id)
+        if self.motor == Motor.RE_ENGINE and (self.pastas_de_mod or self.subpasta_executavel):
+            raise ValueError("%s é do RE Engine: as regras de pasta vêm do motor" % self.id)
 
     @property
     def usa_reframework(self) -> bool:
         return self.motor == Motor.RE_ENGINE
 
 
+def _caminho_relativo_simples(caminho: str) -> bool:
+    """Caminho do tipo a/b/c: sem "..", ".", barra invertida, letra de unidade nem barra nas pontas."""
+    if not caminho or "\\" in caminho or ":" in caminho:
+        return False
+    return all(p and p not in (".", "..") for p in caminho.split("/"))
+
+
 @dataclass(frozen=True)
 class JogoInstalado:
     definicao: DefinicaoJogo
-    pasta: Path  # pasta onde fica o executável (no Game Pass, a "Content")
+    # Raiz do jogo (no Game Pass, a "Content"). Todo caminho de mod é relativo a ela. No RE
+    # Engine é também a pasta do executável; em outros motores o exe fica em subpasta_executavel.
+    pasta: Path
     loja: Loja
     id_loja: str = ""  # Epic: AppName; GOG: gameID. Usado só para abrir o jogo pelo launcher
+
+    @property
+    def pasta_executavel(self) -> Path:
+        sub = self.definicao.subpasta_executavel
+        return self.pasta.joinpath(*sub.split("/")) if sub else self.pasta
+
+    @property
+    def executavel(self) -> Path:
+        return self.pasta_executavel / self.definicao.executaveis[0]
 
     @property
     def id(self) -> str:

@@ -429,7 +429,7 @@ class ModManager:
 
     def analisar(self, jogo: JogoInstalado, chave: str) -> AnaliseAddon:
         _, addon = self._achar_addon(jogo, chave)
-        return analise.analisar(addon, jogo.loja)
+        return analise.analisar(addon, jogo.loja, seguranca.regras_do_jogo(jogo.definicao))
 
     def pasta_do_pacote(self, jogo: JogoInstalado, pacote_id: str) -> Path:
         return fs.juntar_seguro(self._arm.pasta_biblioteca(jogo), pacote_id)

@@ -9,6 +9,8 @@ O que conta como "de fora", sem chute:
   oficial não traz nenhum, então qualquer um que não seja nosso veio de algum mod;
 - arquivos soltos em natives/: a Steam, a Epic e o GOG instalam o jogo só com .pak, então ali
   são de mod. Na versão do Game Pass a pasta natives/ pode ser do próprio jogo, então ela não conta.
+- jogos de outros motores: as pastas de mod do catálogo (ex.: archive/pc/mod no Cyberpunk), que o
+  jogo instala vazias. REFramework e natives/ não existem neles.
 """
 
 from __future__ import annotations
@@ -16,7 +18,7 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
-from ..dominio.modelos import EstadoJogo, JogoInstalado, Loja
+from ..dominio.modelos import EstadoJogo, JogoInstalado, Loja, Motor
 
 AREAS_SEMPRE = ("reframework/autorun/", "reframework/plugins/")
 AREA_NATIVES = "natives/"
@@ -24,6 +26,8 @@ LIMITE = 5000  # arquivos examinados no máximo: o aviso não precisa da lista i
 
 
 def areas(jogo: JogoInstalado) -> tuple[str, ...]:
+    if jogo.definicao.motor != Motor.RE_ENGINE:
+        return jogo.definicao.pastas_de_mod
     return AREAS_SEMPRE if jogo.loja == Loja.GAME_PASS else (*AREAS_SEMPRE, AREA_NATIVES)
 
 

@@ -12,6 +12,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from enum import Enum
 
+from ..dominio import seguranca
 from ..dominio.erros import ModManagerErro
 from ..dominio.modelos import Addon, EstadoJogo, JogoInstalado
 from ..i18n import t
@@ -152,7 +153,7 @@ class Planejador:
         item = ItemPlano(chave, addon.nome, addon.versao, acao)
         try:
             passos = planejar(addon, jogo.loja)
-            item.analise = analise.analisar(addon, jogo.loja)
+            item.analise = analise.analisar(addon, jogo.loja, seguranca.regras_do_jogo(jogo.definicao))
         except (ModManagerErro, OSError) as e:
             item.impedimento = str(e)
             return item

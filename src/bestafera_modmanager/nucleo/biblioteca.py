@@ -104,20 +104,22 @@ def _hashes(addon: Addon) -> dict[str, str]:
     return {rel: hash_arquivo(addon.pasta_origem / rel) for rel in addon.arquivos}
 
 
-def comparar(antigo: Pacote, novo: Pacote) -> tuple[list[MudancaAddon], list[str]]:
+def comparar(
+    antigo: Pacote, novo: Pacote, regras: seguranca.Regras = seguranca.REGRAS_RE_ENGINE
+) -> tuple[list[MudancaAddon], list[str]]:
     """Compara duas versões de um pacote arquivo por arquivo (SHA-256). Só lê, não muda nada."""
     mudancas = []
     for addon in novo.addons:
         velho = antigo.addon(addon.id)
         if velho is None:
-            codigo = tuple(r for r in addon.arquivos if seguranca.classificar(r) in _CODIGO)
+            codigo = tuple(r for r in addon.arquivos if seguranca.classificar(r, regras) in _CODIGO)
             mudancas.append(MudancaAddon(addon.nome, "", addon.versao, True, addon.arquivos, (), (), codigo))
             continue
         antes, depois = _hashes(velho), _hashes(addon)
         novos = tuple(sorted(set(depois) - set(antes)))
         removidos = tuple(sorted(set(antes) - set(depois)))
         alterados = tuple(sorted(r for r in set(antes) & set(depois) if antes[r] != depois[r]))
-        codigo = tuple(r for r in (*novos, *alterados) if seguranca.classificar(r) in _CODIGO)
+        codigo = tuple(r for r in (*novos, *alterados) if seguranca.classificar(r, regras) in _CODIGO)
         mudancas.append(
             MudancaAddon(addon.nome, velho.versao, addon.versao, False, novos, removidos, alterados, codigo)
         )
@@ -177,6 +179,7 @@ class Biblioteca:
         versão nova passa pela prévia, como sempre."""
         instalados = set(self._arm.carregar_estado(jogo).registros)
         pasta = self._arm.pasta_biblioteca(jogo)
+        regras = seguranca.regras_do_jogo(jogo.definicao)
         comparacao: list[tuple[str, list[MudancaAddon], list[str]]] = []  # (origem anterior, mudanças, removidos)
         pela_identidade: set[str] = set()
 
@@ -227,11 +230,11 @@ class Biblioteca:
                 validar(pacote)
             antigo = self.pacote(jogo, pacote.id)  # a cópia antiga ainda está lá: compara antes de trocar
             if antigo is not None:
-                comparacao.append((str(anterior.get("origem") or antigo.nome), *comparar(antigo, pacote)))
+                comparacao.append((str(anterior.get("origem") or antigo.nome), *comparar(antigo, pacote, regras)))
 
         pasta.mkdir(parents=True, exist_ok=True)
         achar = id_existente if pacote_id is None else None
-        pacote = leitor_pacote.importar(origem, pasta, pacote_id, nome, checar, achar)
+        pacote = leitor_pacote.importar(origem, pasta, pacote_id, nome, checar, achar, regras)
         log.info("importado %s com %d addon(s)", pacote.id, len(pacote.addons))
         if not comparacao:
             return ResultadoImportacao(pacote)
@@ -243,10 +246,11 @@ class Biblioteca:
         if not pasta.exists():
             return []
         self._recuperar_trocas(pasta)
+        regras = seguranca.regras_do_jogo(jogo.definicao)
         pacotes = []
         for sub in sorted(p for p in pasta.iterdir() if p.is_dir() and not p.name.startswith(".") and not e_link(p)):
             try:
-                pacotes.append(leitor_pacote.ler(sub, sub.name))
+                pacotes.append(leitor_pacote.ler(sub, sub.name, regras=regras))
             except ModManagerErro as e:
                 log.warning("pacote ignorado %s: %s", sub.name, e)
         return pacotes
@@ -278,7 +282,7 @@ class Biblioteca:
         if sub.parent != pasta.resolve() or sub.name != pacote_id or not sub.is_dir() or e_link(pasta / pacote_id):
             return None  # "a/b", outra caixa de letras ou link: listar() também não devolveria
         try:
-            return leitor_pacote.ler(sub, sub.name)
+            return leitor_pacote.ler(sub, sub.name, regras=seguranca.regras_do_jogo(jogo.definicao))
         except ModManagerErro as e:
             log.warning("pacote ignorado %s: %s", pacote_id, e)
             return None
