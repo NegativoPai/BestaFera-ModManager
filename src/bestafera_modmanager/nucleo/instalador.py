@@ -15,6 +15,7 @@ Regras de segurança (cada uma tem teste em tests/test_instalacao.py e test_tran
      pendente com aviso.
   7. Mod em .pak (RE Engine) vai para a raiz como o próximo patch numerado, sempre um nome
      novo; ao sair, os .pak do Mod Manager acima dele descem um número (veja nucleo/paks.py).
+     Nos jogos com pak_mods no catálogo, vai para pak_mods/<addon>/ com o nome dele.
 """
 
 from __future__ import annotations
@@ -69,15 +70,22 @@ class Passo:
     destino_rel: str  # caminho dentro do jogo
 
 
-def planejar(addon: Addon, loja: Loja, numerador: paks.Numerador | None = None) -> list[Passo]:
+def planejar(
+    addon: Addon,
+    loja: Loja,
+    numerador: paks.Numerador | paks.PastaPakMods | None = None,
+    pacote_id: str = "",
+) -> list[Passo]:
     """Um passo por destino. Resolve duplicatas (regra 4) antes de qualquer escrita.
-    Os .pak de mod recebem os próximos números do `numerador`, na ordem do nome no pacote
-    (mod com patch_004 e patch_005 continua com o 004 antes do 005)."""
+    Os .pak de mod recebem o nome do `numerador` (paks.destinador): o próximo número de patch, na
+    ordem do nome no pacote (mod com patch_004 e patch_005 continua com o 004 antes do 005), ou
+    pak_mods/<addon>/ nos jogos em que o REFramework carrega de lá."""
     grupos: dict[str, list[Passo]] = {}
     pak = sorted((rel for rel in addon.arquivos if paks.e_pak_de_mod(rel)), key=str.casefold)
     if pak and numerador is None:
         raise PacoteInvalidoErro(t("Mod em .pak precisa da pasta do jogo para ser planejado."))
-    destinos_pak = {rel: numerador.proximo() for rel in pak} if numerador else {}
+    chave = chave_addon(pacote_id, addon.id)
+    destinos_pak = {rel: numerador.destino(chave, rel) for rel in pak} if numerador else {}
     for rel in addon.arquivos:
         passo = Passo(rel, destinos_pak.get(rel) or destino_no_jogo(rel, loja))
         grupos.setdefault(passo.destino_rel.lower(), []).append(passo)
@@ -109,7 +117,7 @@ class Instalador:
         propria = chave_addon(pacote_id, addon.id)
         achados = {}
         donos = estado.indice_donos()
-        for passo in planejar(addon, jogo.loja, paks.Numerador(jogo.pasta)):
+        for passo in planejar(addon, jogo.loja, paks.destinador(jogo), pacote_id):
             dono = donos.get(passo.destino_rel.casefold())
             if dono and dono != propria:
                 achados[passo.destino_rel] = dono
@@ -191,7 +199,7 @@ class Instalador:
     def instalar(self, jogo: JogoInstalado, pacote_id: str, addon: Addon) -> ResultadoInstalacao:
         self.recuperar_pendente(jogo)
         chave = chave_addon(pacote_id, addon.id)
-        plano = planejar(addon, jogo.loja, paks.Numerador(jogo.pasta))  # valida duplicatas antes de tudo
+        plano = planejar(addon, jogo.loja, paks.destinador(jogo), pacote_id)  # valida duplicatas antes de tudo
         for passo in plano:
             if not (addon.pasta_origem / passo.origem_rel).is_file():
                 raise PacoteInvalidoErro(
@@ -214,9 +222,10 @@ class Instalador:
                 )
 
         # Números dos .pak só agora: desinstalar a versão antiga (acima) pode ter liberado números.
-        plano = planejar(addon, jogo.loja, paks.Numerador(jogo.pasta))
+        plano = planejar(addon, jogo.loja, paks.destinador(jogo), pacote_id)
         for passo in plano:
-            if paks.e_pak_de_mod(passo.origem_rel) and (jogo.pasta / passo.destino_rel).exists():
+            numerado = paks.e_pak_de_mod(passo.origem_rel) and paks.e_pak_de_mod(passo.destino_rel)
+            if numerado and (jogo.pasta / passo.destino_rel).exists():
                 # o numerador só dá nomes livres; se apareceu um arquivo ali no meio tempo, não mexe nele
                 raise ModManagerErro(
                     t("{arquivo} apareceu no jogo agora há pouco. Nada foi instalado.", arquivo=passo.destino_rel)

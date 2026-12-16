@@ -20,7 +20,10 @@ JOGOS: tuple[DefinicaoJogo, ...] = (
     # copiados de shared/sdk/GameIdentity.cpp do REFramework (tabela exe -> jogo e m_target_name);
     # appid conferido na página da Steam de cada jogo. O primeiro executável é o que abre o jogo
     # fora da Steam (GOG ou pasta manual). Demos e versões de teste ficam de fora.
-    DefinicaoJogo("re9", "Resident Evil Requiem", ("re9.exe",), 3764200, Motor.RE_ENGINE, "RE9"),
+    # pak_mods=True: jogos em que o REFramework tem "PAK Directory Loading" (IntegrityCheckBypass,
+    # TDB 81+) e o carregamento pela pasta foi feito e corrigido para o jogo (commits #1538, #1577
+    # do REFramework). Onimusha: Way of the Sword também é TDB 82, mas fica de fora até alguém testar.
+    DefinicaoJogo("re9", "Resident Evil Requiem", ("re9.exe",), 3764200, Motor.RE_ENGINE, "RE9", pak_mods=True),
     DefinicaoJogo("dmc5", "Devil May Cry 5", ("devilmaycry5.exe", "dmc5.exe"), 601150, Motor.RE_ENGINE, "DMC5"),
     DefinicaoJogo("sf6", "Street Fighter 6", ("streetfighter6.exe", "sf6.exe"), 1364780, Motor.RE_ENGINE, "SF6"),
     DefinicaoJogo(
@@ -33,6 +36,7 @@ JOGOS: tuple[DefinicaoJogo, ...] = (
         2246340,
         Motor.RE_ENGINE,
         "MHWILDS",
+        pak_mods=True,
     ),
     DefinicaoJogo(
         "mhstories3",
@@ -41,6 +45,7 @@ JOGOS: tuple[DefinicaoJogo, ...] = (
         2852190,
         Motor.RE_ENGINE,
         "MHSTORIES3",
+        pak_mods=True,
     ),
     DefinicaoJogo("dd2", "Dragon's Dogma 2", ("dd2.exe",), 2054970, Motor.RE_ENGINE, "DD2"),
     DefinicaoJogo("drdr", "Dead Rising Deluxe Remaster", ("drdr.exe",), 2527390, Motor.RE_ENGINE, "DRDR"),

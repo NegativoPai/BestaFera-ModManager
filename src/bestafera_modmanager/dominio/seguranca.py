@@ -104,7 +104,7 @@ class Categoria(str, Enum):
     BLOQUEADO = "bloqueado"  # programa/script do Windows: nunca instala
     RAIZ_PROIBIDA = "raiz_proibida"  # arquivo solto na raiz fora da lista
     FORA_DA_PASTA_DE_MOD = "fora_da_pasta_de_mod"  # outro motor: fora das pastas de mod do jogo
-    PAK = "pak"  # .pak de mod (RE Engine): dados, instalado como o próximo patch numerado
+    PAK = "pak"  # .pak de mod (RE Engine): dados, patch numerado ou pak_mods/ (nucleo/paks.py)
 
 
 @dataclass(frozen=True)
@@ -118,7 +118,7 @@ class Regras:
     # Vazio = qualquer pasta (RE Engine). Preenchido = todo arquivo tem de estar dentro de uma delas.
     pastas_de_mod: tuple[str, ...] = ()
     # Só o RE Engine: .pak na raiz do addon é mod de "patch pak". Vai para a raiz do jogo com o
-    # próximo número livre (nucleo/paks.py), nunca com o nome que veio no pacote.
+    # próximo número livre, ou para pak_mods/<addon>/ nos jogos com pak_mods (nucleo/paks.py).
     aceita_pak: bool = False
     # Arquivos soltos no pacote (só estas extensões) que a importação põe nesta pasta de mod.
     pasta_para_soltos: str = ""

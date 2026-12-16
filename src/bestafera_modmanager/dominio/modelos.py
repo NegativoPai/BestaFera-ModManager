@@ -68,6 +68,10 @@ class DefinicaoJogo:
     pastas_de_dll: tuple[str, ...] = ()
     # Extensões que contam como script (código) além de .lua, para a prévia destacar.
     extensoes_script: tuple[str, ...] = ()
+    # Só RE Engine: o REFramework deste jogo carrega .pak de mod da pasta pak_mods/ (recurso
+    # "PAK Directory Loading", TDB 81 ou mais novo). Aí o .pak de mod vai para lá com o nome dele,
+    # em vez de virar o próximo patch numerado na raiz (veja nucleo/paks.py).
+    pak_mods: bool = False
 
     def __post_init__(self) -> None:
         # O catálogo é fixo no código: um erro aqui quebra a importação do módulo e o CI,
@@ -79,6 +83,8 @@ class DefinicaoJogo:
                 raise ValueError("pasta de mod inválida em %s: %r" % (self.id, pasta))
         if self.motor != Motor.RE_ENGINE and not self.pastas_de_mod:
             raise ValueError("%s não é do RE Engine e precisa de pastas_de_mod" % self.id)
+        if self.pak_mods and self.motor != Motor.RE_ENGINE:
+            raise ValueError("%s: pak_mods é recurso do REFramework, só no RE Engine" % self.id)
         if self.motor == Motor.RE_ENGINE and (self.pastas_de_mod or self.subpasta_executavel):
             raise ValueError("%s é do RE Engine: as regras de pasta vêm do motor" % self.id)
         if bool(self.pasta_para_soltos) != bool(self.extensoes_soltas) or (

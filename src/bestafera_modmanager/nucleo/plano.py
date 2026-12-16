@@ -132,7 +132,7 @@ class Planejador:
             )
         destinos_do_lote: dict[str, str] = {}
         donos = estado.indice_donos()  # um índice por prévia: consultar arquivo por arquivo era O(n²)
-        numerador = paks.Numerador(jogo.pasta)  # um por prévia: .pak de addons diferentes não repetem número
+        numerador = paks.destinador(jogo)  # um por prévia: .pak de addons diferentes não repetem número
         for chave in instalar:
             plano.itens.append(self._item_instalar(jogo, estado, chave, saindo, destinos_do_lote, donos, numerador))
         return plano
@@ -145,16 +145,16 @@ class Planejador:
         saindo: set[str],
         destinos_do_lote: dict[str, str],
         donos: dict[str, str],
-        numerador: paks.Numerador,
+        numerador: paks.Numerador | paks.PastaPakMods,
     ) -> ItemPlano:
         try:
-            _pacote_id, addon = self._localizar(jogo, chave)
+            pacote_id, addon = self._localizar(jogo, chave)
         except ModManagerErro as e:
             return ItemPlano(chave, chave, "", Acao.INSTALAR, impedimento=str(e))
         acao = Acao.ATUALIZAR if chave in estado.registros else Acao.INSTALAR
         item = ItemPlano(chave, addon.nome, addon.versao, acao)
         try:
-            passos = planejar(addon, jogo.loja, numerador)
+            passos = planejar(addon, jogo.loja, numerador, pacote_id)
             item.analise = analise.analisar(
                 addon,
                 jogo.loja,

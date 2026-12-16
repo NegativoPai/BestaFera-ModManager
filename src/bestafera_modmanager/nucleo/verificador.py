@@ -98,12 +98,15 @@ def _checar_reframework(ctx: _Contexto) -> Verificacao | None:
             ),
         )
     precisa = ctx.tem_arquivos("reframework/")
+    precisa_pak = ctx.tem_arquivos(paks.PASTA_PAK_MODS)
+    if precisa_pak and not precisa:
+        texto = t("Há mods em .pak na pasta pak_mods, e quem carrega essa pasta é o REFramework.")
+    elif precisa:
+        texto = t("Há mods de script instalados que não vão rodar sem ele.")
+    else:
+        texto = t("Necessário para mods de script (Lua). Instale pela aba REFramework.")
     return Verificacao(
-        t("REFramework não instalado"),
-        Gravidade.ERRO if precisa else Gravidade.AVISO,
-        t("Há mods de script instalados que não vão rodar sem ele.")
-        if precisa
-        else t("Necessário para mods de script (Lua). Instale pela aba REFramework."),
+        t("REFramework não instalado"), Gravidade.ERRO if precisa or precisa_pak else Gravidade.AVISO, texto
     )
 
 
@@ -241,9 +244,49 @@ def _checar_mods_de_fora(ctx: _Contexto) -> Verificacao:
     )
 
 
+_PAK_MODS_DESLIGADO = re.compile(r"^\s*IntegrityCheckBypass_LoadPakDirectory\s*=\s*false\s*$", re.I | re.M)
+
+
+def _checar_pak_mods(ctx: _Contexto) -> Verificacao | None:
+    """Jogos em que o REFramework carrega os .pak de pak_mods/: a opção desligada na config dele,
+    ou .pak de mod que ficou na raiz com número (instalado antes desta versão) e não carrega."""
+    if not ctx.jogo.definicao.pak_mods:
+        return None
+    if ctx.tem_arquivos(paks.PASTA_PAK_MODS):
+        for config in configs_reframework(ctx.jogo.pasta):
+            try:
+                desligado = _PAK_MODS_DESLIGADO.search(config.read_text(encoding="utf-8", errors="replace"))
+            except OSError:
+                continue
+            if desligado:
+                return Verificacao(
+                    t("REFramework com a pasta pak_mods desligada"),
+                    Gravidade.ERRO,
+                    t(
+                        "Os mods em .pak estão em pak_mods, mas a opção que carrega essa pasta está desligada. "
+                        "No jogo, abra o menu do REFramework (Insert), PAK Directory Loading, marque Enable e "
+                        "reinicie o jogo."
+                    ),
+                )
+    antigos = paks.na_raiz(ctx.estado)
+    if not antigos:
+        return None
+    return Verificacao(
+        t("Mod em .pak no lugar antigo"),
+        Gravidade.AVISO,
+        t(
+            "{lista} foi instalado como patch numerado na pasta do jogo, e neste jogo ele pode não carregar. "
+            "Desinstale e instale o mod de novo: ele vai para a pasta pak_mods, que o REFramework carrega.",
+            lista=", ".join(antigos[:3]) + (" ..." if len(antigos) > 3 else ""),
+        ),
+    )
+
+
 def _checar_paks(ctx: _Contexto) -> Verificacao | None:
     """Uma atualização do jogo pode pôr um .pak oficial novo DEPOIS do .pak de um mod: o jogo
     carrega o oficial por cima e o mod deixa de funcionar em parte, sem erro nenhum."""
+    if ctx.jogo.definicao.pak_mods:
+        return None  # lá o aviso é outro: o .pak numerado nem devia estar na raiz (_checar_pak_mods)
     atras = paks.atras_de_oficial(ctx.jogo, ctx.estado)
     if not atras:
         return None
@@ -269,6 +312,7 @@ CHECAGENS: tuple[Callable[[_Contexto], Verificacao | None], ...] = (
     _checar_integridade,
     _checar_mods_de_fora,
     _checar_paks,
+    _checar_pak_mods,
 )
 
 
