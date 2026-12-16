@@ -33,7 +33,7 @@ NAMESPACE = "bestafera-modmanager-release"
 # Chave pública do mantenedor, linha do .pub gerado pelo ssh-keygen (o comentário no fim é ignorado).
 # Vazia, o atualizador fica desligado (falha fechado) e manda o usuário para a página da release.
 CHAVES_DE_RELEASE: tuple[str, ...] = (
-    "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIA3jX8Dkyv+rnqyEgiJT5NxP8tx1Ez8Bz0+7MVXIFjo7 BestaFera-ModManager release",
+    "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILXlhv14QChIWqZcmpwgJdDxGrrMhUu31/UwkSYaiK6f BestaFera-ModManager release",
 )
 
 TETO_ASSINATURA = 4 * 1024
