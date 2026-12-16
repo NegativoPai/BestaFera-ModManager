@@ -179,6 +179,20 @@
   details.todos-jogos > summary::after { content: "\25BE"; float: none; color: var(--texto-fraco); }
   details.todos-jogos[open] > summary::after { content: "\25B4"; }
 
+  /* como funciona: três passos numerados, lado a lado */
+  ol.como-funciona { list-style: none; padding: 0; margin: 0; counter-reset: passo; }
+  ol.como-funciona li { counter-increment: passo; }
+  ol.como-funciona li::before { content: counter(passo); display: grid; place-items: center; width: 34px; height: 34px;
+    margin-bottom: 14px; border-radius: 50%; background: var(--destaque-fundo); color: var(--destaque); font-weight: 700; }
+
+  /* novidades da versão (geradas do CHANGELOG.md) */
+  .novidades ul.lista { margin-top: 4px; font-size: 15px; }
+  .nota-idioma { font-size: 14px; color: var(--texto-apagado); }
+  .mais-novidades { margin: 20px 0 0; }
+
+  /* pedido de jogo novo: fica à vista mesmo com a lista recolhida */
+  .pedir-jogo { margin: 0; color: var(--texto-fraco); font-size: 15px; }
+
   .grade > *, .lado-a-lado > * { min-width: 0; }
   @media (max-width: 860px) {
     .abertura { padding-top: 48px; }
@@ -205,7 +219,7 @@
 
 <header>
   <div class="conteudo barra">
-    <a class="marca" href="#" aria-label="BestaFera Mod Manager"><img src="assets/marca.png" alt=""><span class="nome"><strong>BESTA FERA</strong><small>MOD MANAGER</small></span></a>
+    <a class="marca" href="#" aria-label="Besta Fera Mod Manager"><img src="assets/marca.png" alt=""><span class="nome"><strong>BESTA FERA</strong> <small>MOD MANAGER</small></span></a>
     <nav>
       <a href="#recursos"><span lang="pt">Recursos</span><span lang="en">Features</span><span lang="es">Funciones</span></a>
       <a href="#seguranca"><span lang="pt">Segurança</span><span lang="en">Security</span><span lang="es">Seguridad</span></a>
@@ -248,6 +262,27 @@
         <img class="tela" lang="en" src="assets/en/mods.png" width="1240" height="780" alt="BestaFera Mod Manager Mods tab with the addon list and pending changes">
         <img class="tela" lang="es" src="assets/es/mods.png" width="1240" height="780" alt="Pestaña Mods de BestaFera Mod Manager con la lista de addons y los cambios pendientes">
   </div>
+
+  <section id="como-funciona">
+    <div class="conteudo">
+      <h2><span lang="pt">Como funciona</span><span lang="en">How it works</span><span lang="es">Cómo funciona</span></h2>
+      <p class="intro"><span lang="pt">Três passos, e nada muda no jogo antes do último.</span><span lang="en">Three steps, and nothing changes in the game before the last one.</span><span lang="es">Tres pasos, y nada cambia en el juego antes del último.</span></p>
+      <ol class="grade como-funciona">
+        <li class="cartao">
+          <h3><span lang="pt">Escolha o jogo</span><span lang="en">Pick the game</span><span lang="es">Elige el juego</span></h3>
+          <p><span lang="pt">O Mod Manager acha sozinho os jogos suportados da Steam, Game Pass, Epic e GOG. Se o jogo precisa de uma ferramenta extra, como o REFramework, ela é instalada conferida.</span><span lang="en">The Mod Manager finds supported games from Steam, Game Pass, Epic and GOG on its own. If the game needs an extra tool, like REFramework, it gets installed and verified.</span><span lang="es">El Mod Manager encuentra solo los juegos compatibles de Steam, Game Pass, Epic y GOG. Si el juego necesita una herramienta extra, como REFramework, se instala verificada.</span></p>
+        </li>
+        <li class="cartao">
+          <h3><span lang="pt">Adicione os mods</span><span lang="en">Add your mods</span><span lang="es">Agrega los mods</span></h3>
+          <p><span lang="pt">Arraste o zip do mod para a janela e marque o que quer usar. Marcar só agenda: o jogo continua igual.</span><span lang="en">Drag the mod's zip into the window and tick what you want to use. Ticking only schedules: the game stays the same.</span><span lang="es">Arrastra el zip del mod a la ventana y marca lo que quieres usar. Marcar solo agenda: el juego sigue igual.</span></p>
+        </li>
+        <li class="cartao">
+          <h3><span lang="pt">Revise e aplique</span><span lang="en">Review and apply</span><span lang="es">Revisa y aplica</span></h3>
+          <p><span lang="pt">A prévia mostra cada arquivo que entra ou sai. Aplicou e não gostou? Desfaz com um clique, e os originais voltam do backup.</span><span lang="en">The preview shows every file going in or out. Applied it and didn't like it? Undo in one click, and the originals come back from the backup.</span><span lang="es">La vista previa muestra cada archivo que entra o sale. ¿Aplicaste y no te gustó? Deshaz con un clic, y los originales vuelven del respaldo.</span></p>
+        </li>
+      </ol>
+    </div>
+  </section>
 
   <section id="recursos">
     <div class="conteudo">
@@ -302,6 +337,45 @@
         <img class="tela" lang="en" src="assets/en/reframework.png" width="1240" height="780" alt="Game tool tab with official versions and published SHA-256" loading="lazy">
         <img class="tela" lang="es" src="assets/es/reframework.png" width="1240" height="780" alt="Pestaña de la herramienta del juego con versiones oficiales y SHA-256 publicado" loading="lazy">
       </div>
+    </div>
+  </section>
+
+  <section id="novidades">
+    <div class="conteudo">
+      <h2><span lang="pt">Novidades da</span><span lang="en">What's new in</span><span lang="es">Novedades de la</span> <span class="versao-app">0.3.0</span></h2>
+      <p class="intro"><span lang="pt">O resumo do que mudou nesta versão.</span><span lang="en">A summary of what changed in this version.</span><span lang="es">El resumen de lo que cambió en esta versión.</span>
+        <span class="nota-idioma" lang="en">The changelog is written in Portuguese.</span><span class="nota-idioma" lang="es">El registro de cambios está escrito en portugués.</span></p>
+      <!-- novidades:inicio (gerado por ferramentas/gerar_site.py a partir do CHANGELOG.md; não edite à mão) -->
+      <div class="grade novidades" lang="pt-BR">
+        <div class="cartao"><div class="marcador"></div>
+          <h3><span lang="pt">Uso</span><span lang="en">Using the app</span><span lang="es">Uso</span></h3>
+          <ul class="lista">
+            <li>14 jogos novos da RE Engine, todos os que o REFramework suporta oficialmente</li>
+            <li>Atualizar mods de verdade</li>
+            <li>&quot;Atualizar todos (N)...&quot; na aba Mods</li>
+            <li>&quot;Conferir arquivos dos mods&quot; no Diagnóstico</li>
+            <li>&quot;Desfazer última aplicação...&quot; na aba Mods</li>
+          </ul>
+        </div>
+        <div class="cartao"><div class="marcador"></div>
+          <h3><span lang="pt">Desempenho</span><span lang="en">Performance</span><span lang="es">Rendimiento</span></h3>
+          <ul class="lista">
+            <li>A prévia e o Aplicar não releem mais a biblioteca inteira a cada mod</li>
+            <li>Instalar lê cada arquivo uma vez a menos</li>
+          </ul>
+        </div>
+        <div class="cartao"><div class="marcador"></div>
+          <h3><span lang="pt">Segurança</span><span lang="en">Security</span><span lang="es">Seguridad</span></h3>
+          <ul class="lista">
+            <li>O atualizador passa a exigir a assinatura do mantenedor</li>
+            <li>Se um arquivo do pacote mudar no meio da instalação, a instalação inteira é desfeita</li>
+            <li>Pastas da biblioteca que são link (atalho de pasta) são ignoradas</li>
+            <li>Teste novo garante que cada jogo do catálogo tem id seguro como nome de pasta</li>
+          </ul>
+        </div>
+      </div>
+      <!-- novidades:fim -->
+      <p class="mais-novidades"><a href="https://github.com/NegativoPai/BestaFera-ModManager/releases/tag/v0.3.0"><span lang="pt">Ver tudo o que mudou</span><span lang="en">See everything that changed</span><span lang="es">Ver todo lo que cambió</span></a></p>
     </div>
   </section>
 
@@ -424,6 +498,8 @@
       </div>
       <!-- jogos:fim -->
       </details>
+      <p class="pedir-jogo"><span lang="pt">Seu jogo não está na lista?</span><span lang="en">Your game isn't on the list?</span><span lang="es">¿Tu juego no está en la lista?</span>
+        <a href="https://github.com/NegativoPai/BestaFera-ModManager/issues/new?template=pedir-jogo.yml"><span lang="pt">Peça aqui</span><span lang="en">Ask for it here</span><span lang="es">Pídelo aquí</span></a></p>
     </div>
   </section>
 
@@ -472,7 +548,7 @@
 <footer>
   <div class="conteudo rodape">
     <div class="rodape-marca">
-      <a class="marca" href="#" aria-label="BestaFera Mod Manager"><img src="assets/marca.png" alt="" width="36" height="36"><span class="nome"><strong>BESTA FERA</strong><small>MOD MANAGER</small></span></a>
+      <a class="marca" href="#" aria-label="Besta Fera Mod Manager"><img src="assets/marca.png" alt="" width="36" height="36"><span class="nome"><strong>BESTA FERA</strong> <small>MOD MANAGER</small></span></a>
       <p><span lang="pt">Mods sem surpresa: prévia arquivo por arquivo, backup de tudo e nada de telemetria.</span><span lang="en">Mods without surprises: file-by-file preview, backup of everything and no telemetry.</span><span lang="es">Mods sin sorpresas: vista previa archivo por archivo, respaldo de todo y nada de telemetría.</span></p>
     </div>
     <nav class="rodape-links" aria-label="Projeto">
