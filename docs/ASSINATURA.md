@@ -30,9 +30,13 @@ mkdir $HOME\bestafera-chave-release
 ssh-keygen -t ed25519 -C "BestaFera-ModManager release" -f $HOME\bestafera-chave-release\release_ed25519
 ```
 
-- Use uma senha forte. Sem ela, quem copiar o arquivo assina no seu lugar.
-- Guarde uma cópia de `release_ed25519` (o arquivo **sem** `.pub`) fora do PC: pendrive guardado ou
-  gerenciador de senhas. Perder a chave não quebra nada, mas obriga a trocar de chave (veja abaixo).
+- Use uma senha forte e guarde-a num gerenciador de senhas. Sem ela, a chave não serve para nada.
+- **A chave fica fora do PC.** Copie `release_ed25519` e `release_ed25519.pub` para dois pendrives (um
+  de uso, outro guardado como reserva), apague a pasta do PC e esvazie a lixeira. Um vírus no PC pode
+  copiar a chave e gravar a senha; no pendrive ela só fica exposta nos minutos em que você assina.
+- Nunca em nuvem comum, e-mail, chat ou GitHub, nem em nenhum serviço automático (CI, bots, agentes de
+  IA). Quem assina é sempre uma pessoa com o pendrive na mão.
+- Perder a chave não quebra nada, mas obriga a trocar de chave (veja abaixo).
 - Use essa chave só para isso. Não reaproveite a chave do SSH ou de assinar commits.
 - A linha de `release_ed25519.pub` vai para `CHAVES_DE_RELEASE`. Com a tupla vazia o atualizador fica
   desligado (falha fechado) e manda o usuário para a página da release.
@@ -43,14 +47,15 @@ ssh-keygen -t ed25519 -C "BestaFera-ModManager release" -f $HOME\bestafera-chave
 2. Com o [GitHub CLI](https://cli.github.com/) logado (`gh auth login`), rode da raiz do repositório:
 
    ```powershell
-   python ferramentas/assinar_release.py vX.Y.Z $HOME\bestafera-chave-release\release_ed25519
+   python ferramentas/assinar_release.py vX.Y.Z E:\release_ed25519
    ```
 
    O script baixa os arquivos do rascunho, confere o atestado de origem (workflow `release.yml`, tag
    `vX.Y.Z`, runner do GitHub), confere os hashes, assina com o `ssh-keygen` (ele pede a senha), confere a
    assinatura com o código do app e só então sobe o `SHA256SUMS.txt.sig` para o rascunho. Qualquer
    divergência para tudo antes de assinar ou de enviar.
-3. Abra o rascunho no GitHub, confira que tem `SHA256SUMS.txt.sig` e publique à mão.
+   Troque `E:` pela letra do pendrive. O `.pub` tem de estar ao lado da chave.
+3. Tire o pendrive. Abra o rascunho no GitHub, confira que tem `SHA256SUMS.txt.sig` e publique à mão.
 
 Sem o script, o mesmo à mão (no `cmd`, porque o PowerShell não tem `<`):
 
@@ -59,7 +64,7 @@ gh release download vX.Y.Z --repo NegativoPai/BestaFera-ModManager --pattern "*S
 gh attestation verify BestaFera-ModManager-X.Y.Z-Setup.exe --repo NegativoPai/BestaFera-ModManager --signer-workflow NegativoPai/BestaFera-ModManager/.github/workflows/release.yml --source-ref refs/tags/vX.Y.Z --deny-self-hosted-runners
 certutil -hashfile BestaFera-ModManager-X.Y.Z-Setup.exe SHA256
 type SHA256SUMS.txt
-ssh-keygen -Y sign -f %USERPROFILE%\bestafera-chave-release\release_ed25519 -n bestafera-modmanager-release SHA256SUMS.txt
+ssh-keygen -Y sign -f E:\release_ed25519 -n bestafera-modmanager-release SHA256SUMS.txt
 gh release upload vX.Y.Z SHA256SUMS.txt.sig --repo NegativoPai/BestaFera-ModManager
 ```
 
