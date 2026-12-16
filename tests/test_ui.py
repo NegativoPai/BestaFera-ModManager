@@ -214,3 +214,38 @@ def test_configuracoes_mostram_espaco_e_salvam(app, mm, monkeypatch):
     pagina.combo_escala.setCurrentIndex(pagina.combo_escala.findData(110))
     config = mm.config()
     assert (config.cor_destaque, config.ao_jogar, config.escala) == ("rosa", "minimizar", 110)
+
+
+def test_atualizar_todos_aparece_so_com_atualizacao(app, mm, jogo, tmp_path, monkeypatch):
+    from conftest import criar_zip
+
+    from bestafera_modmanager.ui.janela import JanelaPrincipal
+
+    monkeypatch.setattr(mm, "reframework_downloads", lambda _jogo: [])
+    modinfo = "MeuMod/modinfo.ini"
+    mm.importar(
+        jogo,
+        criar_zip(
+            tmp_path / "Mod-5-1-0-1700000000.zip",
+            {modinfo: "name=M\nversion=1", "MeuMod/reframework/autorun/a.lua": "1"},
+        ),
+    )
+    [s] = mm.situacao(jogo)
+    mm.instalar(jogo, s.chave)
+    janela = JanelaPrincipal(mm)
+    janela.executor._pool.waitForDone(5000)
+    app.processEvents()
+    assert janela.mods.atualizar_todos.isHidden()
+    mm.importar(
+        jogo,
+        criar_zip(
+            tmp_path / "Mod-5-1-1-1800000000.zip",
+            {modinfo: "name=M\nversion=2", "MeuMod/reframework/autorun/a.lua": "2"},
+        ),
+    )
+    janela.mods.atualizar()
+    janela.executor._pool.waitForDone(5000)
+    app.processEvents()
+    assert not janela.mods.atualizar_todos.isHidden()
+    assert "(1)" in janela.mods.atualizar_todos.text()
+    janela.close()

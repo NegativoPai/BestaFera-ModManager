@@ -117,6 +117,10 @@ TEXTOS: dict[str, str] = {
         'Update now',
     'Atualizar para {versao}':
         'Update to {versao}',
+    'Atualizar todos ({n})...':
+        'Update all ({n})...',
+    'Atualizar todos...':
+        'Update all...',
     'Atualizar...':
         'Update...',
     'Atualização do Mod Manager':
@@ -211,6 +215,8 @@ TEXTOS: dict[str, str] = {
         'Fix',
     'Código nativo: roda dentro do jogo com as mesmas permissões dele.':
         'Native code: runs inside the game with the same permissions as the game.',
+    'Código novo ou alterado (DLL/Lua), confira na prévia antes de aplicar: {lista}':
+        'New or changed code (DLL/Lua), check it in the preview before applying: {lista}',
     'Código-fonte no GitHub':
         'Source code on GitHub',
     'DLL (código nativo)':
@@ -391,6 +397,8 @@ TEXTOS: dict[str, str] = {
         "There's already an old backup of {arquivo} in {pasta}. It won't be overwritten; check that folder before installing.",
     "Já existe um pacote diferente com o mesmo id ('{id}', vindo de {origem}) e com addons instalados. Renomeie o arquivo antes de importar.":
         "A different package with the same id ('{id}', from {origem}) already has addons installed. Rename the file before importing.",
+    'Leva para o jogo a versão nova de todos os mods que têm atualização, numa prévia só.':
+        'Brings the new version of every mod with an update into the game, in a single preview.',
     'Liberado em: {lista}':
         'Enabled in: {lista}',
     'Liberar arquivos soltos':
@@ -423,6 +431,8 @@ TEXTOS: dict[str, str] = {
         'Pending changes: {i} to install or update, {r} to remove. Nothing has changed in the game yet.',
     'Nada foi alterado no jogo ainda. Tudo o que substitui um arquivo original ganha backup e volta ao desinstalar.':
         'Nothing has changed in the game yet. Everything that replaces an original file is backed up and comes back when you uninstall.',
+    'Nada mudou no jogo. Para levar a versão nova para o jogo, use Atualizar (passa pela prévia).':
+        'Nothing changed in the game. To bring the new version into the game, use Update (it goes through the preview).',
     'Nada para mudar.':
         'Nothing to change.',
     'Necessário para mods de script (Lua). Instale pela aba REFramework.':
@@ -449,6 +459,8 @@ TEXTOS: dict[str, str] = {
         'No REFramework version for this game in the official releases.',
     'Nome do perfil:':
         'Profile name:',
+    'Novidades do mod':
+        "What's new in the mod",
     'Novo perfil':
         'New profile',
     'Não aplicado:':
@@ -725,6 +737,8 @@ TEXTOS: dict[str, str] = {
         'Version',
     'Versão instalada. Clique para verificar se há uma nova.':
         'Installed version. Click to check for a new one.',
+    "Versão nova de '{nome}' (substituiu {anterior} na biblioteca).":
+        "New version of '{nome}' (replaced {anterior} in the library).",
     'Versão nova registrada.':
         'New version recorded.',
     'Versão nova: {nova}':
@@ -841,6 +855,8 @@ TEXTOS: dict[str, str] = {
         '{nome} imported. Tick the addons and click Review and apply.',
     '{nome} não é um REFramework oficial para {jogo}.':
         '{nome} is not an official REFramework for {jogo}.',
+    '{nome}: versão nova na biblioteca.':
+        '{nome}: new version in the library.',
     '{n} DLL':
         '{n} DLL',
     '{n} arquivo(s)':
@@ -869,8 +885,18 @@ TEXTOS: dict[str, str] = {
         '{n} Lua script(s)',
     '{opcao} está false em {arquivo}: os mods em natives/ não carregam.':
         "{opcao} is false in {arquivo}: mods in natives/ won't load.",
+    '{origem} substituiu {anterior} na biblioteca (versão nova do mesmo mod)':
+        '{origem} replaced {anterior} in the library (new version of the same mod)',
     '{pacote} (fora da biblioteca)':
         '{pacote} (outside the library)',
     '• Sem telemetria, sem conta, sem anúncio. Nada sobre você é enviado.\n• O Mod Manager só acessa a internet quando você baixa uma ferramenta de jogo (como o REFramework) ou verifica e baixa atualizações, e só nos endereços do GitHub.\n• Tudo o que ele fez fica na aba Atividade. Backups, biblioteca e logs ficam na pasta de dados.':
         '• No telemetry, no account, no ads. Nothing about you is sent.\n• The Mod Manager only goes online when you download a game tool (such as REFramework) or check for and download updates, and only to GitHub addresses.\n• Everything it did is in the Activity tab. Backups, library and logs are in the data folder.',
+    '• {nome} {versao}: nenhum arquivo mudou.':
+        '• {nome} {versao}: no files changed.',
+    '• {nome} {versao}: {novos} novo(s), {alterados} alterado(s), {removidos} removido(s).':
+        '• {nome} {versao}: {novos} new, {alterados} changed, {removidos} removed.',
+    '• {nome}: addon novo ({n} arquivo(s)).':
+        '• {nome}: new addon ({n} file(s)).',
+    '• {nome}: não existe mais nesta versão.':
+        '• {nome}: no longer in this version.',
 }

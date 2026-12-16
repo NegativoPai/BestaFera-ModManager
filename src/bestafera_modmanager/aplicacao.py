@@ -16,6 +16,7 @@ from enum import IntEnum
 from pathlib import Path
 
 from . import __version__
+from .dominio import seguranca
 from .dominio.erros import ModManagerErro
 from .dominio.modelos import (
     Addon,
@@ -36,7 +37,7 @@ from .infra.armazenamento import Armazenamento
 from .nucleo import analise, app_instalado, atualizacoes, categorias, detector, lancador, leitor_log, reframework
 from .nucleo.analise import AnaliseAddon
 from .nucleo.atualizacoes import NovaVersao
-from .nucleo.biblioteca import Biblioteca
+from .nucleo.biblioteca import Biblioteca, MudancaAddon, ResultadoImportacao
 from .nucleo.categorias import Categoria
 from .nucleo.instalador import Instalador
 from .nucleo.leitor_log import EntradaLog
@@ -53,10 +54,12 @@ __all__ = [
     "EntradaLog",
     "InstaladoNoJogo",
     "ModManager",
+    "MudancaAddon",
     "NovaVersao",
     "PacoteSemUso",
     "Plano",
     "ResultadoAplicacao",
+    "ResultadoImportacao",
     "ResultadoInstalacao",
     "SaidaDesinstalacao",
     "Situacao",
@@ -312,7 +315,12 @@ class ModManager:
 
     # ---- mods -----------------------------------------------------------------
     def importar(self, jogo: JogoInstalado, origem: Path) -> Pacote:
-        pacote = self._biblioteca.importar(jogo, origem)
+        return self.importar_com_novidades(jogo, origem).pacote
+
+    def importar_com_novidades(self, jogo: JogoInstalado, origem: Path) -> ResultadoImportacao:
+        """Importa para a biblioteca. Se for versão nova de um pacote que já estava lá, diz o que muda."""
+        resultado = self._biblioteca.importar_com_novidades(jogo, origem)
+        pacote = resultado.pacote
         sha = fs.hash_arquivo(origem) if origem.is_file() else ""
         self._registrar(
             jogo,
@@ -322,7 +330,24 @@ class ModManager:
             origem=origem.name,
             sha=("SHA-256 " + sha) if sha else "",
         )
-        return pacote
+        if resultado.e_atualizacao and resultado.substituiu != origem.name:
+            self._registrar(
+                jogo,
+                marcar("{origem} substituiu {anterior} na biblioteca (versão nova do mesmo mod)"),
+                origem=origem.name,
+                anterior=resultado.substituiu,
+            )
+        return resultado
+
+    def chaves_com_atualizacao(self, jogo: JogoInstalado) -> list[str]:
+        """Addons instalados cuja versão na biblioteca é outra (o REFramework tem aba própria)."""
+        return [
+            s.chave for s in self.situacao(jogo) if s.tem_atualizacao and s.pacote.id not in seguranca.IDS_RESERVADOS
+        ]
+
+    def prever_atualizacoes(self, jogo: JogoInstalado) -> Plano:
+        """Uma prévia só para atualizar todos os mods que têm versão nova na biblioteca."""
+        return self.prever(jogo, self.chaves_com_atualizacao(jogo), [])
 
     def situacao(self, jogo: JogoInstalado) -> list[SituacaoAddon]:
         """Addons da biblioteca + instalados cujo pacote saiu dela (para poder desinstalar)."""

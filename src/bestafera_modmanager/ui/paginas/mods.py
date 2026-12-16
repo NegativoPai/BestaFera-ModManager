@@ -33,7 +33,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from ...aplicacao import AnaliseAddon, Categoria, ModManager, Plano, SituacaoAddon
+from ...aplicacao import AnaliseAddon, Categoria, ModManager, Plano, ResultadoImportacao, SituacaoAddon
 from ...dominio.modelos import JogoInstalado
 from ...i18n import marcar, t
 from ...nucleo.categorias import NOMES as NOMES_CATEGORIA
@@ -104,6 +104,13 @@ class PaginaMods(Pagina):
         topo.addWidget(self.filtro)
         topo.addStretch(1)
         topo.addWidget(rotulo(t("Dica: arraste um .zip para esta janela"), "apagado"))
+        self.atualizar_todos = botao(t("Atualizar todos..."), "primario")
+        self.atualizar_todos.setToolTip(
+            t("Leva para o jogo a versão nova de todos os mods que têm atualização, numa prévia só.")
+        )
+        self.atualizar_todos.clicked.connect(self._atualizar_todos)
+        self.atualizar_todos.hide()
+        topo.addWidget(self.atualizar_todos)
         self.desinstalar_todos = botao(t("Desinstalar todos..."))
         self.desinstalar_todos.setToolTip(
             t("Tira do jogo todos os mods instalados pelo Mod Manager. O REFramework fica (ele tem aba própria).")
@@ -277,6 +284,9 @@ class PaginaMods(Pagina):
         self.pilha.setCurrentIndex(1 if linhas else 0)
         self._preencher_categorias()
         self.desinstalar_todos.setEnabled(any(s.instalado for s in linhas))
+        com_atualizacao = sum(1 for s in linhas if s.tem_atualizacao)
+        self.atualizar_todos.setText(t("Atualizar todos ({n})...", n=com_atualizacao))
+        self.atualizar_todos.setVisible(com_atualizacao > 0)
         self._filtrar()
         self._atualizar_barra()
         self._mostrar_detalhes(self.arvore.currentItem())
@@ -582,6 +592,11 @@ class PaginaMods(Pagina):
 
         self.rodar(t("Preparando..."), gerar, ao_concluir=self.se_ainda_for(jogo, confirmar), recarregar=False)
 
+    def _atualizar_todos(self) -> None:
+        jogo = self.jogo
+        if jogo:
+            self.revisar_e_aplicar(lambda: self.mm.prever_atualizacoes(jogo))
+
     def _agendar_atualizacao(self, chave: str) -> None:
         self._desejado.pop(chave, None)
         self._atualizar_chaves.add(chave)
@@ -602,11 +617,18 @@ class PaginaMods(Pagina):
         if jogo:
             self.rodar(
                 t("Importando {nome}...", nome=origem.name),
-                lambda: self.mm.importar(jogo, origem),
-                ao_concluir=lambda p: self.mensagem.emit(
-                    t("{nome} importado. Marque os addons e clique em Revisar e aplicar.", nome=p.nome)
-                ),
+                lambda: self.mm.importar_com_novidades(jogo, origem),
+                ao_concluir=self.se_ainda_for(jogo, self._importado),
             )
+
+    def _importado(self, r: ResultadoImportacao) -> None:
+        if not r.e_atualizacao:
+            self.mensagem.emit(
+                t("{nome} importado. Marque os addons e clique em Revisar e aplicar.", nome=r.pacote.nome)
+            )
+            return
+        self.mensagem.emit(t("{nome}: versão nova na biblioteca.", nome=r.pacote.nome))
+        dialogos.info(self, r.resumo(), t("Novidades do mod"))
 
     def _remover_pacote(self, pacote_id: str) -> None:
         jogo = self.jogo

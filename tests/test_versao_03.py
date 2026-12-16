@@ -111,3 +111,85 @@ def test_pacote_mudado_no_meio_da_instalacao_desfaz_tudo(mm, arm, jogo, pasta_jo
     assert original.read_text() == "original"
     assert not arm.arquivo_diario(jogo).exists()
     assert chave not in arm.carregar_estado(jogo).registros
+
+
+# ---- atualizar mod (#17) -------------------------------------------------------------------------
+def _zip_mod(destino: Path, versao: str, arquivos: dict[str, str], nome="Meu Mod", autor="Fulano") -> Path:
+    conteudo = {"MeuMod/modinfo.ini": "name = %s\nauthor = %s\nversion = %s\n" % (nome, autor, versao)}
+    conteudo.update({"MeuMod/" + k: v for k, v in arquivos.items()})
+    return criar_zip(destino, conteudo)
+
+
+@pytest.mark.parametrize(
+    ("primeiro", "segundo"),
+    [
+        ("Meu Mod-123-1-0-1700000000.zip", "Meu Mod-123-1-1-1800000000.zip"),  # padrão do Nexus
+        ("meu mod v1.zip", "MEU MOD versao nova.zip"),  # nomes livres: vale o modinfo.ini
+    ],
+)
+def test_versao_nova_com_outro_nome_de_arquivo_e_atualizacao(mm, jogo, pasta_jogo, tmp_path, primeiro, segundo):
+    mm.importar(jogo, _zip_mod(tmp_path / primeiro, "1.0", {"reframework/autorun/m.lua": "-- v1"}))
+    [linha] = mm.situacao(jogo)
+    mm.instalar(jogo, linha.chave)
+    r = mm.importar_com_novidades(
+        jogo, _zip_mod(tmp_path / segundo, "1.1", {"reframework/autorun/m.lua": "-- v2", "natives/STM/x.tex": "t"})
+    )
+    assert r.e_atualizacao and r.substituiu == primeiro
+    [m] = r.mudancas
+    assert (m.versao_antes, m.versao_depois) == ("1.0", "1.1")
+    assert m.arquivos_alterados == ("reframework/autorun/m.lua",) and m.arquivos_novos == ("natives/STM/x.tex",)
+    assert m.codigo_novo == ("reframework/autorun/m.lua",)
+    assert "1.0 → 1.1" in r.resumo()
+    [linha] = mm.situacao(jogo)  # continua UM mod, agora com atualização
+    assert linha.tem_atualizacao and mm.chaves_com_atualizacao(jogo) == [linha.chave]
+    plano = mm.prever_atualizacoes(jogo)
+    assert not plano.impedimentos  # antes: "Conflito com outro addon" com a própria versão antiga
+    assert not mm.aplicar(jogo, plano).falhas
+    assert (pasta_jogo / "reframework/autorun/m.lua").read_text() == "-- v2"
+    assert mm.chaves_com_atualizacao(jogo) == []
+
+
+def test_mesmo_nome_de_mod_com_outro_autor_nao_mistura(mm, jogo, tmp_path):
+    mm.importar(jogo, _zip_mod(tmp_path / "a.zip", "1", {"reframework/autorun/a.lua": "a"}, autor="Fulano"))
+    r = mm.importar_com_novidades(
+        jogo, _zip_mod(tmp_path / "b.zip", "1", {"reframework/autorun/b.lua": "b"}, autor="Ciclano")
+    )
+    assert not r.e_atualizacao and len({s.pacote.id for s in mm.situacao(jogo)}) == 2
+
+
+def test_numero_no_fim_do_nome_nao_vira_atualizacao(mm, jogo, tmp_path):
+    """Sem modinfo.ini e fora do padrão do Nexus, "Pack 2" e "Pack 3" podem ser mods diferentes."""
+    mm.importar(jogo, criar_zip(tmp_path / "Pack 2.zip", {"reframework/autorun/a.lua": "a"}))
+    r = mm.importar_com_novidades(jogo, criar_zip(tmp_path / "Pack 3.zip", {"reframework/autorun/b.lua": "b"}))
+    assert not r.e_atualizacao and len(mm.situacao(jogo)) == 2
+
+
+def test_biblioteca_antiga_sem_identidade_gravada_tambem_reconhece(mm, arm, jogo, tmp_path):
+    import json
+
+    mm.importar(jogo, _zip_mod(tmp_path / "Meu Mod-9-1-0-1700000000.zip", "1.0", {"reframework/autorun/m.lua": "1"}))
+    [linha] = mm.situacao(jogo)
+    meta = arm.pasta_biblioteca(jogo) / linha.pacote.id / leitor_pacote.METADADOS
+    dados = json.loads(meta.read_text(encoding="utf-8"))
+    del dados["identidade"]  # como gravavam as versões até a 0.2.1
+    meta.write_text(json.dumps(dados), encoding="utf-8")
+    r = mm.importar_com_novidades(
+        jogo, _zip_mod(tmp_path / "Meu Mod-9-1-1-1800000000.zip", "1.1", {"reframework/autorun/m.lua": "2"})
+    )
+    assert r.e_atualizacao and len(mm.situacao(jogo)) == 1
+
+
+def test_resumo_nao_vira_html_e_avisa_addon_removido(mm, jogo, tmp_path, zip_modinfo):
+    mm.importar(jogo, zip_modinfo)
+    sem_textura = criar_zip(
+        tmp_path / "BESTA FERA SCRIPT v10.zip",
+        {
+            "BESTA FERA SCRIPT/modinfo.ini": "name = BESTA FERA SCRIPT\nauthor = NegativoPai\nversion = v10\n",
+            "BESTA FERA SCRIPT/reframework/autorun/besta_0_base.lua": "-- base",
+            "BF - Hitkill/modinfo.ini": "name = <b>Hitkill</b>\nAddonFor = BESTA FERA SCRIPT\n",
+            "BF - Hitkill/reframework/autorun/besta_hitkill.lua": "-- hitkill",
+        },
+    )
+    r = mm.importar_com_novidades(jogo, sem_textura)
+    assert r.addons_removidos == ["Textura"]
+    assert "<b>Hitkill</b>" in r.resumo()  # texto puro: a interface mostra como PlainText
