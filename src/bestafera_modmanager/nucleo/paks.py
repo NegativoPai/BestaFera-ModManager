@@ -14,6 +14,12 @@ Regras daqui, para nunca estragar o jogo:
 - Para não deixar buraco, os .pak de mod acima do que saiu descem um número, um de cada vez,
   só se forem do Mod Manager e o hash conferir. Cada troca de nome passa por um diário
   pequeno (renomear_pak.json): se o programa cair no meio, a próxima operação acerta o registro.
+
+Jogos com `pak_mods` no catálogo (RE9, MH Wilds, MH Stories 3): o REFramework deles carrega
+qualquer .pak de dentro de `pak_mods/` (recurso "PAK Directory Loading", IntegrityCheckBypass.cpp)
+e dá o número sozinho, na memória, sem mexer nos arquivos do jogo. Aí o .pak de mod vai para
+`pak_mods/<mod>/<nome>.pak` e nada na raiz é numerado nem renomeado. No RE9 o patch numerado na
+raiz não carregava (dono, 16/12/2026: skin .pak instalada como sub_000.patch_NNN não aparecia).
 """
 
 from __future__ import annotations
@@ -28,12 +34,17 @@ from ..dominio.erros import PacoteInvalidoErro
 from ..dominio.modelos import ArquivoInstalado, EstadoJogo, JogoInstalado
 from ..i18n import t
 from ..infra import arquivos as fs
+from .leitor_pacote import slug
 
 log = logging.getLogger(__name__)
 
 BASES = ("re_chunk_000.pak.sub_000.pak", "re_chunk_000.pak")  # o primeiro que existir no jogo
 _PATCH = re.compile(r"^(?P<base>re_chunk_000\.pak(?:\.sub_000\.pak)?)\.patch_(?P<n>\d{3})\.pak$", re.IGNORECASE)
 MAXIMO = 999
+PASTA_PAK_MODS = "pak_mods/"
+# O REFramework trata "<família>.patch_N.pak" dentro de pak_mods como pedido do número N exato,
+# e pula o arquivo se o N já for de um .pak oficial. Esses nomes trocam por um neutro.
+_NOME_DE_PATCH = re.compile(r"\.patch_\d+\.pak$", re.IGNORECASE)
 
 
 def e_pak_de_mod(rel: str) -> bool:
@@ -80,6 +91,10 @@ class Numerador:
     _proximo: int = 0
     _lido: bool = False
 
+    def destino(self, chave: str, rel: str) -> str:
+        """Mesma assinatura de PastaPakMods.destino; aqui só o próximo número importa."""
+        return self.proximo()
+
     def proximo(self) -> str:
         if not self._lido:
             self._base = base_do_jogo(self.pasta)
@@ -97,6 +112,33 @@ class Numerador:
         nome = nome_patch(self._base or BASES[-1], self._proximo)
         self._proximo += 1
         return nome
+
+
+@dataclass
+class PastaPakMods:
+    """Destino dos .pak de mod nos jogos com `pak_mods`: `pak_mods/<chave do addon>/<nome>.pak`.
+    Uma subpasta por addon, então dois mods com o mesmo nome de .pak não se atropelam. A extensão
+    sai sempre ".pak" minúsculo: o REFramework compara com diferença de maiúsculas."""
+
+    def destino(self, chave: str, rel: str) -> str:
+        nome = PurePosixPath(rel).name
+        base = nome[: -len(".pak")]
+        if _NOME_DE_PATCH.search(nome) or not base.strip(" ."):
+            base = slug(base) if base.strip(" .") else "mod"
+        return "%s%s/%s.pak" % (PASTA_PAK_MODS, slug(chave), base)
+
+
+def destinador(jogo: JogoInstalado) -> Numerador | PastaPakMods:
+    """Quem dá o nome dos .pak de mod neste jogo. Um por prévia ou por instalação."""
+    return PastaPakMods() if jogo.definicao.pak_mods else Numerador(jogo.pasta)
+
+
+def na_raiz(estado: EstadoJogo) -> list[str]:
+    """.pak de mod que o Mod Manager pôs como patch numerado na raiz (antes de o jogo usar pak_mods)."""
+    return sorted(
+        {r.nome for r in estado.registros.values() if any(e_pak_de_mod(a.caminho) for a in r.arquivos)},
+        key=str.casefold,
+    )
 
 
 # ---- compactar (tirar buracos) ----------------------------------------------

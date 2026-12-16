@@ -6,6 +6,18 @@ O teste tests/test_i18n.py acusa texto novo sem tradução, tradução sobrando 
 """
 
 TEXTOS: dict[str, str] = {
+    '.pak de mod (o nome no jogo aparece ao lado)':
+        '.pak de mod (el nombre en el juego aparece al lado)',
+    'Há mods em .pak na pasta pak_mods, e quem carrega essa pasta é o REFramework.':
+        'Hay mods .pak en la carpeta pak_mods, y quien carga esa carpeta es REFramework.',
+    'Mod em .pak no lugar antigo':
+        'Mod .pak en el lugar antiguo',
+    'Os mods em .pak estão em pak_mods, mas a opção que carrega essa pasta está desligada. No jogo, abra o menu do REFramework (Insert), PAK Directory Loading, marque Enable e reinicie o jogo.':
+        'Los mods .pak están en pak_mods, pero la opción que carga esa carpeta está desactivada. En el juego, abre el menú de REFramework (Insert), PAK Directory Loading, marca Enable y reinicia el juego.',
+    'REFramework com a pasta pak_mods desligada':
+        'REFramework con la carpeta pak_mods desactivada',
+    '{lista} foi instalado como patch numerado na pasta do jogo, e neste jogo ele pode não carregar. Desinstale e instale o mod de novo: ele vai para a pasta pak_mods, que o REFramework carrega.':
+        '{lista} se instaló como parche numerado en la carpeta del juego, y en este juego puede no cargar. Desinstala e instala el mod de nuevo: irá a la carpeta pak_mods, que REFramework carga.',
     ' (pasta do jogo não existe mais)':
         ' (la carpeta del juego ya no existe)',
     '%d/%m/%Y %H:%M':
@@ -20,8 +32,6 @@ TEXTOS: dict[str, str] = {
         '(vacío)',
     '... e mais {n}.':
         '... y {n} más.',
-    '.pak de mod (entra com o próximo número de patch)':
-        'mod en .pak (entra con el siguiente número de parche)',
     '1. Só baixa dos repositórios oficiais do praydog no GitHub, por HTTPS.\n2. Confere o SHA-256 do arquivo com o que o GitHub publicou para aquela release.\n3. Confere que o zip só tem arquivos do REFramework.\n4. Instala com backup: desinstalar devolve o que havia antes.':
         '1. Solo descarga de los repositorios oficiales de praydog en GitHub, por HTTPS.\n2. Compara el SHA-256 del archivo con el que GitHub publicó para esa release.\n3. Verifica que el zip solo tenga archivos de REFramework.\n4. Instala con respaldo: al desinstalar vuelve lo que había antes.',
     'A assinatura do SHA256SUMS.txt não confere com a chave do mantenedor: esta release pode ter sido adulterada. Atualização cancelada. Não instale esta versão por fora e avise o mantenedor na aba Security do GitHub.':
