@@ -2,6 +2,7 @@
 
 ## Próxima versão
 **Uso**
+- 14 jogos novos da RE Engine, todos os que o REFramework suporta oficialmente: Resident Evil Requiem, Devil May Cry 5, Street Fighter 6, Monster Hunter Rise, Wilds e Stories 3, Dragon's Dogma 2, Dead Rising Deluxe Remaster, Ghosts 'n Goblins Resurrection, Apollo Justice: Ace Attorney Trilogy, Kunitsu-Gami, Onimusha 2, Onimusha: Way of the Sword e Mega Man Star Force Legacy Collection. Detectados sozinhos como os Resident Evil, com REFramework, backup e prévia iguais. Ainda não foram testados em jogo de verdade; avisos de problema são bem-vindos nas issues.
 - Atualizar mods de verdade: a versão nova de um mod agora é reconhecida mesmo com outro nome de arquivo (como os do Nexus Mods, `Mod-123-1-1-1800000000.zip`), pelo nome e autor do `modinfo.ini` ou pelo id do mod no Nexus. Antes ela virava outro mod e a prévia barrava por conflito com a versão antiga. Ao importar, a caixa "Novidades do mod" mostra o que mudou arquivo por arquivo (novos, alterados, removidos) e avisa DLL ou Lua novos.
 - "Atualizar todos (N)..." na aba Mods: leva todas as versões novas para o jogo numa prévia só, em vez de um mod por vez.
 - "Conferir arquivos dos mods" no Diagnóstico: lê cada arquivo de mod no jogo e cada original no backup e compara com o SHA-256 da instalação. Mostra o que sumiu, o que foi trocado por fora (por exemplo, por uma atualização do jogo) e backup danificado, e oferece reinstalar os mods afetados pela prévia. Não muda nada sozinho.
@@ -15,6 +16,7 @@
 - O atualizador passa a exigir a assinatura do mantenedor: o `SHA256SUMS.txt` de cada release vem com `SHA256SUMS.txt.sig`, assinado com uma chave Ed25519 que fica fora do GitHub, e o app só abre o instalador se essa assinatura conferir com a chave fixa no código. Assim, nem quem tomar a conta ou um token do GitHub consegue empurrar um instalador falso pela atualização. Release sem assinatura válida não atualiza pelo app: o aviso manda para a página da release. Como funciona e como conferir: [docs/ASSINATURA.md](docs/ASSINATURA.md).
 - Se um arquivo do pacote mudar no meio da instalação, a instalação inteira é desfeita.
 - Pastas da biblioteca que são link (atalho de pasta) são ignoradas.
+- Teste novo garante que cada jogo do catálogo tem id seguro como nome de pasta, executável que é só um nome de arquivo e não se repete entre jogos, appid da Steam único e prefixo do REFramework que não faz o zip antigo de um jogo servir para outro.
 
 ## 0.2.1
 **Uso**
