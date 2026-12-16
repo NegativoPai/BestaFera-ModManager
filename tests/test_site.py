@@ -289,16 +289,30 @@ def test_site_mostra_as_novidades_da_versao_atual():
             assert gerar_site._markdown_em_linha(gerar_site.resumo(item)) in pagina
 
 
-def test_formulario_de_pedir_jogo_existe_e_tem_labels_do_repo():
-    """O link "Peça aqui" do site abre este formulário; sem ele o GitHub mostra uma issue em branco.
+@pytest.mark.parametrize(
+    ("arquivo", "labels"),
+    [
+        ("pedir-jogo.yml", {"enhancement", "status: needs triage"}),
+        ("problema.yml", {"bug", "status: needs triage"}),
+    ],
+)
+def test_formularios_de_issue_do_site_existem_e_tem_labels_do_repo(arquivo, labels):
+    """Os links do site ("Peça aqui", "Algo não funcionou") abrem estes formulários; sem eles o
+    GitHub mostra uma issue em branco.
 
     Conferido como texto (a CI não tem PyYAML, e uma dependência nova só para isto não vale).
     """
-    caminho = RAIZ / ".github" / "ISSUE_TEMPLATE" / "pedir-jogo.yml"
-    assert "issues/new?template=%s" % caminho.name in _pagina()
+    caminho = RAIZ / ".github" / "ISSUE_TEMPLATE" / arquivo
+    assert "issues/new?template=%s" % arquivo in _pagina()
     texto = caminho.read_text(encoding="utf-8")
     assert re.search(r"^name: \S", texto, re.M) and re.search(r"^description: \S", texto, re.M)
-    labels = re.search(r"^labels: \[(.*)\]$", texto, re.M).group(1)
-    assert set(re.findall(r'"([^"]+)"', labels)) == {"enhancement", "status: needs triage"}
-    assert texto.count("required: true") == 1  # só o nome do jogo é obrigatório
+    achadas = re.search(r"^labels: \[(.*)\]$", texto, re.M).group(1)
+    assert set(re.findall(r'"([^"]+)"', achadas)) == labels
+    assert texto.count("required: true") == 1  # só um campo obrigatório: pedir ajuda tem de ser fácil
     assert "\t" not in texto
+
+
+def test_todo_formulario_linkado_no_site_existe():
+    pasta = RAIZ / ".github" / "ISSUE_TEMPLATE"
+    for nome in set(re.findall(r"issues/new\?template=([\w.-]+)", _pagina())):
+        assert (pasta / nome).is_file(), nome

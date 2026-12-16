@@ -1,0 +1,51 @@
+name: Algo não funcionou / Something isn't working
+description: Conte o que deu errado no Mod Manager. / Tell us what went wrong in the Mod Manager.
+title: "[Problema] "
+labels: ["bug", "status: needs triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Obrigado por avisar! Quanto mais detalhe, mais rápido dá para achar.
+        Thanks for reporting! The more detail, the faster we can find it.
+
+        **Falha de segurança não vem aqui:** use o relato privado descrito no [SECURITY.md](https://github.com/NegativoPai/BestaFera-ModManager/blob/main/SECURITY.md).
+        **Security issues don't go here:** use the private report described in SECURITY.md.
+  - type: textarea
+    id: problema
+    attributes:
+      label: O que aconteceu? / What happened?
+      description: O que você fez, o que esperava e o que apareceu. / What you did, what you expected and what showed up.
+    validations:
+      required: true
+  - type: input
+    id: versao
+    attributes:
+      label: Versão do Mod Manager / Mod Manager version
+      description: Aparece no canto de baixo da janela. / Shown at the bottom corner of the window.
+      placeholder: "0.3.0"
+    validations:
+      required: false
+  - type: input
+    id: jogo
+    attributes:
+      label: Jogo e loja / Game and store
+      placeholder: "Ex.: Resident Evil 4, Steam"
+    validations:
+      required: false
+  - type: input
+    id: mod
+    attributes:
+      label: Mod envolvido (link) / Mod involved (link)
+      description: Se o problema for com um mod específico. / If the problem is with a specific mod.
+    validations:
+      required: false
+  - type: textarea
+    id: detalhes
+    attributes:
+      label: Mensagem de erro, print ou Diagnóstico / Error message, screenshot or Diagnostics
+      description: |
+        Pode colar o texto ou arrastar uma imagem. Antes, apague o que for pessoal (como o seu nome de usuário do Windows nos caminhos).
+        Paste the text or drag an image. Remove anything personal first (like your Windows user name in paths).
+    validations:
+      required: false
