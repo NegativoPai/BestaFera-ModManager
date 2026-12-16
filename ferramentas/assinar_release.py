@@ -19,6 +19,7 @@ com a lista de argumentos, e a tag é conferida antes de virar argumento.
 from __future__ import annotations
 
 import hashlib
+import os
 import re
 import shutil
 import subprocess
@@ -37,6 +38,15 @@ WORKFLOW = "%s/.github/workflows/release.yml" % REPO
 _TAG = re.compile(r"^v\d+\.\d+\.\d+$")
 
 Rodar = Callable[[Sequence[str]], None]
+
+
+def ssh_keygen() -> str | None:
+    """O ssh-keygen do PATH ou, se o terminal ainda não pegou o PATH novo, o do OpenSSH do Windows."""
+    achado = shutil.which("ssh-keygen")
+    if achado:
+        return achado
+    windows = Path(os.environ.get("WINDIR", r"C:\Windows")) / "System32" / "OpenSSH" / "ssh-keygen.exe"
+    return str(windows) if windows.is_file() else None
 
 
 class Recusado(Exception):
@@ -82,7 +92,7 @@ def chave_publica_de(chave_privada: Path) -> str:
     return linha
 
 
-def assinar(tag: str, chave_privada: Path, pasta: Path, rodar: Rodar = _rodar) -> Path:
+def assinar(tag: str, chave_privada: Path, pasta: Path, rodar: Rodar = _rodar, keygen: str = "ssh-keygen") -> Path:
     if not _TAG.match(tag):
         raise Recusado("Tag inválida: %r (esperado vX.Y.Z)." % tag)
     chave_publica_de(chave_privada)  # antes de baixar: chave errada nem começa
@@ -103,7 +113,7 @@ def assinar(tag: str, chave_privada: Path, pasta: Path, rodar: Rodar = _rodar) -
     somas = pasta / atualizacoes.SOMAS
     sig = pasta / atualizacoes.ASSINATURA
     print("4/6 assinando (o ssh-keygen pede a senha da chave)")
-    rodar(["ssh-keygen", "-Y", "sign", "-f", str(chave_privada), "-n", assinatura.NAMESPACE, str(somas)])
+    rodar([keygen, "-Y", "sign", "-f", str(chave_privada), "-n", assinatura.NAMESPACE, str(somas)])
 
     print("5/6 conferindo a assinatura com o código do app")
     if not sig.is_file() or not assinatura.conferir(somas.read_bytes(), sig.read_bytes()):
@@ -118,14 +128,14 @@ def main(argv: list[str]) -> int:
     if len(argv) != 2:
         print(__doc__)
         return 2
-    for programa in ("gh", "ssh-keygen"):
-        if shutil.which(programa) is None:
-            print("Falta o programa %s no PATH." % programa)
-            return 1
+    keygen = ssh_keygen()
+    if shutil.which("gh") is None or keygen is None:
+        print("Faltam o GitHub CLI (gh) ou o ssh-keygen (Cliente OpenSSH do Windows). Veja docs/ASSINATURA.md.")
+        return 1
     tag, chave = argv[0], Path(argv[1]).expanduser()
     with tempfile.TemporaryDirectory(prefix="bestafera-release-") as pasta:
         try:
-            assinar(tag, chave, Path(pasta))
+            assinar(tag, chave, Path(pasta), keygen=keygen)
         except (Recusado, ValueError, OSError, subprocess.CalledProcessError) as e:
             print("RECUSADO:", e)
             return 1
