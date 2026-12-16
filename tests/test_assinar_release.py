@@ -24,6 +24,32 @@ ferramenta = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(ferramenta)
 
 TAG = "v9.9.9"
+COMMIT = "1" * 40
+
+
+def _capturar(local: str = COMMIT, remoto: str = COMMIT):
+    pedidos: list[list[str]] = []
+
+    def capturar(argumentos):
+        pedidos.append(list(argumentos))
+        if argumentos[:2] == ["git", "rev-parse"]:
+            return local
+        if argumentos[:2] == ["gh", "api"]:
+            return remoto
+        if argumentos[:2] == ["git", "log"]:
+            return "%s\nNegativoPai, hoje\nVersão 9.9.9" % local
+        raise AssertionError(argumentos)
+
+    capturar.pedidos = pedidos
+    return capturar
+
+
+def _sim(pergunta):
+    return True
+
+
+def _assinar(tag, chave, pasta, rodar, capturar=None, confirmar=_sim):
+    return ferramenta.assinar(tag, chave, pasta, rodar, capturar=capturar or _capturar(), confirmar=confirmar)
 
 
 @pytest.fixture(autouse=True)
@@ -68,13 +94,15 @@ def test_caminho_feliz_confere_atestado_assina_confere_e_envia(tmp_path):
     pasta = tmp_path / "rel"
     pasta.mkdir()
     rodar = _falso(pasta)
-    sig = ferramenta.assinar(TAG, _chave(tmp_path), pasta, rodar)
+    sig = _assinar(TAG, _chave(tmp_path), pasta, rodar)
     assert sig == pasta / "SHA256SUMS.txt.sig"
     etapas = [" ".join(c[:3]) for c in rodar.comandos]
     assert etapas == ["gh release download", "gh attestation verify", "ssh-keygen -Y sign", "gh release upload"]
     atestado = rodar.comandos[1]
     assert "NegativoPai/BestaFera-ModManager/.github/workflows/release.yml" in atestado
     assert "refs/tags/v9.9.9" in atestado and "--deny-self-hosted-runners" in atestado
+    # o atestado tem de ser do commit que o mantenedor revisou, não só da tag
+    assert atestado[atestado.index("--source-digest") + 1] == COMMIT
     assert "bestafera-modmanager-release" in rodar.comandos[2]
     assert not (pasta / "chave").exists()  # a cópia da chave some logo depois de assinar
 
@@ -90,14 +118,14 @@ def test_copia_da_chave_some_mesmo_se_o_ssh_keygen_falhar(tmp_path):
             raise OSError("senha errada")
 
     with pytest.raises(OSError):
-        ferramenta.assinar(TAG, _chave(tmp_path), pasta, rodar)
+        _assinar(TAG, _chave(tmp_path), pasta, rodar)
     assert not (pasta / "chave").exists()
 
 
 def test_chave_que_o_app_nao_conhece_para_antes_de_tudo(tmp_path):
     rodar = _falso(tmp_path)
     with pytest.raises(ferramenta.Recusado, match="CHAVES_DE_RELEASE"):
-        ferramenta.assinar(TAG, _chave(tmp_path, CHAVE_ESTRANHA), tmp_path, rodar)
+        _assinar(TAG, _chave(tmp_path, CHAVE_ESTRANHA), tmp_path, rodar)
     assert rodar.comandos == []
 
 
@@ -105,7 +133,7 @@ def test_chave_que_o_app_nao_conhece_para_antes_de_tudo(tmp_path):
 def test_tag_estranha_recusa(tmp_path, tag):
     rodar = _falso(tmp_path)
     with pytest.raises(ferramenta.Recusado, match="Tag"):
-        ferramenta.assinar(tag, _chave(tmp_path), tmp_path, rodar)
+        _assinar(tag, _chave(tmp_path), tmp_path, rodar)
     assert rodar.comandos == []
 
 
@@ -123,7 +151,7 @@ def test_arquivo_que_nao_confere_nao_e_assinado(tmp_path, kw, erro):
     pasta.mkdir()
     rodar = _falso(pasta, **kw)
     with pytest.raises(ferramenta.Recusado, match=erro):
-        ferramenta.assinar(TAG, _chave(tmp_path), pasta, rodar)
+        _assinar(TAG, _chave(tmp_path), pasta, rodar)
     assert not any(c[0] == "ssh-keygen" for c in rodar.comandos) and not _enviou(rodar)
 
 
@@ -132,5 +160,34 @@ def test_assinatura_que_o_app_recusaria_nao_e_enviada(tmp_path):
     pasta.mkdir()
     rodar = _falso(pasta, sig=ASSINATURA_CHAVE_ESTRANHA)
     with pytest.raises(ferramenta.Recusado, match="não confere"):
-        ferramenta.assinar(TAG, _chave(tmp_path), pasta, rodar)
+        _assinar(TAG, _chave(tmp_path), pasta, rodar)
     assert not _enviou(rodar)
+
+
+def test_tag_movida_no_github_para_antes_de_baixar(tmp_path):
+    """Cenário da conta tomada: a tag no GitHub aponta para outro commit que o do clone do mantenedor."""
+    rodar = _falso(tmp_path)
+    with pytest.raises(ferramenta.Recusado, match="movido a tag"):
+        _assinar(TAG, _chave(tmp_path), tmp_path, rodar, capturar=_capturar(remoto="2" * 40))
+    assert rodar.comandos == []
+
+
+def test_commit_nao_confirmado_nao_assina(tmp_path):
+    rodar = _falso(tmp_path)
+    perguntas: list[str] = []
+
+    def nao(pergunta):
+        perguntas.append(pergunta)
+        return False
+
+    with pytest.raises(ferramenta.Recusado, match="não confirmado"):
+        _assinar(TAG, _chave(tmp_path), tmp_path, rodar, confirmar=nao)
+    assert rodar.comandos == [] and "v9.9.9" in perguntas[0]
+
+
+@pytest.mark.parametrize("local", ["", "fatal: bad revision", "1" * 39, "G" * 40])
+def test_commit_ilegivel_recusa(tmp_path, local):
+    rodar = _falso(tmp_path)
+    with pytest.raises(ferramenta.Recusado, match="commit"):
+        _assinar(TAG, _chave(tmp_path), tmp_path, rodar, capturar=_capturar(local=local, remoto=local))
+    assert rodar.comandos == []

@@ -25,8 +25,8 @@ TEXTOS: dict[str, str] = {
         "3. Every original file that gets replaced is backed up. Uninstalling restores the original, and 'Restore original game' undoes everything at once.",
     '4. Sem telemetria. Ele só usa a internet quando você pede (baixar uma ferramenta de jogo, como o REFramework, ou procurar e baixar atualizações), e só no GitHub.':
         '4. No telemetry. It only goes online when you ask (downloading a game tool such as REFramework, or checking for and downloading updates), and only to GitHub.',
-    'A assinatura do SHA256SUMS.txt não confere com a chave do mantenedor. Atualização cancelada: baixe pela página da release e avise no GitHub.':
-        "The signature of SHA256SUMS.txt doesn't match the maintainer's key. Update canceled: download it from the release page and report it on GitHub.",
+    'A assinatura do SHA256SUMS.txt não confere com a chave do mantenedor: esta release pode ter sido adulterada. Atualização cancelada. Não instale esta versão por fora e avise o mantenedor na aba Security do GitHub.':
+        "The signature of SHA256SUMS.txt doesn't match the maintainer's key: this release may have been tampered with. Update canceled. Don't install this version manually, and report it to the maintainer in the Security tab on GitHub.",
     'A logo não muda: ela é neutra de propósito, para combinar com qualquer cor.':
         "The logo doesn't change: it's neutral on purpose, so it fits any color.",
     'A pasta do jogo aceita escrita':
@@ -313,8 +313,8 @@ TEXTOS: dict[str, str] = {
         "This release didn't publish a SHA-256, so the Mod Manager can't verify the file beyond its source (github.com/{repo}). Install anyway?",
     'Esta versão do pacote não tem addons que estão instalados ({lista}). Desinstale-os antes de importar.':
         "This version of the package doesn't include addons that are installed ({lista}). Uninstall them before importing.",
-    'Esta versão não tem um instalador que o Mod Manager consiga conferir. Baixe pela página da release.':
-        'This version has no installer the Mod Manager can verify. Download it from the release page.',
+    'Esta versão não traz um instalador assinado que o Mod Manager consiga conferir, então não dá para atualizar por aqui. Não instale um arquivo baixado por fora sem conferir a assinatura (docs/ASSINATURA.md no GitHub).':
+        "This version doesn't come with a signed installer the Mod Manager can verify, so it can't update from here. Don't install a file downloaded elsewhere without checking its signature (docs/ASSINATURA.md on GitHub).",
     'Esta versão não trouxe notas.':
         'This version has no release notes.',
     'Estado':

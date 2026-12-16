@@ -150,7 +150,11 @@ def baixar(
     inst = nova.instalador
     if inst is None:
         raise ModManagerErro(
-            t("Esta versão não tem um instalador que o Mod Manager consiga conferir. Baixe pela página da release.")
+            t(
+                "Esta versão não traz um instalador assinado que o Mod Manager consiga conferir, então não dá para "
+                "atualizar por aqui. Não instale um arquivo baixado por fora sem conferir a assinatura "
+                "(docs/ASSINATURA.md no GitHub)."
+            )
         )
     _esvaziar(pasta)
     texto_somas = rede.baixar_bytes(inst.url_somas, abrir, TETO_SOMAS)
@@ -159,8 +163,9 @@ def baixar(
     if not assinatura.conferir(texto_somas, assinatura_somas):
         raise RedeErro(
             t(
-                "A assinatura do SHA256SUMS.txt não confere com a chave do mantenedor. "
-                "Atualização cancelada: baixe pela página da release e avise no GitHub."
+                "A assinatura do SHA256SUMS.txt não confere com a chave do mantenedor: esta release pode ter sido "
+                "adulterada. Atualização cancelada. Não instale esta versão por fora e avise o mantenedor na aba "
+                "Security do GitHub."
             )
         )
     somas = ler_somas(texto_somas.decode("utf-8-sig", errors="replace"))

@@ -83,7 +83,9 @@ class DialogoAtualizacao(QDialog):
             )
         if self.nova.instalador is None:
             return False, t(
-                "Esta versão não tem um instalador que o Mod Manager consiga conferir. Baixe pela página da release."
+                "Esta versão não traz um instalador assinado que o Mod Manager consiga conferir, então não dá para "
+                "atualizar por aqui. Não instale um arquivo baixado por fora sem conferir a assinatura "
+                "(docs/ASSINATURA.md no GitHub)."
             )
         return True, t(
             "O instalador ({mb} MB) é baixado do GitHub e só abre se a assinatura do mantenedor e o SHA-256 "

@@ -165,8 +165,9 @@ def test_baixa_confere_e_limpa_downloads_antigos(tmp_path):
 def test_assinatura_invalida_cancela_antes_de_baixar_o_instalador(tmp_path, somas, sig):
     """Cenário da conta tomada: quem sobe arquivos na release não tem a chave do mantenedor."""
     abrir = _servidor(_rotas(somas, sig))
-    with pytest.raises(RedeErro, match="assinatura"):
+    with pytest.raises(RedeErro, match="assinatura") as erro:
         atualizacoes.baixar(_nova(), tmp_path, abrir=abrir)
+    assert "Não instale" in str(erro.value) and "página da release" not in str(erro.value)
     assert all(not u.endswith(".exe") for u in abrir.pedidos)
     assert not list(tmp_path.iterdir())
 
@@ -188,8 +189,10 @@ def test_instalador_adulterado_e_apagado(tmp_path):
 
 def test_sem_instalador_conferivel_nao_baixa(tmp_path):
     nova = atualizacoes.NovaVersao(TAG, "https://github.com/x")
-    with pytest.raises(ModManagerErro, match="consiga conferir"):
+    with pytest.raises(ModManagerErro, match="consiga conferir") as erro:
         atualizacoes.baixar(nova, tmp_path, abrir=_servidor({}))
+    # sem assinatura, nunca mandar baixar o instalador "à mão" da mesma release
+    assert "página da release" not in str(erro.value)
 
 
 def test_abrir_confere_o_hash_de_novo(tmp_path, monkeypatch):

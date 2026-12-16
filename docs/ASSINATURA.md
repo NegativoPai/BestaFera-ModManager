@@ -43,15 +43,17 @@ ssh-keygen -t ed25519 -C "BestaFera-ModManager release" -f $HOME\bestafera-chave
 
 ## A cada release
 
-1. Crie a tag `vX.Y.Z`. O workflow `release.yml` gera o rascunho com o instalador e o `SHA256SUMS.txt`.
-2. Com o [GitHub CLI](https://cli.github.com/) logado (`gh auth login`), rode da raiz do repositório:
+1. Revise o que entra na versão e crie a tag `vX.Y.Z` **no seu clone** (`git tag vX.Y.Z` e
+   `git push origin vX.Y.Z`). O workflow `release.yml` gera o rascunho com o instalador e o `SHA256SUMS.txt`.
+2. Com o [GitHub CLI](https://cli.github.com/) logado (`gh auth login`), rode da raiz do seu clone:
 
    ```powershell
    python ferramentas/assinar_release.py vX.Y.Z E:\release_ed25519
    ```
 
-   O script baixa os arquivos do rascunho, confere o atestado de origem (workflow `release.yml`, tag
-   `vX.Y.Z`, runner do GitHub), confere os hashes, assina com o `ssh-keygen` (ele pede a senha), confere a
+   O script mostra o commit da tag no seu clone e confere que é o mesmo da tag no GitHub (se alguém moveu
+   a tag, ele para), pede a sua confirmação, baixa os arquivos do rascunho, confere o atestado de origem
+   (workflow `release.yml`, tag `vX.Y.Z`, **aquele commit**, runner do GitHub), confere os hashes, assina com o `ssh-keygen` (ele pede a senha), confere a
    assinatura com o código do app e só então sobe o `SHA256SUMS.txt.sig` para o rascunho. Qualquer
    divergência para tudo antes de assinar ou de enviar.
    Troque `E:` pela letra do pendrive. O `.pub` tem de estar ao lado da chave. Pendrive em FAT32/exFAT
@@ -62,8 +64,11 @@ ssh-keygen -t ed25519 -C "BestaFera-ModManager release" -f $HOME\bestafera-chave
 Sem o script, o mesmo à mão (no `cmd`, porque o PowerShell não tem `<`):
 
 ```bat
+git rev-parse vX.Y.Z^^{commit}
+gh api repos/NegativoPai/BestaFera-ModManager/commits/vX.Y.Z --jq .sha
+rem os dois têm de ser iguais e ser o commit que você revisou; use-o como <commit> abaixo
 gh release download vX.Y.Z --repo NegativoPai/BestaFera-ModManager --pattern "*Setup.exe" --pattern SHA256SUMS.txt
-gh attestation verify BestaFera-ModManager-X.Y.Z-Setup.exe --repo NegativoPai/BestaFera-ModManager --signer-workflow NegativoPai/BestaFera-ModManager/.github/workflows/release.yml --source-ref refs/tags/vX.Y.Z --deny-self-hosted-runners
+gh attestation verify BestaFera-ModManager-X.Y.Z-Setup.exe --repo NegativoPai/BestaFera-ModManager --signer-workflow NegativoPai/BestaFera-ModManager/.github/workflows/release.yml --source-ref refs/tags/vX.Y.Z --source-digest <commit> --deny-self-hosted-runners
 certutil -hashfile BestaFera-ModManager-X.Y.Z-Setup.exe SHA256
 type SHA256SUMS.txt
 ssh-keygen -Y sign -f E:\release_ed25519 -n bestafera-modmanager-release SHA256SUMS.txt
@@ -110,8 +115,12 @@ ssh-keygen -Y verify -f allowed_signers -I NegativoPai -n bestafera-modmanager-r
 
 ## O que isto não cobre
 
-- Um PC do mantenedor comprometido no momento de assinar. Por isso a chave tem senha e o script confere
-  o atestado de origem antes de assinar: ele só assina o que saiu do build público.
+- Um PC do mantenedor comprometido no momento de assinar. Por isso a chave tem senha e fica no pendrive,
+  e o script confere o atestado de origem antes de assinar: ele só assina o build público do commit
+  que o mantenedor confirmou.
+- Código malicioso que o próprio mantenedor deixou entrar sem perceber (por exemplo, um commit empurrado
+  por quem tomou a conta e que ninguém revisou). A assinatura prova que o mantenedor aprovou aquele
+  commit, não que ele está livre de problemas; por isso o script mostra o commit e pede confirmação.
 - Alguém esconder uma versão nova (mostrar a antiga como "mais recente"). O app nunca volta de versão,
   então o pior caso é ficar sem aviso de atualização.
 - Quem está na 0.2.1 ou antes: essas versões ainda conferem só o SHA-256. A exigência de assinatura vale
