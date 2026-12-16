@@ -15,16 +15,8 @@ TEXTOS: dict[str, str] = {
         "'{nome}' is larger than the zip declares. Nothing was installed.",
     '(recomendado)':
         '(recommended)',
-    '1. O Mod Manager procura seus jogos na Steam, no Game Pass, na Epic e no GOG. Se não achar, você indica a pasta.':
-        "1. The Mod Manager looks for your games on Steam, Game Pass, Epic and GOG. If it can't find one, you point to the folder.",
     '1. Só baixa dos repositórios oficiais do praydog no GitHub, por HTTPS.\n2. Confere o SHA-256 do arquivo com o que o GitHub publicou para aquela release.\n3. Confere que o zip só tem arquivos do REFramework.\n4. Instala com backup: desinstalar devolve o que havia antes.':
         "1. It only downloads from praydog's official repositories on GitHub, over HTTPS.\n2. It checks the file's SHA-256 against what GitHub published for that release.\n3. It checks that the zip only contains REFramework files.\n4. It installs with a backup: uninstalling restores what was there before.",
-    '2. Importar um mod não mexe no jogo. Você marca os addons, revisa a prévia arquivo por arquivo e só então aplica.':
-        "2. Importing a mod doesn't touch the game. You tick the addons, review the preview file by file, and only then apply.",
-    "3. Todo arquivo original substituído ganha backup. Desinstalar devolve o original, e 'Restaurar jogo original' desfaz tudo de uma vez.":
-        "3. Every original file that gets replaced is backed up. Uninstalling restores the original, and 'Restore original game' undoes everything at once.",
-    '4. Sem telemetria. Ele só usa a internet quando você pede (baixar uma ferramenta de jogo, como o REFramework, ou procurar e baixar atualizações), e só no GitHub.':
-        '4. No telemetry. It only goes online when you ask (downloading a game tool such as REFramework, or checking for and downloading updates), and only to GitHub.',
     'A assinatura do SHA256SUMS.txt não confere com a chave do mantenedor: esta release pode ter sido adulterada. Atualização cancelada. Não instale esta versão por fora e avise o mantenedor na aba Security do GitHub.':
         "The signature of SHA256SUMS.txt doesn't match the maintainer's key: this release may have been tampered with. Update canceled. Don't install this version manually, and report it to the maintainer in the Security tab on GitHub.",
     'A logo não muda: ela é neutra de propósito, para combinar com qualquer cor.':
@@ -55,6 +47,8 @@ TEXTOS: dict[str, str] = {
         'Open game folder',
     'Abrir pasta do pacote':
         'Open package folder',
+    'Acha seus jogos':
+        'Finds your games',
     'Addon de {base}':
         'Addon for {base}',
     'Addon não encontrado na biblioteca: {chave}. Importe o pacote de novo.':
@@ -145,6 +139,8 @@ TEXTOS: dict[str, str] = {
         'Warnings:',
     'Azul-gelo':
         'Ice blue',
+    'Backup de tudo':
+        'Backup of everything',
     'Baixando a versão {v}...':
         'Downloading version {v}...',
     'Baixando {nome}...':
@@ -301,6 +297,8 @@ TEXTOS: dict[str, str] = {
         'Available on Windows only.',
     'Dê um nome ao perfil.':
         'Give the profile a name.',
+    'Ele só usa a internet quando você pede (baixar uma ferramenta de jogo, como o REFramework, ou procurar e baixar atualizações), e só no GitHub.':
+        'It only goes online when you ask (downloading a game tool such as REFramework, or checking for and downloading updates), and only to GitHub.',
     'Endereço fora da lista permitida, bloqueado: {host}':
         'Address outside the allowed list, blocked: {host}',
     'Entendo que DLLs rodam dentro do jogo e confio na origem deste mod':
@@ -383,6 +381,8 @@ TEXTOS: dict[str, str] = {
         'Import .zip...',
     'Importar mod':
         'Import mod',
+    'Importar um mod não mexe no jogo. Você marca os addons, revisa a prévia arquivo por arquivo e só então aplica.':
+        "Importing a mod doesn't touch the game. You tick the addons, review the preview file by file, and only then apply.",
     'Importe um .zip (com modinfo.ini ou com as pastas reframework/ e natives/) ou arraste o arquivo para esta janela. Importar não mexe no jogo: só guarda o pacote na biblioteca do Mod Manager.':
         "Import a .zip (with modinfo.ini, or with reframework/ and natives/ folders) or drag the file onto this window. Importing doesn't touch the game: it only stores the package in the Mod Manager library.",
     'Importou o pacote {nome} ({n} addon(s)) de {origem} {sha}':
@@ -469,6 +469,8 @@ TEXTOS: dict[str, str] = {
         'Pending changes: {i} to install or update, {r} to remove. Nothing has changed in the game yet.',
     'Nada foi alterado no jogo ainda. Tudo o que substitui um arquivo original ganha backup e volta ao desinstalar.':
         'Nothing has changed in the game yet. Everything that replaces an original file is backed up and comes back when you uninstall.',
+    'Nada muda sem prévia':
+        'Nothing changes without a preview',
     'Nada mudou no jogo. Para levar a versão nova para o jogo, use Atualizar (passa pela prévia).':
         'Nothing changed in the game. To bring the new version into the game, use Update (it goes through the preview).',
     'Nada para mudar.':
@@ -491,6 +493,10 @@ TEXTOS: dict[str, str] = {
         'No mods imported for this game',
     'Nenhum perfil salvo':
         'No saved profiles',
+    'Nenhum problema: {n} verificação passou':
+        'No problems: {n} check passed',
+    'Nenhum problema: {n} verificações passaram':
+        'No problems: {n} checks passed',
     'Nenhuma conexão feita nesta sessão.':
         'No connections made in this session.',
     'Nenhuma versão do REFramework para este jogo nas releases oficiais.':
@@ -523,6 +529,8 @@ TEXTOS: dict[str, str] = {
         'Package not recognized: the modinfo.ini is missing and there are no reframework/ or natives/ folders.',
     'O BestaFera Mod Manager já está aberto.':
         'BestaFera Mod Manager is already open.',
+    'O Mod Manager procura seus jogos na Steam, no Game Pass, na Epic e no GOG. Se não achar, você indica a pasta.':
+        "The Mod Manager looks for your games on Steam, Game Pass, Epic and GOG. If it can't find one, you point to the folder.",
     'O Mod Manager vai fechar e abrir o desinstalador do Windows. Lá você escolhe se devolve os jogos ao original ou mantém os mods instalados. Continuar?':
         'The Mod Manager will close and open the Windows uninstaller. There you choose whether to restore your games to the original or keep the mods installed. Continue?',
     'O SHA-256 deste zip não bate com nenhuma release oficial recente.':
@@ -591,6 +599,8 @@ TEXTOS: dict[str, str] = {
         'Original missing from the backup',
     'Outros':
         'Other',
+    'Outros jogos':
+        'Other games',
     'Pacote recusado por segurança: tem programas ou scripts do Windows, ou arquivos que iriam soltos na raiz do jogo: {lista}':
         'Package refused for safety: it contains Windows programs or scripts, or files that would land loose in the game root: {lista}',
     'Pacote sem uso é um mod importado que não tem nada instalado em nenhum jogo. Os backups nunca são apagados por aqui: eles guardam os arquivos originais dos seus jogos.':
@@ -715,6 +725,8 @@ TEXTOS: dict[str, str] = {
         'No connection to {host}. Check your internet.',
     'Sem internet: não deu para comparar o zip com as releases oficiais.':
         "No internet: couldn't compare the zip with the official releases.",
+    'Sem telemetria':
+        'No telemetry',
     'Seus jogos ainda têm coisas instaladas pelo Mod Manager':
         'Your games still have things installed by the Mod Manager',
     'Sobre':
@@ -753,6 +765,8 @@ TEXTOS: dict[str, str] = {
         'Remove the package from the library...',
     "Tirar {jogo} da lista? O jogo não é alterado; 'Procurar jogos' acha ele de novo.":
         "Remove {jogo} from the list? The game isn't changed; 'Find games' will find it again.",
+    "Todo arquivo original substituído ganha backup. Desinstalar devolve o original, e 'Restaurar jogo original' desfaz tudo de uma vez.":
+        "Every original file that gets replaced is backed up. Uninstalling restores the original, and 'Restore original game' undoes everything at once.",
     'Todos':
         'All',
     'Todos ({n})':
@@ -967,6 +981,10 @@ TEXTOS: dict[str, str] = {
         '{n} Lua script',
     '{n} scripts Lua':
         '{n} Lua scripts',
+    '{n} verificação passou':
+        '{n} check passed',
+    '{n} verificações passaram':
+        '{n} checks passed',
     '{opcao} está false em {arquivo}: os mods em natives/ não carregam.':
         "{opcao} is false in {arquivo}: mods in natives/ won't load.",
     '{origem} substituiu {anterior} na biblioteca (versão nova do mesmo mod)':

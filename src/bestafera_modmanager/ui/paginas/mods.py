@@ -200,12 +200,14 @@ class PaginaMods(Pagina):
         self.descricao.setTextFormat(Qt.TextFormat.PlainText)  # texto do modinfo.ini de terceiros: nunca vira HTML
         self.descricao.setAlignment(Qt.AlignmentFlag.AlignTop)
         self.rodape = rotulo("", "apagado", quebra=True)
+        self.capa.hide()  # só aparece quando o mod tem imagem; vazia, empurrava os detalhes para o meio
         lv.addWidget(self.capa)
         lv.addWidget(self.nome)
         lv.addWidget(self.autor)
         lv.addLayout(self.selos)
-        lv.addWidget(self.descricao, 1)
-        lv.addWidget(self.rodape)
+        lv.addWidget(self.rodape)  # arquivos e tamanho logo abaixo dos selos, junto do resto
+        lv.addWidget(self.descricao)
+        lv.addStretch(1)  # o espaço que sobra fica embaixo: tudo alinhado ao topo
         acoes = QHBoxLayout()
         acoes.setSpacing(8)
         self.botao_atualizar = botao(t("Atualizar..."))
@@ -337,25 +339,30 @@ class PaginaMods(Pagina):
         chave = item.data(0, _PAPEL_CHAVE)
         s = self._situacoes[chave]
         quer = self._quer(chave)
+        # Mudança pendente fica em itálico. Remover usa a cor de erro: some do jogo ao aplicar e não
+        # pode ser confundido, só pela cor, com "será instalado".
+        pendente = True
         if chave in self._atualizar_chaves:
             texto, cor = t("será atualizado"), tema.DESTAQUE
         elif quer and not s.instalado:
             texto, cor = t("será instalado"), tema.DESTAQUE
         elif not quer and s.instalado:
-            texto, cor = t("será removido"), tema.DESTAQUE
-        elif s.orfao:
-            texto, cor = t("instalado, pacote removido"), tema.AVISO
-        elif s.tem_atualizacao:
-            texto, cor = t("atualização disponível"), tema.AVISO
-        elif s.instalado:
-            texto, cor = t("instalado"), tema.OK
+            texto, cor = t("será removido"), tema.ERRO
         else:
-            texto, cor = "", tema.TEXTO_FRACO
+            pendente = False
+            if s.orfao:
+                texto, cor = t("instalado, pacote removido"), tema.AVISO
+            elif s.tem_atualizacao:
+                texto, cor = t("atualização disponível"), tema.AVISO
+            elif s.instalado:
+                texto, cor = t("instalado"), tema.OK
+            else:
+                texto, cor = "", tema.TEXTO_FRACO
         item.setText(_COL_ESTADO, texto)
         item.setToolTip(_COL_ESTADO, texto)
         item.setForeground(_COL_ESTADO, QBrush(QColor(cor)))
         fonte = item.font(_COL_ESTADO)
-        fonte.setItalic(cor == tema.DESTAQUE)
+        fonte.setItalic(pendente)
         item.setFont(_COL_ESTADO, fonte)
 
     # ---- marcar, filtrar, pendências ------------------------------------------------------
@@ -450,6 +457,7 @@ class PaginaMods(Pagina):
         self.botao_atualizar.setVisible(bool(s and s.tem_atualizacao))
         if not s:
             self.capa.clear()
+            self.capa.hide()
             self.nome.setText(t("Selecione um mod") if self._situacoes else "")
             for w in (self.autor, self.descricao, self.rodape):
                 w.setText("")
@@ -462,8 +470,10 @@ class PaginaMods(Pagina):
                     320, 170, Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation
                 )
             )
+            self.capa.show()
         else:
             self.capa.clear()
+            self.capa.hide()
         self.nome.setText("%s  %s" % (a.nome, a.versao))
         partes = [t("por {autor}", autor=a.autor)] if a.autor else []
         if a.addon_de:

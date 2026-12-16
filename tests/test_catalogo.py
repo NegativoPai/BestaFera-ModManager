@@ -95,3 +95,11 @@ def test_exe_parecido_nao_vira_jogo(tmp_path):
     (pasta / "dd2_launcher.exe").write_bytes(b"x")
     (pasta / "re9demo.exe").write_bytes(b"x")
     assert detector.detectar([tmp_path], [], [], []) == []
+
+
+def test_series_so_com_ids_do_catalogo_e_sem_repetir():
+    ids = [jogo_id for _, grupo in catalogo.SERIES for jogo_id in grupo]
+    assert len(ids) == len(set(ids))
+    assert set(ids) <= {j.id for j in JOGOS}
+    assert catalogo.serie("re4") == "Resident Evil" and catalogo.serie("dmc5") == ""
+    assert catalogo.ordem_da_serie("dmc5") == len(catalogo.SERIES)

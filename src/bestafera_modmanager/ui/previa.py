@@ -8,7 +8,7 @@ ser aplicado. Código nativo exige que o usuário marque que entendeu o risco.
 from __future__ import annotations
 
 from PySide6.QtCore import QPoint, Qt
-from PySide6.QtGui import QBrush, QColor, QGuiApplication
+from PySide6.QtGui import QBrush, QColor, QFontDatabase, QGuiApplication
 from PySide6.QtWidgets import (
     QCheckBox,
     QDialog,
@@ -163,6 +163,7 @@ class DialogoPrevia(QDialog):
         arvore.setRootIsDecorated(True)
         arvore.setUniformRowHeights(True)
         arvore.setTextElideMode(Qt.TextElideMode.ElideMiddle)  # caminho longo: mostra começo e nome do arquivo
+        mono = QFontDatabase.systemFont(QFontDatabase.SystemFont.FixedFont)
         for item in self.plano.itens:
             raiz = QTreeWidgetItem(["%s %s" % (item.nome, item.versao), _texto_acao(item.acao)])
             fonte = raiz.font(0)
@@ -185,6 +186,10 @@ class DialogoPrevia(QDialog):
                     ]
                 )
                 filho.setToolTip(0, dica_segura(arq.destino))
+                filho.setTextAlignment(
+                    3, Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter
+                )  # tamanhos alinham
+                filho.setFont(4, mono)  # hash em fonte de largura fixa: comparar com outro lugar fica mais fácil
                 if arq.situacao == Situacao.SUBSTITUI_DE_FORA:
                     filho.setForeground(1, QBrush(QColor(tema.AVISO)))
                 filho.setToolTip(1, dica_segura(filho.text(1)))
@@ -208,8 +213,12 @@ class DialogoPrevia(QDialog):
         cab.setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
         cab.setSectionResizeMode(1, QHeaderView.ResizeMode.Interactive)
         cab.resizeSection(1, 250)
+        cab.setMinimumSectionSize(64)  # "Tipo" e "Tamanho" não ficam espremidos contra a borda
         for col in (2, 3, 4):
             cab.setSectionResizeMode(col, QHeaderView.ResizeMode.ResizeToContents)
+        cab.model().setHeaderData(
+            3, Qt.Orientation.Horizontal, Qt.AlignmentFlag.AlignRight, Qt.ItemDataRole.TextAlignmentRole
+        )
         arvore.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
         arvore.customContextMenuRequested.connect(lambda pos: self._menu(arvore, pos))
         return arvore
