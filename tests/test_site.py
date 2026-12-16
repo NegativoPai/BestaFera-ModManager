@@ -173,3 +173,26 @@ def test_dimensoes_jpeg_recusa_o_que_nao_e_jpeg():
     # SOF0 mínimo: altura 215, largura 460
     sof = b"\xff\xd8\xff\xc0\x00\x11\x08" + (215).to_bytes(2, "big") + (460).to_bytes(2, "big") + b"\x03" + b"\x00" * 9
     assert baixar_capas.dimensoes_jpeg(sof) == (460, 215)
+
+
+def test_csp_so_libera_os_scripts_da_pagina():
+    pagina = _pagina()
+    csp = re.search(r'<meta http-equiv="Content-Security-Policy" content="([^"]*)">', pagina).group(1)
+    assert csp == gerar_site.politica_de_seguranca(pagina)
+    assert "default-src 'none'" in csp and "img-src 'self'" in csp and "base-uri 'none'" in csp
+    assert "'unsafe-inline'" not in csp.split("script-src", 1)[1].split(";", 1)[0]
+    assert "'unsafe-eval'" not in csp and "http" not in csp
+    scripts = re.findall(r"<script>(.*?)</script>", pagina, re.S)
+    assert scripts and csp.count("'sha256-") == len(scripts)
+
+
+def test_script_editado_sem_gerar_e_acusado():
+    pagina = _pagina().replace("// Busca na lista de jogos.", "// Busca na lista de jogos (editado).", 1)
+    assert gerar_site.aplicar(pagina) != pagina
+
+
+def test_comandos_de_conferencia_usam_a_versao_atual():
+    from bestafera_modmanager import __version__
+
+    nomes = set(re.findall(r"BestaFera-ModManager-\d+\.\d+\.\d+-Setup\.exe", _pagina()))
+    assert nomes == {"BestaFera-ModManager-%s-Setup.exe" % __version__}

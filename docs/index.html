@@ -3,6 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Gerada por ferramentas/gerar_site.py: só os scripts desta página rodam, e nada vem de fora. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; script-src 'sha256-f1Ilw0f/AjM+J4rST9oOZlZPeNCrnn4p1rUzU4lfu0g=' 'sha256-m6gQTBmb3hRsiFYPBfIKpol7x7/ti5ynQKhgwFGrVlI=' 'sha256-xdPwhFlwcMi2MwBjT2S/1B57BxmAStIprAnDgfyXdFI='; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <title>BestaFera Mod Manager</title>
 <meta name="description" content="Gerenciador de mods para jogos de Windows com prévia arquivo por arquivo, backup de tudo e downloads conferidos. Grátis e de código aberto.">
 <link rel="icon" href="assets/icone.png">
@@ -13,7 +16,7 @@
 <style>
   :root {
     --fundo: #121418; --painel: #1a1d23; --elevado: #23272f; --borda: #2f343e; --borda-forte: #3d4350;
-    --texto: #e8eaed; --texto-fraco: #9ba3af; --texto-apagado: #6b7280;
+    --texto: #e8eaed; --texto-fraco: #9ba3af; --texto-apagado: #868e9b;
     --destaque: #4ea8de; --destaque-hover: #6bb9e6; --destaque-fundo: #16303f; --sobre-destaque: #0b1a24;
     --ok: #3ecf8e; --aviso: #f2c94c; --erro: #f2545b;
     --largura: 1120px;
@@ -47,6 +50,14 @@
   .idiomas button { background: transparent; color: var(--texto-fraco); border: 0; padding: 6px 10px;
     font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
   .idiomas button[aria-pressed="true"] { background: var(--elevado); color: var(--texto); }
+
+  /* atalho para pular o topo (aparece só ao navegar pelo teclado) */
+  .pular { position: absolute; left: 12px; top: -100px; z-index: 20; background: var(--destaque); color: var(--sobre-destaque);
+    padding: 10px 16px; border-radius: 6px; font-weight: 600; }
+  .pular:focus { top: 12px; color: var(--sobre-destaque); text-decoration: none; }
+  main:focus { outline: none; }
+  a:focus-visible, button:focus-visible, summary:focus-visible, pre:focus-visible {
+    outline: 2px solid var(--destaque); outline-offset: 2px; border-radius: 4px; }
 
   /* botões */
   .botao { display: inline-flex; align-items: center; gap: 8px; padding: 12px 20px; border-radius: 6px;
@@ -148,8 +159,14 @@
   .grade > *, .lado-a-lado > * { min-width: 0; }
   @media (max-width: 860px) {
     .abertura { padding-top: 48px; }
-    nav { display: none; }
+    /* no celular o menu vira uma segunda linha que rola para o lado, em vez de sumir */
+    .barra { flex-wrap: wrap; height: auto; padding-top: 10px; gap: 8px 16px; }
     .idiomas { margin-left: auto; }
+    nav { order: 3; width: 100%; margin: 0; gap: 18px; overflow-x: auto; padding: 2px 0 10px; white-space: nowrap;
+      scrollbar-width: none; -webkit-mask-image: linear-gradient(90deg, #000 85%, transparent);
+      mask-image: linear-gradient(90deg, #000 85%, transparent); }  /* o esmaecido avisa que rola */
+    nav::-webkit-scrollbar { display: none; }
+    section { scroll-margin-top: 104px; }
     .grade { grid-template-columns: 1fr; }
     .jogos-grupos { grid-template-columns: 1fr; }
     .lado-a-lado, .lado-a-lado.invertido { grid-template-columns: 1fr; gap: 20px; }
@@ -158,6 +175,8 @@
 </style>
 </head>
 <body>
+
+<a class="pular" href="#conteudo"><span lang="pt">Pular para o conteúdo</span><span lang="en">Skip to content</span><span lang="es">Saltar al contenido</span></a>
 
 <header>
   <div class="conteudo barra">
@@ -178,7 +197,7 @@
   </div>
 </header>
 
-<main>
+<main id="conteudo" tabindex="-1">
   <div class="conteudo abertura">
     <h1>
       <span lang="pt">Mods sem <em>surpresa</em>.</span><span lang="en">Mods without <em>surprises</em>.</span><span lang="es">Mods sin <em>sorpresas</em>.</span>
@@ -267,9 +286,9 @@
       <ol class="passos">
         <li><span lang="pt"><strong>Baixe</strong> o instalador na página de releases, junto com o <code>SHA256SUMS.txt</code>.</span><span lang="en"><strong>Download</strong> the installer from the releases page, together with <code>SHA256SUMS.txt</code>.</span><span lang="es"><strong>Descarga</strong> el instalador en la página de releases, junto con el <code>SHA256SUMS.txt</code>.</span></li>
         <li><span lang="pt"><strong>Compare o hash</strong> no PowerShell com o que está no <code>SHA256SUMS.txt</code>:</span><span lang="en"><strong>Compare the hash</strong> in PowerShell with the one in <code>SHA256SUMS.txt</code>:</span><span lang="es"><strong>Compara el hash</strong> en PowerShell con el que está en el <code>SHA256SUMS.txt</code>:</span>
-          <pre><code>Get-FileHash .\BestaFera-ModManager-0.3.0-Setup.exe -Algorithm SHA256</code></pre></li>
+          <pre tabindex="0"><code>Get-FileHash .\BestaFera-ModManager-0.3.0-Setup.exe -Algorithm SHA256</code></pre></li>
         <li><span lang="pt"><strong>Opcional:</strong> confira o atestado de origem com o GitHub CLI. Ele prova que o arquivo saiu deste repositório:</span><span lang="en"><strong>Optional:</strong> check the build provenance with the GitHub CLI. It proves the file came from this repository:</span><span lang="es"><strong>Opcional:</strong> verifica la atestación de origen con GitHub CLI. Prueba que el archivo salió de este repositorio:</span>
-          <pre><code>gh attestation verify .\BestaFera-ModManager-0.3.0-Setup.exe --repo NegativoPai/BestaFera-ModManager</code></pre></li>
+          <pre tabindex="0"><code>gh attestation verify .\BestaFera-ModManager-0.3.0-Setup.exe --repo NegativoPai/BestaFera-ModManager</code></pre></li>
       </ol>
     </div>
   </section>
