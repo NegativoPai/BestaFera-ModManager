@@ -17,7 +17,8 @@ O que faz, nesta ordem, parando no primeiro problema:
 
 A chave privada não é decifrada por este script: quem pede a senha e assina é o ssh-keygen. Ela é
 copiada (cifrada, como está) para uma pasta temporária do usuário só durante a assinatura, porque
-pendrive em FAT32/exFAT não tem permissões e o ssh-keygen do Windows recusa a chave lá.
+pendrive em FAT32/exFAT não tem permissões e o ssh-keygen do Windows recusa a chave lá. Na cópia, o
+icacls tira a herança da pasta e deixa permissão só para o seu usuário (pelo SID).
 Comandos rodam sem shell, com a lista de argumentos, e a tag é conferida antes de virar argumento.
 """
 
@@ -45,7 +46,10 @@ _TAG = re.compile(r"^v\d+\.\d+\.\d+$")
 Rodar = Callable[[Sequence[str]], None]
 Capturar = Callable[[Sequence[str]], str]
 Confirmar = Callable[[str], bool]
+Restringir = Callable[[Path], None]
+Executar = Callable[[Sequence[str]], bytes]
 _COMMIT = re.compile(r"^[0-9a-f]{40}$")
+_SID = re.compile(r"^S-1-\d+(-\d+)+$")
 
 
 def ssh_keygen() -> str | None:
@@ -59,6 +63,44 @@ def ssh_keygen() -> str | None:
 
 class Recusado(Exception):
     """Algo não confere: nada foi assinado nem enviado."""
+
+
+def sistema32(programa: str) -> str:
+    """Caminho completo de um programa do Windows: não depende do PATH nem da pasta atual."""
+    raiz = os.environ.get("SystemRoot") or os.environ.get("WINDIR") or r"C:\Windows"
+    return str(Path(raiz) / "System32" / programa)
+
+
+def _executar(argumentos: Sequence[str]) -> bytes:
+    return subprocess.run(list(argumentos), check=True, capture_output=True).stdout
+
+
+def sid_do_usuario(executar: Executar = _executar) -> str:
+    """SID da conta que está rodando o script (whoami /user), conferido antes de virar argumento."""
+    saida = executar([sistema32("whoami.exe"), "/user", "/fo", "csv", "/nh"])
+    # uma linha "dominio\usuario","S-1-5-21-...": o nome pode ter acento em qualquer página de código,
+    # o SID é sempre ASCII e é o último campo
+    linhas = saida.decode("ascii", errors="replace").strip().splitlines()
+    sid = linhas[-1].rsplit(",", 1)[-1].strip().strip('"') if linhas else ""
+    if not _SID.fullmatch(sid):
+        raise Recusado("Não consegui ler o SID do seu usuário no Windows (whoami deu %r)." % sid)
+    return sid
+
+
+def restringir_ao_usuario(
+    arquivo: Path, executar: Executar = _executar, rodar: Rodar | None = None, sistema: str = os.name
+) -> None:
+    """Deixa a cópia da chave legível só pelo usuário, como o ssh-keygen do Windows exige.
+
+    A pasta temporária pode herdar entradas que o OpenSSH recusa (por exemplo "DIREITOS DO
+    PROPRIETÁRIO", S-1-3-4). O icacls tira toda herança e deixa uma entrada só: o próprio usuário,
+    pelo SID (não depende do nome nem do idioma do Windows).
+    """
+    if sistema != "nt":
+        arquivo.chmod(0o600)
+        return
+    sid = sid_do_usuario(executar)
+    (rodar or _rodar)([sistema32("icacls.exe"), str(arquivo), "/inheritance:r", "/grant:r", "*%s:(F)" % sid])
 
 
 def _rodar(argumentos: Sequence[str]) -> None:
@@ -138,6 +180,7 @@ def assinar(
     keygen: str = "ssh-keygen",
     capturar: Capturar = _capturar,
     confirmar: Confirmar = _confirmar,
+    restringir: Restringir = restringir_ao_usuario,
 ) -> Path:
     if not _TAG.match(tag):
         raise Recusado("Tag inválida: %r (esperado vX.Y.Z)." % tag)
@@ -163,13 +206,14 @@ def assinar(
     sig = pasta / atualizacoes.ASSINATURA
     print("4/6 assinando (o ssh-keygen pede a senha da chave)")
     # Pendrive em FAT32/exFAT não guarda permissões, e o ssh-keygen recusa chave "aberta para todos".
-    # Uma cópia vai para uma pasta temporária do usuário (só ele, SYSTEM e Administradores leem),
-    # é usada só para assinar e é apagada logo depois, dê certo ou não. A chave continua com senha.
+    # Uma cópia vai para uma pasta temporária do usuário, com permissão só para ele (icacls), é usada
+    # só para assinar e é apagada logo depois, dê certo ou não. A chave continua com senha.
     copia = pasta / "chave"
     copia.mkdir()
     try:
         temporaria = copia / chave_privada.name
         shutil.copyfile(chave_privada, temporaria)  # copia só o conteúdo; as permissões vêm da pasta
+        restringir(temporaria)  # e a herança da pasta pode ter algo que o ssh-keygen recusa
         shutil.copyfile(chave_privada.with_name(chave_privada.name + ".pub"), copia / (chave_privada.name + ".pub"))
         rodar([keygen, "-Y", "sign", "-f", str(temporaria), "-n", assinatura.NAMESPACE, str(somas)])
     finally:

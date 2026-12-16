@@ -3,6 +3,9 @@
 from __future__ import annotations
 
 import importlib.util
+import shutil
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -48,8 +51,14 @@ def _sim(pergunta):
     return True
 
 
-def _assinar(tag, chave, pasta, rodar, capturar=None, confirmar=_sim):
-    return ferramenta.assinar(tag, chave, pasta, rodar, capturar=capturar or _capturar(), confirmar=confirmar)
+def _restringir_falso(arquivo):
+    arquivo.with_name(arquivo.name + ".restrita").write_text("")  # marca: o ssh-keygen confere
+
+
+def _assinar(tag, chave, pasta, rodar, capturar=None, confirmar=_sim, restringir=_restringir_falso):
+    return ferramenta.assinar(
+        tag, chave, pasta, rodar, capturar=capturar or _capturar(), confirmar=confirmar, restringir=restringir
+    )
 
 
 @pytest.fixture(autouse=True)
@@ -80,6 +89,7 @@ def _falso(pasta: Path, somas: bytes = SOMAS, sig: bytes = ASSINATURA, setup: by
             # assina com uma cópia dentro da pasta temporária, nunca direto do pendrive
             assert chave.parent == pasta / "chave" and chave.read_text() == "nunca lida pelo script"
             assert chave.with_name(chave.name + ".pub").is_file()
+            assert chave.with_name(chave.name + ".restrita").is_file()  # permissão ajustada antes de assinar
             (pasta / "SHA256SUMS.txt.sig").write_bytes(sig)
 
     rodar.comandos = comandos
@@ -191,3 +201,80 @@ def test_commit_ilegivel_recusa(tmp_path, local):
     with pytest.raises(ferramenta.Recusado, match="commit"):
         _assinar(TAG, _chave(tmp_path), tmp_path, rodar, capturar=_capturar(local=local, remoto=local))
     assert rodar.comandos == []
+
+
+def test_permissao_que_falha_nao_assina_e_a_copia_some(tmp_path):
+    pasta = tmp_path / "rel"
+    pasta.mkdir()
+    rodar = _falso(pasta)
+
+    def restringir(arquivo):
+        raise ferramenta.Recusado("icacls falhou")
+
+    with pytest.raises(ferramenta.Recusado, match="icacls"):
+        _assinar(TAG, _chave(tmp_path), pasta, rodar, restringir=restringir)
+    assert not any(c[0] == "ssh-keygen" for c in rodar.comandos)
+    assert not (pasta / "chave").exists()
+    assert not _enviou(rodar)
+
+
+@pytest.mark.parametrize(
+    "saida",
+    [
+        b'"desktop-abc\\joaom","S-1-5-21-1111111111-2222222222-3333333333-1001"\r\n',
+        '"DESKTOP\\Jo\u00e3o","S-1-5-21-1-2-3-1001"\r\n'.encode("cp850"),  # nome com acento
+        b'"AzureAD\\joao","S-1-12-1-111-222-333-444"\r\n',  # conta Microsoft/Entra
+    ],
+)
+def test_sid_do_usuario_le_o_ultimo_campo(saida):
+    pedidos = []
+
+    def executar(argumentos):
+        pedidos.append(list(argumentos))
+        return saida
+
+    sid = ferramenta.sid_do_usuario(executar)
+    assert sid.startswith("S-1-") and sid.endswith(("1001", "444"))
+    assert pedidos[0][0].endswith("whoami.exe") and "System32" in pedidos[0][0]  # caminho completo, sem PATH
+    assert pedidos[0][1:] == ["/user", "/fo", "csv", "/nh"]
+
+
+@pytest.mark.parametrize("saida", [b"", b"erro", b'"x","S-1-5-21-1 /grant Todos:(F)"', b'"x","*S-1-1-0"'])
+def test_sid_estranho_recusa(saida):
+    with pytest.raises(ferramenta.Recusado, match="SID"):
+        ferramenta.sid_do_usuario(lambda argumentos: saida)
+
+
+def test_restringir_no_windows_usa_icacls_pelo_sid(tmp_path):
+    arquivo = tmp_path / "release_ed25519"
+    arquivo.write_text("x")
+    comandos = []
+    ferramenta.restringir_ao_usuario(
+        arquivo,
+        executar=lambda argumentos: b'"pc\\joaom","S-1-5-21-9-8-7-1001"',
+        rodar=comandos.append,
+        sistema="nt",
+    )
+    icacls = comandos[0]
+    assert icacls[0].endswith("icacls.exe") and ("System32" in icacls[0])
+    assert icacls[1:] == [str(arquivo), "/inheritance:r", "/grant:r", "*S-1-5-21-9-8-7-1001:(F)"]
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="só no Windows")
+def test_ssh_keygen_do_windows_aceita_a_copia_restringida(tmp_path):
+    """De verdade no CI: chave copiada para uma pasta temporária, restringida, e o ssh-keygen assina."""
+    keygen = ferramenta.ssh_keygen()
+    if keygen is None:
+        pytest.skip("sem ssh-keygen")
+    origem = tmp_path / "pendrive" / "release_ed25519"
+    origem.parent.mkdir()
+    subprocess.run([keygen, "-q", "-t", "ed25519", "-N", "", "-C", "teste", "-f", str(origem)], check=True)
+    copia = tmp_path / "temp" / "chave" / origem.name
+    copia.parent.mkdir(parents=True)
+    shutil.copyfile(origem, copia)
+    ferramenta.restringir_ao_usuario(copia)
+    alvo = tmp_path / "temp" / "SHA256SUMS.txt"
+    alvo.write_bytes(b"abc  arquivo\n")
+    subprocess.run([keygen, "-Y", "sign", "-f", str(copia), "-n", "teste", str(alvo)], check=True)
+    assert (tmp_path / "temp" / "SHA256SUMS.txt.sig").is_file()
+    shutil.rmtree(copia.parent)  # o usuário continua podendo apagar a cópia
