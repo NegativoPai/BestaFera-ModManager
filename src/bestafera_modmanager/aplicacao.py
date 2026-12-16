@@ -572,7 +572,11 @@ class ModManager:
         """Abre o instalador conferido. Quem chama fecha o app logo em seguida."""
         if nova.instalador is None:
             raise ModManagerErro(
-                t("Esta versão não tem um instalador que o Mod Manager consiga conferir. Baixe pela página da release.")
+                t(
+                    "Esta versão não traz um instalador assinado que o Mod Manager consiga conferir, então não dá para "
+                    "atualizar por aqui. Não instale um arquivo baixado por fora sem conferir a assinatura "
+                    "(docs/ASSINATURA.md no GitHub)."
+                )
             )
         self._abrir_fora(lambda: atualizacoes.iniciar(caminho, nova.instalador.sha256))
         log.info("instalador da versao %s aberto; o app vai fechar", nova.versao)

@@ -1,5 +1,9 @@
 # Changelog do BestaFera Mod Manager
 
+## Próxima versão
+**Segurança**
+- O atualizador passa a exigir a assinatura do mantenedor: o `SHA256SUMS.txt` de cada release vem com `SHA256SUMS.txt.sig`, assinado com uma chave Ed25519 que fica fora do GitHub, e o app só abre o instalador se essa assinatura conferir com a chave fixa no código. Assim, nem quem tomar a conta ou um token do GitHub consegue empurrar um instalador falso pela atualização. Release sem assinatura válida não atualiza pelo app: o aviso manda para a página da release. Como funciona e como conferir: [docs/ASSINATURA.md](docs/ASSINATURA.md).
+
 ## 0.2.1
 **Uso**
 - Atualizar pelo próprio app: quando sai uma versão nova, o aviso mostra as novidades e o botão "Atualizar agora" baixa o instalador, confere, fecha o Mod Manager, atualiza e abre de novo. Mods, backups e configurações continuam como estão. Quem está na 0.2.0 baixa esta versão pelo GitHub uma última vez; daqui para frente a atualização é por dentro do app.
