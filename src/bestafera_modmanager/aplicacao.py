@@ -129,6 +129,7 @@ class SituacaoFramework:
     situacao: str  # frameworks.AUSENTE, CONFERIDO, SEM_CONFERENCIA ou POR_FORA
     versao_instalada: str  # tag da release instalada pelo Mod Manager ("" se não foi ele)
     faltam: tuple[str, ...]  # nomes dos frameworks de que este depende e que não estão no jogo
+    suspenso: str = ""  # motivo (texto-fonte) se o framework está suspenso (frameworks.SUSPENSOS)
 
 
 @dataclass(frozen=True)
@@ -853,12 +854,15 @@ class ModManager:
                     frameworks.situacao(jogo, fw, estado),
                     reg.versao if reg else "",
                     tuple(nomes[d] for d in fw.depende if d not in presentes),
+                    frameworks.suspenso(fw),
                 )
             )
         return linhas
 
     def framework_ultima_versao(self, jogo: JogoInstalado, framework_id: str) -> Download:
-        return frameworks.ultima_versao(frameworks.achar(jogo.definicao, framework_id))
+        fw = frameworks.achar(jogo.definicao, framework_id)
+        frameworks.conferir_ativo(fw)
+        return frameworks.ultima_versao(fw)
 
     def baixar_e_instalar_framework(
         self,
@@ -869,6 +873,7 @@ class ModManager:
     ) -> ResultadoInstalacao:
         """Só da release oficial, com SHA-256 publicado e conferido, e conteúdo na lista do framework."""
         fw = frameworks.achar(jogo.definicao, framework_id)
+        frameworks.conferir_ativo(fw)
         frameworks.validar_download(fw, download)
         destino = self._arm.pasta_jogo(jogo) / "downloads" / download.nome
         try:

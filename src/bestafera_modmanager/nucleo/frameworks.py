@@ -187,6 +187,37 @@ FRAMEWORKS: dict[str, tuple[Framework, ...]] = {
 }
 
 
+# Frameworks suspensos: continuam na aba (com o motivo), mas não instalam, e um mod que cairia na
+# pasta deles é recusado na importação. Para reativar, apague a linha (o teste
+# test_frameworks.py::test_cet_suspenso diz o que muda junto).
+SUSPENSOS: dict[str, str] = {
+    # 16/12/2026: o Windows Defender acusa o CET_1_39_2.zip; o dono pediu para esperar a resposta
+    # dos mantenedores (issue #45 aqui; github.com/maximegmd/CyberEngineTweaks/issues/1102 lá).
+    "cet": marcar(
+        "Suspenso por enquanto: o Windows Defender e alguns antivírus acusam a versão 1.39.2 e os "
+        "mantenedores ainda não responderam. Volta quando houver resposta."
+    ),
+}
+
+
+def suspenso(fw: Framework) -> str:
+    """Motivo (texto-fonte, traduzir com t()) se o framework está suspenso, ou ""."""
+    return SUSPENSOS.get(fw.id, "")
+
+
+def conferir_ativo(fw: Framework) -> None:
+    if suspenso(fw):
+        raise ModManagerErro(t("{nome}: {motivo}", nome=fw.nome, motivo=t(suspenso(fw))))
+
+
+def suspenso_para(definicao: DefinicaoJogo, arquivos: list[str]) -> Framework | None:
+    """O framework suspenso de que um mod com estes arquivos depende (pela pasta de mod dele)."""
+    for fw in frameworks_do_jogo(definicao):
+        if suspenso(fw) and fw.usado_por and any(a.lower().startswith(fw.usado_por) for a in arquivos):
+            return fw
+    return None
+
+
 def frameworks_do_jogo(definicao: DefinicaoJogo) -> tuple[Framework, ...]:
     return FRAMEWORKS.get(definicao.id, ())
 

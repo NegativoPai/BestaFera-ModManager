@@ -92,6 +92,8 @@ class PaginaFrameworks(Pagina):
                 + (" (%s)" % s.versao_instalada if s.versao_instalada else ""),
                 t(s.framework.descricao),
             ]
+            if s.suspenso:
+                partes.append(t(s.suspenso))
             if s.faltam:
                 partes.append(t("Precisa também de: {lista}", lista=", ".join(s.faltam)))
             partes.append("github.com/%s" % s.framework.repositorio)
@@ -105,7 +107,7 @@ class PaginaFrameworks(Pagina):
 
     def _habilitar(self) -> None:
         s = self._selecionado()
-        self.instalar.setEnabled(s is not None)
+        self.instalar.setEnabled(s is not None and not s.suspenso)
         self.projeto.setEnabled(s is not None)
         # só desinstala o que o Mod Manager instalou (o resto ele não sabe de onde veio)
         self.desinstalar.setEnabled(bool(s and s.versao_instalada))

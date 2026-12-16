@@ -409,6 +409,8 @@ TEXTOS: dict[str, str] = {
         'This batch has {n} DLL (native code)',
     'Este mod parece ser de {outro}, não de {jogo}. Nada foi importado.':
         "This mod looks like it's for {outro}, not {jogo}. Nothing was imported.",
+    'Este mod precisa do {nome}, que está suspenso no Mod Manager. {motivo} Nada foi importado.':
+        'This mod needs {nome}, which is suspended in the Mod Manager. {motivo} Nothing was imported.',
     'Este pacote parece ser o REFramework. Instale-o pela aba REFramework, que confere a origem e o SHA-256.':
         'This package looks like REFramework. Install it from the REFramework tab, which verifies its source and SHA-256.',
     'Este pacote traz arquivos do {nomes}. Frameworks não entram como mod: instale-os pela aba Frameworks, que confere a origem e o SHA-256. Nada foi importado.':
@@ -867,6 +869,8 @@ TEXTOS: dict[str, str] = {
         'Replaces {n} files from another mod',
     'Sumiram do jogo':
         'Missing from the game',
+    'Suspenso por enquanto: o Windows Defender e alguns antivírus acusam a versão 1.39.2 e os mantenedores ainda não responderam. Volta quando houver resposta.':
+        'Suspended for now: Windows Defender and some antivirus programs flag version 1.39.2, and the maintainers have not responded yet. It comes back once they do.',
     'Tamanho':
         'Size',
     'Tamanho da interface':
@@ -1093,6 +1097,8 @@ TEXTOS: dict[str, str] = {
         '{nome} is not an official REFramework for {jogo}.',
     '{nome}: versão nova na biblioteca.':
         '{nome}: new version in the library.',
+    '{nome}: {motivo}':
+        '{nome}: {motivo}',
     '{n} DLL':
         '{n} DLL',
     '{n} arquivo':

@@ -345,6 +345,9 @@ def test_aba_frameworks_so_no_cyberpunk_e_lista_na_ordem(app, mm, jogo, tmp_path
         "Codeware",
     ]
     assert "Precisa também de: RED4ext, redscript" in textos[3]
+    assert "Suspenso" in textos[0]  # CET suspenso (Defender): aparece, mas não instala
+    assert not pagina.instalar.isEnabled() and not pagina.desinstalar.isEnabled()
+    pagina.lista.setCurrentRow(1)
     assert pagina.instalar.isEnabled() and not pagina.desinstalar.isEnabled()  # nada instalado por aqui
 
     pedidos = []

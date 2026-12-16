@@ -8,7 +8,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from ..dominio import seguranca
-from ..dominio.erros import ModManagerErro, PacoteInvalidoErro
+from ..dominio.erros import ModManagerErro, PacoteBloqueadoErro, PacoteInvalidoErro
 from ..dominio.modelos import Addon, JogoInstalado, Pacote
 from ..i18n import t, tn
 from ..infra.armazenamento import Armazenamento
@@ -193,6 +193,17 @@ class Biblioteca:
             return achado
 
         def checar(pacote: Pacote) -> None:
+            from . import frameworks  # aqui: frameworks -> reframework -> biblioteca seria import circular
+
+            suspenso = frameworks.suspenso_para(jogo.definicao, [a for ad in pacote.addons for a in ad.arquivos])
+            if suspenso is not None:
+                raise PacoteBloqueadoErro(
+                    t(
+                        "Este mod precisa do {nome}, que está suspenso no Mod Manager. {motivo} Nada foi importado.",
+                        nome=suspenso.nome,
+                        motivo=t(frameworks.suspenso(suspenso)),
+                    )
+                )
             if pacote_id is None and pacote.id.startswith(seguranca.PREFIXO_FRAMEWORK):
                 raise ModManagerErro(
                     t(

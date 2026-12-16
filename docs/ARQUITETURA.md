@@ -79,7 +79,9 @@ mais recente do repositório oficial, só com SHA-256 publicado (sem ele, nada �
 na lista exata do framework e o resto nas pastas dele; arquivo que cairia numa pasta de mod do jogo recusa o zip.
 O único EXE aceito é o `engine/tools/scc.exe` do redscript, que o jogo roda; o app nunca executa nada. A cópia
 conferida fica em `<biblioteca>/.frameworks/fw-<id>` (fora da lista de mods) e o registro guarda um SHA-256 de
-todos os arquivos de código: a tela só diz "conferido" enquanto eles forem os mesmos.
+todos os arquivos de código: a tela só diz "conferido" enquanto eles forem os mesmos. Um framework em
+`frameworks.SUSPENSOS` aparece na aba com o motivo, não instala, e mod que cairia na pasta dele (`usado_por`)
+é recusado na importação. Reativar = apagar a linha (hoje: CET, acusado pelo Defender na 1.39.2).
 
 **Internet** (`infra/rede.py`): só `api.github.com`, `github.com` e os dois domínios de download do GitHub, por HTTPS. O REFramework só é instalado se o SHA-256 bater com o publicado pelo GitHub.
 

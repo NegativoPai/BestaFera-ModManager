@@ -23,6 +23,7 @@ from bestafera_modmanager.nucleo.frameworks import Framework
 from bestafera_modmanager.nucleo.reframework import Download
 
 CP = catalogo.por_id("cyberpunk2077")
+SUSPENSOS_REAIS = dict(frameworks.SUSPENSOS)
 FW = {f.id: f for f in frameworks.frameworks_do_jogo(CP)}
 
 ARQUIVOS = {
@@ -285,6 +286,8 @@ def mm_jogo(tmp_path, monkeypatch):
         return destino
 
     monkeypatch.setattr(frameworks.rede, "baixar_arquivo", baixar_arquivo)
+    # A instalação é testada com todos ativos (o CET volta um dia); a suspensão tem teste próprio.
+    monkeypatch.setattr(frameworks, "SUSPENSOS", {})
 
     def oficial(fw_id: str, arquivos: dict | None = None) -> Download:
         fw = FW[fw_id]
@@ -376,7 +379,7 @@ def test_antivirus_bloqueando_o_download_vira_explicacao(mm_jogo, monkeypatch):
     """No Windows o Defender bloqueia o zip do CET logo depois do download (winerror 225) e o Python
     só diz "[Errno 22] Invalid argument". O dono viu isso testando; agora a mensagem explica."""
     mm, jogo, oficial = mm_jogo
-    d = oficial("cet")
+    d = oficial("red4ext")
     original = frameworks.fs.hash_arquivo
 
     def bloqueado(caminho):
@@ -388,14 +391,38 @@ def test_antivirus_bloqueando_o_download_vira_explicacao(mm_jogo, monkeypatch):
 
     monkeypatch.setattr(frameworks.fs, "hash_arquivo", bloqueado)
     with pytest.raises(ModManagerErro, match="antivírus") as erro:
-        mm.baixar_e_instalar_framework(jogo, "cet", d)
-    assert d.sha256 in str(erro.value) and "maximegmd/CyberEngineTweaks" in str(erro.value)
-    assert not (jogo.pasta / "bin/x64/version.dll").exists()
+        mm.baixar_e_instalar_framework(jogo, "red4ext", d)
+    assert d.sha256 in str(erro.value) and "wopss/RED4ext" in str(erro.value)
+    assert not (jogo.pasta / "bin/x64/winmm.dll").exists()
 
 
 def test_outro_erro_de_disco_continua_sendo_o_original(mm_jogo, monkeypatch):
     mm, jogo, oficial = mm_jogo
-    d = oficial("cet")
+    d = oficial("red4ext")
     monkeypatch.setattr(frameworks.fs, "hash_arquivo", lambda _c: (_ for _ in ()).throw(PermissionError(13, "x")))
     with pytest.raises(PermissionError):
-        mm.baixar_e_instalar_framework(jogo, "cet", d)
+        mm.baixar_e_instalar_framework(jogo, "red4ext", d)
+
+
+def test_cet_suspenso(mm_jogo, monkeypatch, tmp_path):
+    """16/12/2026: o Defender acusa o CET 1.39.2 e o dono pediu para deixar de fora até os
+    mantenedores responderem. Para reativar: tirar "cet" de frameworks.SUSPENSOS e apagar este teste."""
+    mm, jogo, oficial = mm_jogo
+    monkeypatch.setattr(frameworks, "SUSPENSOS", SUSPENSOS_REAIS)
+    assert set(SUSPENSOS_REAIS) == {"cet"}
+    linha = next(s for s in mm.frameworks(jogo) if s.framework.id == "cet")
+    assert "Defender" in linha.suspenso
+    with pytest.raises(ModManagerErro, match="Suspenso"):
+        mm.framework_ultima_versao(jogo, "cet")
+    with pytest.raises(ModManagerErro, match="Suspenso"):
+        mm.baixar_e_instalar_framework(jogo, "cet", oficial("cet"))
+    assert not (jogo.pasta / "bin/x64/version.dll").exists()
+
+    # mods Lua do CET também ficam de fora, com o motivo; os outros mods seguem normais
+    lua = criar_zip(tmp_path / "Lanterna.zip", {"bin/x64/plugins/cyber_engine_tweaks/mods/lanterna/init.lua": "x"})
+    with pytest.raises(PacoteBloqueadoErro, match="suspenso"):
+        mm.importar(jogo, lua)
+    mm.importar(jogo, criar_zip(tmp_path / "Script.zip", {"r6/scripts/Meu/x.reds": "x"}))
+    assert [s.pacote.nome for s in mm.situacao(jogo)] == ["Script"]
+    # os outros frameworks continuam instalando
+    mm.baixar_e_instalar_framework(jogo, "red4ext", oficial("red4ext"))
