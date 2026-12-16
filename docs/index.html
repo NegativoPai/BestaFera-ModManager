@@ -67,7 +67,7 @@
   .abertura .tela { margin-top: 48px; }
 
   /* seções */
-  section { padding: 64px 0; border-top: 1px solid var(--borda); }
+  section { padding: 64px 0; border-top: 1px solid var(--borda); scroll-margin-top: 64px; }  /* o topo fixo não cobre o título */
   h2 { font-size: 30px; line-height: 1.2; margin: 0 0 12px; }
   .intro { color: var(--texto-fraco); max-width: 720px; margin: 0 0 36px; }
   .grade { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
@@ -99,8 +99,22 @@
   pre code { background: none; padding: 0; }
 
   /* jogos e perguntas */
-  .jogos { display: flex; flex-wrap: wrap; gap: 10px; }
-  .jogos span { background: var(--painel); border: 1px solid var(--borda); border-radius: 6px; padding: 10px 16px; font-weight: 600; }
+  .busca-jogos { margin: 0 0 28px; max-width: 420px; }
+  .busca-jogos label { display: block; font-size: 14px; font-weight: 600; color: var(--texto-fraco); margin-bottom: 6px; }
+  .busca-jogos input { width: 100%; padding: 10px 14px; border-radius: 6px; border: 1px solid var(--borda-forte);
+    background: var(--painel); color: var(--texto); font: inherit; }
+  .busca-jogos input::placeholder { color: var(--texto-apagado); }
+  .busca-jogos input:focus-visible { outline: 2px solid var(--destaque); outline-offset: 2px; border-color: var(--destaque); }
+  .resultado-busca { margin: 8px 0 0; min-height: 1.6em; font-size: 14px; color: var(--texto-apagado); }
+  .jogos-grupos { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; align-items: start; }
+  .jogos-grupo { background: var(--painel); border: 1px solid var(--borda); border-radius: 8px; padding: 18px 20px; min-width: 0; }
+  .jogos-grupo h3 { display: flex; align-items: center; gap: 10px; font-size: 17px; margin: 0 0 12px; }
+  .jogos-grupo .contagem { font-size: 13px; font-weight: 600; color: var(--destaque); background: var(--destaque-fundo);
+    border-radius: 999px; padding: 1px 9px; }
+  ul.jogos { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+  ul.jogos li { background: var(--elevado); border: 1px solid var(--borda); border-radius: 6px; padding: 6px 12px;
+    font-size: 15px; font-weight: 600; }
+  [hidden] { display: none !important; }
   details { background: var(--painel); border: 1px solid var(--borda); border-radius: 8px; padding: 0 20px; margin-bottom: 10px; }
   summary { cursor: pointer; padding: 16px 0; font-weight: 600; list-style: none; }
   summary::-webkit-details-marker { display: none; }
@@ -119,6 +133,7 @@
     nav { display: none; }
     .idiomas { margin-left: auto; }
     .grade { grid-template-columns: 1fr; }
+    .jogos-grupos { grid-template-columns: 1fr; }
     .lado-a-lado, .lado-a-lado.invertido { grid-template-columns: 1fr; gap: 20px; }
     .lado-a-lado.invertido .texto { order: 0; }
   }
@@ -133,6 +148,7 @@
       <a href="#recursos"><span lang="pt">Recursos</span><span lang="en">Features</span><span lang="es">Funciones</span></a>
       <a href="#seguranca"><span lang="pt">Segurança</span><span lang="en">Security</span><span lang="es">Seguridad</span></a>
       <a href="#conferir"><span lang="pt">Conferir o download</span><span lang="en">Verify the download</span><span lang="es">Verificar la descarga</span></a>
+      <a href="#jogos"><span lang="pt">Jogos</span><span lang="en">Games</span><span lang="es">Juegos</span></a>
       <a href="#perguntas"><span lang="pt">Perguntas</span><span lang="en">FAQ</span><span lang="es">Preguntas</span></a>
       <a href="https://github.com/NegativoPai/BestaFera-ModManager">GitHub</a>
     </nav>
@@ -244,27 +260,55 @@
     <div class="conteudo">
       <h2><span lang="pt">Jogos suportados</span><span lang="en">Supported games</span><span lang="es">Juegos compatibles</span></h2>
       <p class="intro"><span lang="pt">Detectados sozinhos na Steam, no Game Pass, na Epic e no GOG; de outro lugar, é só indicar a pasta. O Mod Manager foi feito para receber jogos de outros motores: estes são só os primeiros.</span><span lang="en">Found automatically on Steam, Game Pass, Epic and GOG; from anywhere else, just point to the folder. The Mod Manager was built to take in games from other engines: these are just the first ones.</span><span lang="es">Se detectan solos en Steam, Game Pass, Epic y GOG; de otro lugar, solo indica la carpeta. El Mod Manager se hizo para recibir juegos de otros motores: estos son solo los primeros.</span></p>
-      <div class="jogos">
-        <span>Resident Evil 2</span>
-        <span>Resident Evil 3</span>
-        <span>Resident Evil 4</span>
-        <span>Resident Evil 7</span>
-        <span>Resident Evil Village</span>
-        <span>Resident Evil Requiem</span>
-        <span>Devil May Cry 5</span>
-        <span>Street Fighter 6</span>
-        <span>Monster Hunter Rise</span>
-        <span>Monster Hunter Wilds</span>
-        <span>Monster Hunter Stories 3</span>
-        <span>Dragon&#39;s Dogma 2</span>
-        <span>Dead Rising Deluxe Remaster</span>
-        <span>Ghosts &#39;n Goblins Resurrection</span>
-        <span>Apollo Justice: Ace Attorney Trilogy</span>
-        <span>Kunitsu-Gami: Path of the Goddess</span>
-        <span>Onimusha 2: Samurai&#39;s Destiny</span>
-        <span>Onimusha: Way of the Sword</span>
-        <span>Mega Man Star Force Legacy Collection</span>
+      <div class="busca-jogos">
+        <label for="buscar-jogo"><span lang="pt">Procurar jogo</span><span lang="en">Search games</span><span lang="es">Buscar juego</span></label>
+        <input id="buscar-jogo" type="search" autocomplete="off" spellcheck="false" maxlength="60" aria-controls="lista-jogos" aria-describedby="resultado-busca"
+          data-placeholder-pt="Ex.: Monster Hunter" data-placeholder-en="E.g. Monster Hunter" data-placeholder-es="Ej.: Monster Hunter">
+        <p id="resultado-busca" class="resultado-busca" role="status" aria-live="polite"></p>
       </div>
+      <!-- jogos:inicio (gerado por ferramentas/gerar_site.py a partir do catálogo; não edite à mão) -->
+      <div class="jogos-grupos" id="lista-jogos" data-total="19">
+        <div class="jogos-grupo">
+          <h3>Resident Evil <span class="contagem">6</span></h3>
+          <ul class="jogos">
+            <li data-busca="resident evil 2 re2">Resident Evil 2</li>
+            <li data-busca="resident evil 3 re3">Resident Evil 3</li>
+            <li data-busca="resident evil 4 re4">Resident Evil 4</li>
+            <li data-busca="resident evil 7 re7">Resident Evil 7</li>
+            <li data-busca="resident evil village re8">Resident Evil Village</li>
+            <li data-busca="resident evil requiem re9">Resident Evil Requiem</li>
+          </ul>
+        </div>
+        <div class="jogos-grupo">
+          <h3>Monster Hunter <span class="contagem">3</span></h3>
+          <ul class="jogos">
+            <li data-busca="monster hunter rise mhrise">Monster Hunter Rise</li>
+            <li data-busca="monster hunter wilds mhwilds">Monster Hunter Wilds</li>
+            <li data-busca="monster hunter stories 3 twisted reflection mhstories3">Monster Hunter Stories 3: Twisted Reflection</li>
+          </ul>
+        </div>
+        <div class="jogos-grupo">
+          <h3>Onimusha <span class="contagem">2</span></h3>
+          <ul class="jogos">
+            <li data-busca="onimusha 2 samurais destiny onimusha2">Onimusha 2: Samurai&#x27;s Destiny</li>
+            <li data-busca="onimusha way of the sword onimusha wots">Onimusha: Way of the Sword</li>
+          </ul>
+        </div>
+        <div class="jogos-grupo">
+          <h3><span lang="pt">Outros jogos da RE Engine</span><span lang="en">Other RE Engine games</span><span lang="es">Otros juegos de RE Engine</span> <span class="contagem">8</span></h3>
+          <ul class="jogos">
+            <li data-busca="devil may cry 5 dmc5">Devil May Cry 5</li>
+            <li data-busca="street fighter 6 sf6">Street Fighter 6</li>
+            <li data-busca="dragons dogma 2 dd2">Dragon&#x27;s Dogma 2</li>
+            <li data-busca="dead rising deluxe remaster drdr">Dead Rising Deluxe Remaster</li>
+            <li data-busca="ghosts n goblins resurrection ggr">Ghosts &#x27;n Goblins Resurrection</li>
+            <li data-busca="apollo justice ace attorney trilogy gs456">Apollo Justice: Ace Attorney Trilogy</li>
+            <li data-busca="kunitsu gami path of the goddess kunitsu">Kunitsu-Gami: Path of the Goddess</li>
+            <li data-busca="mega man star force legacy collection starforce">Mega Man Star Force Legacy Collection</li>
+          </ul>
+        </div>
+      </div>
+      <!-- jogos:fim -->
     </div>
   </section>
 
@@ -327,6 +371,7 @@
       document.querySelectorAll("[data-escolher]").forEach(function (b) {
         b.setAttribute("aria-pressed", String(b.getAttribute("data-escolher") === idioma));
       });
+      document.dispatchEvent(new Event("bf-idioma"));
     }
     var salvo = null;
     try { salvo = localStorage.getItem("bf-idioma"); } catch (e) { /* janela privada: segue sem salvar */ }
@@ -340,6 +385,62 @@
         try { localStorage.setItem("bf-idioma", idioma); } catch (e) { /* sem armazenamento: só nesta visita */ }
       });
     });
+  })();
+</script>
+<script>
+  // Busca na lista de jogos. A lista vem pronta no HTML (gerada do catálogo), então sem
+  // JavaScript tudo continua visível; aqui só se escondem os que não batem com o que foi digitado.
+  // Só textContent e atributos: nada digitado vira HTML.
+  (function () {
+    var campo = document.getElementById("buscar-jogo");
+    var lista = document.getElementById("lista-jogos");
+    var status = document.getElementById("resultado-busca");
+    if (!campo || !lista || !status) { return; }
+    var total = Number(lista.getAttribute("data-total")) || 0;
+    var TEXTOS = {
+      pt: { todos: function (n) { return n + " jogos suportados."; },
+            alguns: function (n, t) { return (n === 1 ? "1 jogo" : n + " jogos") + " de " + t + "."; },
+            nenhum: "Nenhum jogo encontrado." },
+      en: { todos: function (n) { return n + " supported games."; },
+            alguns: function (n, t) { return (n === 1 ? "1 game" : n + " games") + " of " + t + "."; },
+            nenhum: "No games found." },
+      es: { todos: function (n) { return n + " juegos compatibles."; },
+            alguns: function (n, t) { return (n === 1 ? "1 juego" : n + " juegos") + " de " + t + "."; },
+            nenhum: "No se encontró ningún juego." }
+    };
+    // Mesma regra de normalizar() em ferramentas/gerar_site.py.
+    function normalizar(texto) {
+      return texto.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+        .replace(/['\u2019]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
+    }
+    function idioma() {
+      var i = document.documentElement.getAttribute("data-idioma");
+      return TEXTOS.hasOwnProperty(i) ? i : "en";
+    }
+    function filtrar() {
+      var palavras = normalizar(campo.value).split(" ").filter(Boolean);
+      var visiveis = 0;
+      lista.querySelectorAll(".jogos-grupo").forEach(function (grupo) {
+        var noGrupo = 0;
+        grupo.querySelectorAll("li[data-busca]").forEach(function (item) {
+          var termos = item.getAttribute("data-busca");
+          var bate = palavras.every(function (p) { return termos.indexOf(p) !== -1; });
+          item.hidden = !bate;
+          if (bate) { noGrupo += 1; }
+        });
+        grupo.hidden = noGrupo === 0;
+        visiveis += noGrupo;
+      });
+      var t = TEXTOS[idioma()];
+      status.textContent = palavras.length === 0 ? t.todos(total) : (visiveis === 0 ? t.nenhum : t.alguns(visiveis, total));
+    }
+    function traduzir() {
+      campo.setAttribute("placeholder", campo.getAttribute("data-placeholder-" + idioma()) || "");
+      filtrar();
+    }
+    campo.addEventListener("input", filtrar);
+    document.addEventListener("bf-idioma", traduzir);
+    traduzir();
   })();
 </script>
 </body>
