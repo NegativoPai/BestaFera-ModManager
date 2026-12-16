@@ -37,6 +37,9 @@ Regra de dependência: `ui → aplicacao → nucleo → infra → dominio`. Nada
 | `nucleo/assinatura.py`, `infra/ed25519.py` | raiz de confiança do atualizador: assinatura SSHSIG (Ed25519) do SHA256SUMS.txt, com a chave do mantenedor fixa no código ([ASSINATURA.md](ASSINATURA.md)) |
 | `nucleo/app_instalado.py` | o próprio app instalado: acha o desinstalador do Windows e abre instalador ou desinstalador fora do app |
 | `nucleo/perfis.py` | salvar perfis e calcular a diferença para a prévia |
+| `nucleo/pontos.py` | pontos de restauração antes de cada Aplicar, para "Desfazer última aplicação" (só dados, nunca arquivos do jogo) |
+| `nucleo/biblioteca.py` | estante de pacotes importados; reconhece versão nova do mesmo mod (`leitor_pacote.identidade`) e compara as versões por SHA-256 |
+| `nucleo/conferencia.py` | "Conferir arquivos dos mods": compara cada arquivo de mod no jogo e cada original no backup com o SHA-256 da instalação (só lê) |
 | `nucleo/detector.py` | acha jogos na Steam, no Game Pass, na Epic (manifestos do launcher, `.egstore`) e no GOG (registro, `goggame-<id>.info`) |
 | `nucleo/lancador.py`, `verificador.py`, `leitor_log.py` | abrir o jogo pelo launcher certo, diagnóstico, log do REFramework |
 | `ui/tema.py` | sistema visual inteiro (cores, tamanhos, QSS) |
@@ -59,9 +62,10 @@ Regra de dependência: `ui → aplicacao → nucleo → infra → dominio`. Nada
 **Instalação** (`instalador.py`):
 1. O **estado** é a fonte da verdade: só é desinstalado o que está registrado.
 2. O **diário** guarda o plano e o hash de cada original antes de tocar no disco; queda no meio é desfeita na próxima operação, e um backup só volta se o hash conferir.
-3. Cópias atômicas: arquivo pela metade nunca fica no lugar.
+3. Cópias atômicas: arquivo pela metade nunca fica no lugar. O SHA-256 do que foi gravado sai da própria cópia; se o pacote mudar no meio da instalação, tudo é desfeito.
 4. Conflito com outro addon: nada é instalado. Arquivo mudado por fora é preservado.
-5. Backups só saem depois do estado gravado. Pastas criadas pelo app são apagadas quando ficam vazias, mesmo que outro addon segurasse.
+5. Versão nova de um mod só substitui a anterior na biblioteca quando a identidade é forte (mesmo nome e autor no modinfo.ini, ou mesmo id de mod do Nexus); nunca por número solto no fim do nome. Levar a versão nova para o jogo passa pela prévia.
+6. Backups só saem depois do estado gravado. Pastas criadas pelo app são apagadas quando ficam vazias, mesmo que outro addon segurasse.
 
 **REFramework conferido**: o registro do REFramework guarda como ele foi conferido (`oficial`, `zip_oficial`
 ou `nao_conferido`) e o SHA-256 do dinput8.dll. A tela só diz "conferido" se o arquivo de agora for o mesmo.
