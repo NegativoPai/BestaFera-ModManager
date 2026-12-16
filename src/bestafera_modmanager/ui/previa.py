@@ -23,7 +23,7 @@ from PySide6.QtWidgets import (
 
 from ..aplicacao import Acao, Plano, Situacao
 from ..dominio.seguranca import Categoria
-from ..i18n import t
+from ..i18n import t, tn
 from ..nucleo.analise import link_virustotal
 from . import tema
 from .widgets import Cartao, abrir_link, botao, dica_segura, rotulo, tamanho_legivel
@@ -130,7 +130,7 @@ class DialogoPrevia(QDialog):
             avisos.append(
                 _aviso(
                     "aviso",
-                    t("Substitui {n} arquivo(s) de outro mod", n=de_fora),
+                    tn("Substitui {n} arquivo de outro mod", "Substitui {n} arquivos de outro mod", de_fora, n=de_fora),
                     t(
                         "Esses arquivos estão no jogo, mas não foram instalados pelo Mod Manager (outro gerenciador "
                         "de mods ou cópia à mão). Eles vão para o backup e voltam ao desinstalar daqui, mas "
@@ -234,7 +234,7 @@ class DialogoPrevia(QDialog):
         aplicaveis = [i for i in self.plano.itens if not i.impedimento]
         ok = bool(aplicaveis) and (self.entendi.isChecked() or not self.plano.exige_confirmacao_reforcada)
         self.aplicar.setEnabled(ok)
-        self.aplicar.setText(t("Aplicar {n} mudança(s)", n=len(aplicaveis)))
+        self.aplicar.setText(tn("Aplicar {n} mudança", "Aplicar {n} mudanças", len(aplicaveis), n=len(aplicaveis)))
 
     def _menu(self, arvore: QTreeWidget, pos: QPoint) -> None:
         item = arvore.itemAt(pos)

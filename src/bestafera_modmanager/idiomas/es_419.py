@@ -84,8 +84,10 @@ TEXTOS: dict[str, str] = {
         'Borrar perfil',
     'Apagar tudo mesmo assim':
         'Borrar todo de todos modos',
-    'Apagar {n} pacote(s) sem uso e liberar {tamanho}? Nenhum jogo é alterado; para usar um deles de novo, importe o arquivo outra vez.':
-        '¿Borrar {n} paquete(s) sin uso y liberar {tamanho}? Ningún juego cambia; para usar uno de nuevo, importa el archivo otra vez.',
+    'Apagar {n} pacote sem uso e liberar {tamanho}? Nenhum jogo é alterado; para usá-lo de novo, importe o arquivo outra vez.':
+        '¿Borrar {n} paquete sin uso y liberar {tamanho}? Ningún juego cambia; para usarlo de nuevo, importa el archivo otra vez.',
+    'Apagar {n} pacotes sem uso e liberar {tamanho}? Nenhum jogo é alterado; para usar um deles de novo, importe o arquivo outra vez.':
+        '¿Borrar {n} paquetes sin uso y liberar {tamanho}? Ningún juego cambia; para usar uno de nuevo, importa el archivo otra vez.',
     'Aparência':
         'Apariencia',
     'Aplicado: {lista}':
@@ -98,8 +100,10 @@ TEXTOS: dict[str, str] = {
         'Aplicar perfil...',
     'Aplicar um perfil desinstala o que sobra e instala o que falta, sempre com prévia.':
         'Aplicar un perfil desinstala lo que sobra e instala lo que falta, siempre con vista previa.',
-    'Aplicar {n} mudança(s)':
-        'Aplicar {n} cambio(s)',
+    'Aplicar {n} mudança':
+        'Aplicar {n} cambio',
+    'Aplicar {n} mudanças':
+        'Aplicar {n} cambios',
     'Arquivo':
         'Archivo',
     'Arquivo .zip...':
@@ -194,14 +198,18 @@ TEXTOS: dict[str, str] = {
         'Buscando instalaciones interrumpidas...',
     'Conferir arquivos dos mods':
         'Verificar archivos de los mods',
+    'Conferiu os arquivos pelo SHA-256. Arquivos de mod: {n}; originais no backup: {b}; problemas: {p}':
+        'Verificó los archivos por SHA-256. Archivos de mod: {n}; originales en el respaldo: {b}; problemas: {p}',
     'Conferiu {n} arquivo(s) de mod e {b} original(is) no backup: {p} problema(s)':
         'Verificó {n} archivo(s) de mod y {b} original(es) en el respaldo: {p} problema(s)',
     'Configurações':
         'Configuración',
     'Confirmar':
         'Confirmar',
-    'Conflito com addon já instalado: {donos}. Desinstale-o antes ({n} arquivo(s) em comum).':
-        'Conflicto con un addon ya instalado: {donos}. Desinstálalo antes ({n} archivo(s) en común).',
+    'Conflito com addon já instalado: {donos}. Desinstale-o antes ({n} arquivo em comum).':
+        'Conflicto con un addon ya instalado: {donos}. Desinstálalo antes ({n} archivo en común).',
+    'Conflito com addon já instalado: {donos}. Desinstale-o antes ({n} arquivos em comum).':
+        'Conflicto con un addon ya instalado: {donos}. Desinstálalo antes ({n} archivos en común).',
     'Conflito com outro addon: {lista}':
         'Conflicto con otro addon: {lista}',
     'Consultando o GitHub...':
@@ -252,6 +260,8 @@ TEXTOS: dict[str, str] = {
         'Deshacer',
     'Desfazer última aplicação...':
         'Deshacer última aplicación...',
+    'Desfez a última aplicação (mudanças: {n})':
+        'Deshizo la última aplicación (cambios: {n})',
     'Desfez a última aplicação ({n} mudança(s))':
         'Deshizo la última aplicación ({n} cambio(s))',
     'Desfez uma instalação que tinha sido interrompida':
@@ -276,8 +286,10 @@ TEXTOS: dict[str, str] = {
         'Desinstalar todos...',
     'Desinstalar {nome}?':
         '¿Desinstalar {nome}?',
-    'Desinstalar {n} mod(s)?':
-        '¿Desinstalar {n} mod(s)?',
+    'Desinstalar {n} mod?':
+        '¿Desinstalar {n} mod?',
+    'Desinstalar {n} mods?':
+        '¿Desinstalar {n} mods?',
     'Desinstale antes os addons deste pacote: {lista}':
         'Primero desinstala los addons de este paquete: {lista}',
     'Desinstalou {nome} {versao}':
@@ -376,6 +388,8 @@ TEXTOS: dict[str, str] = {
         'Importa un .zip (con modinfo.ini o con las carpetas reframework/ y natives/) o arrastra el archivo a esta ventana. Importar no toca el juego: solo guarda el paquete en la biblioteca del Mod Manager.',
     'Importou o pacote {nome} ({n} addon(s)) de {origem} {sha}':
         'Importó el paquete {nome} ({n} addon(s)) desde {origem} {sha}',
+    'Importou o pacote {nome} de {origem} (addons: {n}) {sha}':
+        'Importó el paquete {nome} desde {origem} (addons: {n}) {sha}',
     'Instalado pelo Mod Manager':
         'Instalado por el Mod Manager',
     'Instalado por fora do Mod Manager':
@@ -404,6 +418,8 @@ TEXTOS: dict[str, str] = {
         'Instaló REFramework desde un zip elegido: {arquivo} (SHA-256 {sha})',
     'Instalou {nome} {versao}':
         'Instaló {nome} {versao}',
+    'Instalou {nome} {versao} (arquivos: {n}, DLL: {dll})':
+        'Instaló {nome} {versao} (archivos: {n}, DLL: {dll})',
     'Instalou {nome} {versao} ({n} arquivo(s), {dll} DLL)':
         'Instaló {nome} {versao} ({n} archivo(s), {dll} DLL)',
     'JOGOS':
@@ -646,8 +662,10 @@ TEXTOS: dict[str, str] = {
         'Registro olvidado. Los archivos del juego no se tocaron; los originales guardados están en {pasta}',
     'Registro local de tudo que o Mod Manager fez nos seus jogos, com hash dos arquivos de origem. Fica só no seu PC.':
         'Registro local de todo lo que el Mod Manager hizo en tus juegos, con el hash de los archivos de origen. Se queda solo en tu PC.',
-    'Reinstalar {n} mod(s) afetado(s)? Você vê a prévia antes de qualquer arquivo mudar.':
-        '¿Reinstalar {n} mod(s) afectado(s)? Verás la vista previa antes de que cambie cualquier archivo.',
+    'Reinstalar {n} mod afetado? Você vê a prévia antes de qualquer arquivo mudar.':
+        '¿Reinstalar {n} mod afectado? Verás la vista previa antes de que cambie cualquier archivo.',
+    'Reinstalar {n} mods afetados? Você vê a prévia antes de qualquer arquivo mudar.':
+        '¿Reinstalar {n} mods afectados? Verás la vista previa antes de que cambie cualquier archivo.',
     'Remove tudo que o Mod Manager instalou neste jogo e devolve os arquivos originais.':
         'Quita todo lo que el Mod Manager instaló en este juego y devuelve los archivos originales.',
     'Removendo pacote...':
@@ -706,8 +724,10 @@ TEXTOS: dict[str, str] = {
         'Sonidos',
     'Substitui o dinput8.dll':
         'Reemplaza el dinput8.dll',
-    'Substitui {n} arquivo(s) de outro mod':
-        'Reemplaza {n} archivo(s) de otro mod',
+    'Substitui {n} arquivo de outro mod':
+        'Reemplaza {n} archivo de otro mod',
+    'Substitui {n} arquivos de outro mod':
+        'Reemplaza {n} archivos de otro mod',
     'Sumiram do jogo':
         'Faltan en el juego',
     'Tamanho':
@@ -738,8 +758,8 @@ TEXTOS: dict[str, str] = {
         'Todos',
     'Todos ({n})':
         'Todos ({n})',
-    'Tudo certo: {arquivos} arquivo(s) de mod e {backups} original(is) no backup conferidos pelo SHA-256.':
-        'Todo bien: {arquivos} archivo(s) de mod y {backups} original(es) en el respaldo verificados por SHA-256.',
+    'Tudo certo, conferido pelo SHA-256. Arquivos de mod: {arquivos}. Originais no backup: {backups}.':
+        'Todo bien, verificado por SHA-256. Archivos de mod: {arquivos}. Originales en el respaldo: {backups}.',
     'Turquesa':
         'Turquesa',
     'Um arquivo do pacote sumiu da biblioteca: {arquivo}. Importe o pacote de novo.':
@@ -890,8 +910,10 @@ TEXTOS: dict[str, str] = {
         '{erro}. No se pudo deshacer todo ahora ({detalhes}); el Mod Manager lo intenta de nuevo en la próxima operación.',
     '{lista}. Isso é só um sinal: há usos legítimos, e um script pode esconder o que faz. Na dúvida, pergunte ao autor.':
         '{lista}. Esto es solo una señal: hay usos legítimos, y un script puede esconder lo que hace. Si tienes dudas, pregúntale al autor.',
-    '{nome}   ·   {n} addon(s)':
-        '{nome}   ·   {n} addon(s)',
+    '{nome}   ·   {n} addon':
+        '{nome}   ·   {n} addon',
+    '{nome}   ·   {n} addons':
+        '{nome}   ·   {n} addons',
     '{nome} importado. Marque os addons e clique em Revisar e aplicar.':
         '{nome} importado. Marca los addons y haz clic en Revisar y aplicar.',
     '{nome} não é um REFramework oficial para {jogo}.':
@@ -900,30 +922,52 @@ TEXTOS: dict[str, str] = {
         '{nome}: versión nueva en la biblioteca.',
     '{n} DLL':
         '{n} DLL',
-    '{n} arquivo(s)':
-        '{n} archivo(s)',
-    '{n} arquivo(s) de mod instalados por fora do Mod Manager':
-        '{n} archivo(s) de mod instalados por fuera del Mod Manager',
-    '{n} arquivo(s) de mod sumiram':
-        'Faltan {n} archivo(s) de mod',
-    '{n} arquivo(s) saem do jogo, e os originais que eles substituíram voltam do backup.':
-        '{n} archivo(s) salen del juego, y los originales que reemplazaron vuelven del respaldo.',
-    '{n} arquivo(s), {tamanho}':
-        '{n} archivo(s), {tamanho}',
+    '{n} arquivo':
+        '{n} archivo',
+    '{n} arquivo de mod instalado por fora do Mod Manager':
+        '{n} archivo de mod instalado por fuera del Mod Manager',
+    '{n} arquivo de mod sumiu':
+        'Falta {n} archivo de mod',
+    '{n} arquivo sai do jogo, e o original que ele substituiu volta do backup.':
+        '{n} archivo sale del juego, y el original que reemplazó vuelve del respaldo.',
+    '{n} arquivo, {tamanho}':
+        '{n} archivo, {tamanho}',
+    '{n} arquivos':
+        '{n} archivos',
+    '{n} arquivos de mod instalados por fora do Mod Manager':
+        '{n} archivos de mod instalados por fuera del Mod Manager',
+    '{n} arquivos de mod sumiram':
+        'Faltan {n} archivos de mod',
+    '{n} arquivos saem do jogo, e os originais que eles substituíram voltam do backup.':
+        '{n} archivos salen del juego, y los originales que reemplazaron vuelven del respaldo.',
+    '{n} arquivos, {tamanho}':
+        '{n} archivos, {tamanho}',
     '{n} item(ns) não podem ser aplicados':
         '{n} elemento(s) no se pueden aplicar',
-    '{n} jogo(s) encontrado(s).':
-        '{n} juego(s) encontrado(s).',
-    '{n} mod(s)':
-        '{n} mod(s)',
-    '{n} mod(s) e o REFramework':
-        '{n} mod(s) y REFramework',
-    '{n} mudança(s) aplicada(s).':
-        '{n} cambio(s) aplicado(s).',
-    '{n} pacote(s) apagado(s), {tamanho} liberados.':
-        '{n} paquete(s) borrado(s), {tamanho} liberados.',
-    '{n} script(s) Lua':
-        '{n} script(s) Lua',
+    '{n} jogo encontrado.':
+        '{n} juego encontrado.',
+    '{n} jogos encontrados.':
+        '{n} juegos encontrados.',
+    '{n} mod':
+        '{n} mod',
+    '{n} mod e o REFramework':
+        '{n} mod y REFramework',
+    '{n} mods':
+        '{n} mods',
+    '{n} mods e o REFramework':
+        '{n} mods y REFramework',
+    '{n} mudança aplicada.':
+        '{n} cambio aplicado.',
+    '{n} mudanças aplicadas.':
+        '{n} cambios aplicados.',
+    '{n} pacote apagado, {tamanho} liberados.':
+        '{n} paquete borrado, {tamanho} liberados.',
+    '{n} pacotes apagados, {tamanho} liberados.':
+        '{n} paquetes borrados, {tamanho} liberados.',
+    '{n} script Lua':
+        '{n} script Lua',
+    '{n} scripts Lua':
+        '{n} scripts Lua',
     '{opcao} está false em {arquivo}: os mods em natives/ não carregam.':
         '{opcao} está en false en {arquivo}: los mods en natives/ no cargan.',
     '{origem} substituiu {anterior} na biblioteca (versão nova do mesmo mod)':
@@ -938,10 +982,12 @@ TEXTOS: dict[str, str] = {
         '• {mod}: el paquete salió de la biblioteca; impórtalo de nuevo para reinstalar.',
     '• {nome} {versao}: nenhum arquivo mudou.':
         '• {nome} {versao}: ningún archivo cambió.',
-    '• {nome} {versao}: {novos} novo(s), {alterados} alterado(s), {removidos} removido(s).':
-        '• {nome} {versao}: {novos} nuevo(s), {alterados} modificado(s), {removidos} eliminado(s).',
-    '• {nome}: addon novo ({n} arquivo(s)).':
-        '• {nome}: addon nuevo ({n} archivo(s)).',
+    '• {nome} {versao}: novos: {novos}, alterados: {alterados}, removidos: {removidos}.':
+        '• {nome} {versao}: nuevos: {novos}, modificados: {alterados}, eliminados: {removidos}.',
+    '• {nome}: addon novo ({n} arquivo).':
+        '• {nome}: addon nuevo ({n} archivo).',
+    '• {nome}: addon novo ({n} arquivos).':
+        '• {nome}: addon nuevo ({n} archivos).',
     '• {nome}: não existe mais nesta versão.':
         '• {nome}: ya no existe en esta versión.',
 }

@@ -9,7 +9,7 @@ from PySide6.QtWidgets import QCheckBox, QComboBox, QScrollArea, QVBoxLayout, QW
 from ... import __version__
 from ...aplicacao import ModManager, PacoteSemUso
 from ...dominio.modelos import ESCALAS, JogoInstalado
-from ...i18n import IDIOMAS, idioma_atual, marcar, t
+from ...i18n import IDIOMAS, idioma_atual, marcar, t, tn
 from ...nucleo.atualizacoes import PAGINA
 from .. import dialogos, tema
 from ..executor import Executor
@@ -257,9 +257,12 @@ class PaginaConfiguracoes(Pagina):
         nomes = "\n".join("• %s (%s)" % (p.pacote_id, p.jogo.definicao.nome) for p in self._sem_uso[:12])
         if len(self._sem_uso) > 12:
             nomes += "\n..."
-        pergunta = t(
-            "Apagar {n} pacote(s) sem uso e liberar {tamanho}? Nenhum jogo é alterado; para usar um deles "
+        pergunta = tn(
+            "Apagar {n} pacote sem uso e liberar {tamanho}? Nenhum jogo é alterado; para usá-lo de novo, "
+            "importe o arquivo outra vez.",
+            "Apagar {n} pacotes sem uso e liberar {tamanho}? Nenhum jogo é alterado; para usar um deles "
             "de novo, importe o arquivo outra vez.",
+            len(self._sem_uso),
             n=len(self._sem_uso),
             tamanho=livre,
         )
@@ -268,7 +271,13 @@ class PaginaConfiguracoes(Pagina):
                 t("Apagando..."),
                 self.mm.apagar_pacotes_sem_uso,
                 ao_concluir=lambda r: self.mensagem.emit(
-                    t("{n} pacote(s) apagado(s), {tamanho} liberados.", n=r[0], tamanho=tamanho_legivel(r[1]))
+                    tn(
+                        "{n} pacote apagado, {tamanho} liberados.",
+                        "{n} pacotes apagados, {tamanho} liberados.",
+                        r[0],
+                        n=r[0],
+                        tamanho=tamanho_legivel(r[1]),
+                    )
                 ),
             )
 

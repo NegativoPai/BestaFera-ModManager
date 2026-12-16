@@ -82,6 +82,15 @@ __all__ = [
 
 log = logging.getLogger(__name__)
 
+# Textos de versões anteriores que ainda podem estar gravados na Atividade de quem atualizou.
+# Ficam aqui (e no catálogo) só para continuarem traduzidos na tela; nada novo usa estes textos.
+TEXTOS_ANTIGOS_DA_ATIVIDADE = (
+    marcar("Importou o pacote {nome} ({n} addon(s)) de {origem} {sha}"),
+    marcar("Conferiu {n} arquivo(s) de mod e {b} original(is) no backup: {p} problema(s)"),
+    marcar("Instalou {nome} {versao} ({n} arquivo(s), {dll} DLL)"),
+    marcar("Desfez a última aplicação ({n} mudança(s))"),
+)
+
 
 @dataclass(frozen=True)
 class SituacaoAddon:
@@ -339,7 +348,7 @@ class ModManager:
         sha = fs.hash_arquivo(origem) if origem.is_file() else ""
         self._registrar(
             jogo,
-            marcar("Importou o pacote {nome} ({n} addon(s)) de {origem} {sha}"),
+            marcar("Importou o pacote {nome} de {origem} (addons: {n}) {sha}"),
             nome=pacote.nome,
             n=len(pacote.addons),
             origem=origem.name,
@@ -361,7 +370,7 @@ class ModManager:
         rel = conferencia.conferir(self._arm, jogo, progresso)
         self._registrar(
             jogo,
-            marcar("Conferiu {n} arquivo(s) de mod e {b} original(is) no backup: {p} problema(s)"),
+            marcar("Conferiu os arquivos pelo SHA-256. Arquivos de mod: {n}; originais no backup: {b}; problemas: {p}"),
             n=rel.arquivos,
             b=rel.backups,
             p=len(rel.achados),
@@ -446,7 +455,7 @@ class ModManager:
                 nativos = len(item.analise.nativos) if item.analise else 0
                 self._registrar(
                     jogo,
-                    marcar("Instalou {nome} {versao} ({n} arquivo(s), {dll} DLL)"),
+                    marcar("Instalou {nome} {versao} (arquivos: {n}, DLL: {dll})"),
                     nome=item.nome,
                     versao=item.versao,
                     n=len(item.arquivos),
@@ -470,7 +479,7 @@ class ModManager:
         res = self.aplicar(jogo, plano, guardar_ponto=False)
         if not res.falhas:
             self._pontos.descartar_ultimo(jogo, volta.ponto)
-        self._registrar(jogo, marcar("Desfez a última aplicação ({n} mudança(s))"), n=len(res.feitos))
+        self._registrar(jogo, marcar("Desfez a última aplicação (mudanças: {n})"), n=len(res.feitos))
         return res
 
     def restaurar_original(self, jogo: JogoInstalado) -> Plano:

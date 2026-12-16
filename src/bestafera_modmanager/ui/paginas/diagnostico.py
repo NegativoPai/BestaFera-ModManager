@@ -13,7 +13,7 @@ from PySide6.QtWidgets import QListWidget, QListWidgetItem, QScrollArea, QVBoxLa
 
 from ...aplicacao import EntradaLog, ModManager, RelatorioConferencia
 from ...dominio.modelos import JogoInstalado, Verificacao
-from ...i18n import marcar, t
+from ...i18n import marcar, t, tn
 from .. import dialogos, tema
 from ..executor import Executor
 from ..widgets import Cartao, botao, linha, rotulo
@@ -181,7 +181,12 @@ class PaginaDiagnostico(Pagina):
         pergunta = (
             rel.resumo()
             + "\n\n"
-            + t("Reinstalar {n} mod(s) afetado(s)? Você vê a prévia antes de qualquer arquivo mudar.", n=len(afetados))
+            + tn(
+                "Reinstalar {n} mod afetado? Você vê a prévia antes de qualquer arquivo mudar.",
+                "Reinstalar {n} mods afetados? Você vê a prévia antes de qualquer arquivo mudar.",
+                len(afetados),
+                n=len(afetados),
+            )
         )
         if dialogos.confirmar(self, pergunta, t("Conferir arquivos dos mods"), sim=t("Ver prévia")):
             self.revisar_e_aplicar(lambda: self.mm.prever_reinstalacao(jogo, afetados), ao_terminar=self.atualizar)

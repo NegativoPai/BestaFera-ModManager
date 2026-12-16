@@ -83,8 +83,10 @@ TEXTOS: dict[str, str] = {
         'Delete profile',
     'Apagar tudo mesmo assim':
         'Delete everything anyway',
-    'Apagar {n} pacote(s) sem uso e liberar {tamanho}? Nenhum jogo é alterado; para usar um deles de novo, importe o arquivo outra vez.':
-        'Delete {n} unused package(s) and free {tamanho}? No game is changed; to use one of them again, import the file again.',
+    'Apagar {n} pacote sem uso e liberar {tamanho}? Nenhum jogo é alterado; para usá-lo de novo, importe o arquivo outra vez.':
+        'Delete {n} unused package and free {tamanho}? No game is changed; to use it again, import the file again.',
+    'Apagar {n} pacotes sem uso e liberar {tamanho}? Nenhum jogo é alterado; para usar um deles de novo, importe o arquivo outra vez.':
+        'Delete {n} unused packages and free {tamanho}? No game is changed; to use one of them again, import the file again.',
     'Aparência':
         'Appearance',
     'Aplicado: {lista}':
@@ -97,8 +99,10 @@ TEXTOS: dict[str, str] = {
         'Apply profile...',
     'Aplicar um perfil desinstala o que sobra e instala o que falta, sempre com prévia.':
         "Applying a profile uninstalls what's extra and installs what's missing, always with a preview.",
-    'Aplicar {n} mudança(s)':
-        'Apply {n} change(s)',
+    'Aplicar {n} mudança':
+        'Apply {n} change',
+    'Aplicar {n} mudanças':
+        'Apply {n} changes',
     'Arquivo':
         'File',
     'Arquivo .zip...':
@@ -193,14 +197,18 @@ TEXTOS: dict[str, str] = {
         'Checking for interrupted installs...',
     'Conferir arquivos dos mods':
         'Verify mod files',
+    'Conferiu os arquivos pelo SHA-256. Arquivos de mod: {n}; originais no backup: {b}; problemas: {p}':
+        'Verified files by SHA-256. Mod files: {n}; backed-up originals: {b}; problems: {p}',
     'Conferiu {n} arquivo(s) de mod e {b} original(is) no backup: {p} problema(s)':
         'Verified {n} mod file(s) and {b} backed-up original(s): {p} problem(s)',
     'Configurações':
         'Settings',
     'Confirmar':
         'Confirm',
-    'Conflito com addon já instalado: {donos}. Desinstale-o antes ({n} arquivo(s) em comum).':
-        'Conflict with an installed addon: {donos}. Uninstall it first ({n} file(s) in common).',
+    'Conflito com addon já instalado: {donos}. Desinstale-o antes ({n} arquivo em comum).':
+        'Conflict with an installed addon: {donos}. Uninstall it first ({n} file in common).',
+    'Conflito com addon já instalado: {donos}. Desinstale-o antes ({n} arquivos em comum).':
+        'Conflict with an installed addon: {donos}. Uninstall it first ({n} files in common).',
     'Conflito com outro addon: {lista}':
         'Conflict with another addon: {lista}',
     'Consultando o GitHub...':
@@ -251,6 +259,8 @@ TEXTOS: dict[str, str] = {
         'Undo',
     'Desfazer última aplicação...':
         'Undo last apply...',
+    'Desfez a última aplicação (mudanças: {n})':
+        'Undid the last apply (changes: {n})',
     'Desfez a última aplicação ({n} mudança(s))':
         'Undid the last apply ({n} change(s))',
     'Desfez uma instalação que tinha sido interrompida':
@@ -275,8 +285,10 @@ TEXTOS: dict[str, str] = {
         'Uninstall all...',
     'Desinstalar {nome}?':
         'Uninstall {nome}?',
-    'Desinstalar {n} mod(s)?':
-        'Uninstall {n} mod(s)?',
+    'Desinstalar {n} mod?':
+        'Uninstall {n} mod?',
+    'Desinstalar {n} mods?':
+        'Uninstall {n} mods?',
     'Desinstale antes os addons deste pacote: {lista}':
         "Uninstall this package's addons first: {lista}",
     'Desinstalou {nome} {versao}':
@@ -375,6 +387,8 @@ TEXTOS: dict[str, str] = {
         "Import a .zip (with modinfo.ini, or with reframework/ and natives/ folders) or drag the file onto this window. Importing doesn't touch the game: it only stores the package in the Mod Manager library.",
     'Importou o pacote {nome} ({n} addon(s)) de {origem} {sha}':
         'Imported the package {nome} ({n} addon(s)) from {origem} {sha}',
+    'Importou o pacote {nome} de {origem} (addons: {n}) {sha}':
+        'Imported the package {nome} from {origem} (addons: {n}) {sha}',
     'Instalado pelo Mod Manager':
         'Installed by the Mod Manager',
     'Instalado por fora do Mod Manager':
@@ -403,6 +417,8 @@ TEXTOS: dict[str, str] = {
         'Installed REFramework from a chosen zip: {arquivo} (SHA-256 {sha})',
     'Instalou {nome} {versao}':
         'Installed {nome} {versao}',
+    'Instalou {nome} {versao} (arquivos: {n}, DLL: {dll})':
+        'Installed {nome} {versao} (files: {n}, DLL: {dll})',
     'Instalou {nome} {versao} ({n} arquivo(s), {dll} DLL)':
         'Installed {nome} {versao} ({n} file(s), {dll} DLL)',
     'JOGOS':
@@ -645,8 +661,10 @@ TEXTOS: dict[str, str] = {
         'Record forgotten. The game files were not touched; the saved originals are in {pasta}',
     'Registro local de tudo que o Mod Manager fez nos seus jogos, com hash dos arquivos de origem. Fica só no seu PC.':
         'Local record of everything the Mod Manager did to your games, with hashes of the source files. It stays on your PC only.',
-    'Reinstalar {n} mod(s) afetado(s)? Você vê a prévia antes de qualquer arquivo mudar.':
-        'Reinstall {n} affected mod(s)? You see the preview before any file changes.',
+    'Reinstalar {n} mod afetado? Você vê a prévia antes de qualquer arquivo mudar.':
+        'Reinstall {n} affected mod? You see the preview before any file changes.',
+    'Reinstalar {n} mods afetados? Você vê a prévia antes de qualquer arquivo mudar.':
+        'Reinstall {n} affected mods? You see the preview before any file changes.',
     'Remove tudo que o Mod Manager instalou neste jogo e devolve os arquivos originais.':
         'Removes everything the Mod Manager installed in this game and restores the original files.',
     'Removendo pacote...':
@@ -705,8 +723,10 @@ TEXTOS: dict[str, str] = {
         'Sounds',
     'Substitui o dinput8.dll':
         'Replaces dinput8.dll',
-    'Substitui {n} arquivo(s) de outro mod':
-        'Replaces {n} file(s) from another mod',
+    'Substitui {n} arquivo de outro mod':
+        'Replaces {n} file from another mod',
+    'Substitui {n} arquivos de outro mod':
+        'Replaces {n} files from another mod',
     'Sumiram do jogo':
         'Missing from the game',
     'Tamanho':
@@ -737,8 +757,8 @@ TEXTOS: dict[str, str] = {
         'All',
     'Todos ({n})':
         'All ({n})',
-    'Tudo certo: {arquivos} arquivo(s) de mod e {backups} original(is) no backup conferidos pelo SHA-256.':
-        'All good: {arquivos} mod file(s) and {backups} backed-up original(s) verified by SHA-256.',
+    'Tudo certo, conferido pelo SHA-256. Arquivos de mod: {arquivos}. Originais no backup: {backups}.':
+        'All good, verified by SHA-256. Mod files: {arquivos}. Backed-up originals: {backups}.',
     'Turquesa':
         'Turquoise',
     'Um arquivo do pacote sumiu da biblioteca: {arquivo}. Importe o pacote de novo.':
@@ -889,8 +909,10 @@ TEXTOS: dict[str, str] = {
         "{erro}. It couldn't all be undone now ({detalhes}); the Mod Manager will try again on the next operation.",
     '{lista}. Isso é só um sinal: há usos legítimos, e um script pode esconder o que faz. Na dúvida, pergunte ao autor.':
         '{lista}. This is only a hint: there are legitimate uses, and a script can hide what it does. When in doubt, ask the author.',
-    '{nome}   ·   {n} addon(s)':
-        '{nome}   ·   {n} addon(s)',
+    '{nome}   ·   {n} addon':
+        '{nome}   ·   {n} addon',
+    '{nome}   ·   {n} addons':
+        '{nome}   ·   {n} addons',
     '{nome} importado. Marque os addons e clique em Revisar e aplicar.':
         '{nome} imported. Tick the addons and click Review and apply.',
     '{nome} não é um REFramework oficial para {jogo}.':
@@ -899,30 +921,52 @@ TEXTOS: dict[str, str] = {
         '{nome}: new version in the library.',
     '{n} DLL':
         '{n} DLL',
-    '{n} arquivo(s)':
-        '{n} file(s)',
-    '{n} arquivo(s) de mod instalados por fora do Mod Manager':
-        '{n} mod file(s) installed outside the Mod Manager',
-    '{n} arquivo(s) de mod sumiram':
-        '{n} mod file(s) went missing',
-    '{n} arquivo(s) saem do jogo, e os originais que eles substituíram voltam do backup.':
-        '{n} file(s) leave the game, and the originals they replaced come back from the backup.',
-    '{n} arquivo(s), {tamanho}':
-        '{n} file(s), {tamanho}',
+    '{n} arquivo':
+        '{n} file',
+    '{n} arquivo de mod instalado por fora do Mod Manager':
+        '{n} mod file installed outside the Mod Manager',
+    '{n} arquivo de mod sumiu':
+        '{n} mod file went missing',
+    '{n} arquivo sai do jogo, e o original que ele substituiu volta do backup.':
+        '{n} file leaves the game, and the original it replaced comes back from the backup.',
+    '{n} arquivo, {tamanho}':
+        '{n} file, {tamanho}',
+    '{n} arquivos':
+        '{n} files',
+    '{n} arquivos de mod instalados por fora do Mod Manager':
+        '{n} mod files installed outside the Mod Manager',
+    '{n} arquivos de mod sumiram':
+        '{n} mod files went missing',
+    '{n} arquivos saem do jogo, e os originais que eles substituíram voltam do backup.':
+        '{n} files leave the game, and the originals they replaced come back from the backup.',
+    '{n} arquivos, {tamanho}':
+        '{n} files, {tamanho}',
     '{n} item(ns) não podem ser aplicados':
         "{n} item(s) can't be applied",
-    '{n} jogo(s) encontrado(s).':
-        '{n} game(s) found.',
-    '{n} mod(s)':
-        '{n} mod(s)',
-    '{n} mod(s) e o REFramework':
-        '{n} mod(s) and REFramework',
-    '{n} mudança(s) aplicada(s).':
-        '{n} change(s) applied.',
-    '{n} pacote(s) apagado(s), {tamanho} liberados.':
-        '{n} package(s) deleted, {tamanho} freed.',
-    '{n} script(s) Lua':
-        '{n} Lua script(s)',
+    '{n} jogo encontrado.':
+        '{n} game found.',
+    '{n} jogos encontrados.':
+        '{n} games found.',
+    '{n} mod':
+        '{n} mod',
+    '{n} mod e o REFramework':
+        '{n} mod and REFramework',
+    '{n} mods':
+        '{n} mods',
+    '{n} mods e o REFramework':
+        '{n} mods and REFramework',
+    '{n} mudança aplicada.':
+        '{n} change applied.',
+    '{n} mudanças aplicadas.':
+        '{n} changes applied.',
+    '{n} pacote apagado, {tamanho} liberados.':
+        '{n} package deleted, {tamanho} freed.',
+    '{n} pacotes apagados, {tamanho} liberados.':
+        '{n} packages deleted, {tamanho} freed.',
+    '{n} script Lua':
+        '{n} Lua script',
+    '{n} scripts Lua':
+        '{n} Lua scripts',
     '{opcao} está false em {arquivo}: os mods em natives/ não carregam.':
         "{opcao} is false in {arquivo}: mods in natives/ won't load.",
     '{origem} substituiu {anterior} na biblioteca (versão nova do mesmo mod)':
@@ -937,10 +981,12 @@ TEXTOS: dict[str, str] = {
         '• {mod}: the package left the library; import it again to reinstall.',
     '• {nome} {versao}: nenhum arquivo mudou.':
         '• {nome} {versao}: no files changed.',
-    '• {nome} {versao}: {novos} novo(s), {alterados} alterado(s), {removidos} removido(s).':
-        '• {nome} {versao}: {novos} new, {alterados} changed, {removidos} removed.',
-    '• {nome}: addon novo ({n} arquivo(s)).':
-        '• {nome}: new addon ({n} file(s)).',
+    '• {nome} {versao}: novos: {novos}, alterados: {alterados}, removidos: {removidos}.':
+        '• {nome} {versao}: new: {novos}, changed: {alterados}, removed: {removidos}.',
+    '• {nome}: addon novo ({n} arquivo).':
+        '• {nome}: new addon ({n} file).',
+    '• {nome}: addon novo ({n} arquivos).':
+        '• {nome}: new addon ({n} files).',
     '• {nome}: não existe mais nesta versão.':
         '• {nome}: no longer in this version.',
 }

@@ -10,7 +10,7 @@ from PySide6.QtWidgets import QDialog, QWidget
 
 from ...aplicacao import ModManager, Plano, ResultadoAplicacao
 from ...dominio.modelos import JogoInstalado
-from ...i18n import t
+from ...i18n import t, tn
 from .. import dialogos
 from ..executor import Executor
 from ..previa import DialogoPrevia
@@ -112,4 +112,4 @@ class Pagina(QWidget):
                 partes.append(t("Avisos:") + "\n" + "\n".join(r.avisos))
             (dialogos.erro if r.falhas else dialogos.info)(self, "\n\n".join(partes))
         else:
-            self.mensagem.emit(t("{n} mudança(s) aplicada(s).", n=len(r.feitos)))
+            self.mensagem.emit(tn("{n} mudança aplicada.", "{n} mudanças aplicadas.", len(r.feitos), n=len(r.feitos)))

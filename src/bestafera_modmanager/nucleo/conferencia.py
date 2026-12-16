@@ -56,7 +56,7 @@ class RelatorioConferencia:
         """Texto simples (nunca HTML) para a caixa de resultado."""
         if self.tudo_certo:
             return t(
-                "Tudo certo: {arquivos} arquivo(s) de mod e {backups} original(is) no backup conferidos pelo SHA-256.",
+                "Tudo certo, conferido pelo SHA-256. Arquivos de mod: {arquivos}. Originais no backup: {backups}.",
                 arquivos=self.arquivos,
                 backups=self.backups,
             )

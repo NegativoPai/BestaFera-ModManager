@@ -35,7 +35,7 @@ from PySide6.QtWidgets import (
 
 from ...aplicacao import AnaliseAddon, Categoria, ModManager, Plano, ResultadoImportacao, SituacaoAddon, Volta
 from ...dominio.modelos import JogoInstalado
-from ...i18n import marcar, t
+from ...i18n import marcar, t, tn
 from ...nucleo.categorias import NOMES as NOMES_CATEGORIA
 from .. import dialogos, tema
 from ..executor import Executor
@@ -472,7 +472,7 @@ class PaginaMods(Pagina):
         if s.instalado:
             self.selo_estado.definir(t("instalado"), "ok" if not s.tem_atualizacao else "aviso")
         self.descricao.setText(a.descricao)
-        self.rodape.setText(t("{n} arquivo(s)", n=len(a.arquivos)))
+        self.rodape.setText(tn("{n} arquivo", "{n} arquivos", len(a.arquivos), n=len(a.arquivos)))
         if not s.orfao:
             self._carregar_analise(s)
 
@@ -497,8 +497,19 @@ class PaginaMods(Pagina):
             self.selo_dll.definir(t("{n} DLL", n=len(a.nativos)), "erro")
             self.selo_dll.setToolTip(t("Código nativo: roda dentro do jogo com as mesmas permissões dele."))
         if a.scripts:
-            self.selo_lua.definir(t("{n} script(s) Lua", n=len(a.scripts)), "aviso" if a.com_sinais else "neutro")
-        self.rodape.setText(t("{n} arquivo(s), {tamanho}", n=len(a.arquivos), tamanho=tamanho_legivel(a.tamanho_total)))
+            self.selo_lua.definir(
+                tn("{n} script Lua", "{n} scripts Lua", len(a.scripts), n=len(a.scripts)),
+                "aviso" if a.com_sinais else "neutro",
+            )
+        self.rodape.setText(
+            tn(
+                "{n} arquivo, {tamanho}",
+                "{n} arquivos, {tamanho}",
+                len(a.arquivos),
+                n=len(a.arquivos),
+                tamanho=tamanho_legivel(a.tamanho_total),
+            )
+        )
 
     # ---- menu de contexto e ações --------------------------------------------------------------
     def _menu_contexto(self, pos: QPoint) -> None:
@@ -592,9 +603,12 @@ class PaginaMods(Pagina):
             if len(plano.itens) == 1 and nome:
                 pergunta = t("Desinstalar {nome}?", nome=nome)
             else:
-                pergunta = t("Desinstalar {n} mod(s)?", n=len(plano.itens))
-            explicacao = t(
-                "{n} arquivo(s) saem do jogo, e os originais que eles substituíram voltam do backup.", n=arquivos
+                pergunta = tn("Desinstalar {n} mod?", "Desinstalar {n} mods?", len(plano.itens), n=len(plano.itens))
+            explicacao = tn(
+                "{n} arquivo sai do jogo, e o original que ele substituiu volta do backup.",
+                "{n} arquivos saem do jogo, e os originais que eles substituíram voltam do backup.",
+                arquivos,
+                n=arquivos,
             )
             if dialogos.confirmar(self, pergunta + "\n\n" + explicacao, sim=t("Desinstalar")):
                 self.rodar(

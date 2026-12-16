@@ -24,7 +24,7 @@ from .. import NOME_APP, __version__
 from ..aplicacao import ModManager, NovaVersao
 from ..dominio.erros import ModManagerErro
 from ..dominio.modelos import JogoInstalado
-from ..i18n import t
+from ..i18n import t, tn
 from ..nucleo import reframework
 from . import dialogos, tema
 from .atualizacao import DialogoAtualizacao
@@ -221,7 +221,7 @@ class JanelaPrincipal(QMainWindow):
             self._selecionar_jogo(-1)
         if avisar:
             self.statusBar().showMessage(
-                t("{n} jogo(s) encontrado(s).", n=len(jogos))
+                tn("{n} jogo encontrado.", "{n} jogos encontrados.", len(jogos), n=len(jogos))
                 if jogos
                 else t("Nenhum jogo encontrado. Use 'Adicionar pasta...'."),
                 8000,
