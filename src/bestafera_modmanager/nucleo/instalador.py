@@ -13,6 +13,8 @@ Regras de segurança (cada uma tem teste em tests/test_instalacao.py e test_tran
      usuário ou atualização do jogo) é preservado, nunca perdido.
   6. Sem o backup de um original, o arquivo do jogo NÃO é apagado: o registro fica
      pendente com aviso.
+  7. Mod em .pak (RE Engine) vai para a raiz como o próximo patch numerado, sempre um nome
+     novo; ao sair, os .pak do Mod Manager acima dele descem um número (veja nucleo/paks.py).
 """
 
 from __future__ import annotations
@@ -43,6 +45,7 @@ from ..dominio.modelos import (
 from ..i18n import t
 from ..infra import arquivos as fs
 from ..infra.armazenamento import Armazenamento
+from . import paks
 
 log = logging.getLogger(__name__)
 
@@ -66,11 +69,17 @@ class Passo:
     destino_rel: str  # caminho dentro do jogo
 
 
-def planejar(addon: Addon, loja: Loja) -> list[Passo]:
-    """Um passo por destino. Resolve duplicatas (regra 4) antes de qualquer escrita."""
+def planejar(addon: Addon, loja: Loja, numerador: paks.Numerador | None = None) -> list[Passo]:
+    """Um passo por destino. Resolve duplicatas (regra 4) antes de qualquer escrita.
+    Os .pak de mod recebem os próximos números do `numerador`, na ordem do nome no pacote
+    (mod com patch_004 e patch_005 continua com o 004 antes do 005)."""
     grupos: dict[str, list[Passo]] = {}
+    pak = sorted((rel for rel in addon.arquivos if paks.e_pak_de_mod(rel)), key=str.casefold)
+    if pak and numerador is None:
+        raise PacoteInvalidoErro(t("Mod em .pak precisa da pasta do jogo para ser planejado."))
+    destinos_pak = {rel: numerador.proximo() for rel in pak} if numerador else {}
     for rel in addon.arquivos:
-        passo = Passo(rel, destino_no_jogo(rel, loja))
+        passo = Passo(rel, destinos_pak.get(rel) or destino_no_jogo(rel, loja))
         grupos.setdefault(passo.destino_rel.lower(), []).append(passo)
     plano = []
     for passos in grupos.values():
@@ -100,7 +109,7 @@ class Instalador:
         propria = chave_addon(pacote_id, addon.id)
         achados = {}
         donos = estado.indice_donos()
-        for passo in planejar(addon, jogo.loja):
+        for passo in planejar(addon, jogo.loja, paks.Numerador(jogo.pasta)):
             dono = donos.get(passo.destino_rel.casefold())
             if dono and dono != propria:
                 achados[passo.destino_rel] = dono
@@ -110,6 +119,9 @@ class Instalador:
     def recuperar_pendente(self, jogo: JogoInstalado) -> bool:
         """Desfaz uma instalação interrompida, se houver. True se havia algo para desfazer."""
         diario_path = self._arm.arquivo_diario(jogo)
+        estado_pak = self._arm.carregar_estado(jogo)
+        if paks.recuperar(jogo, estado_pak, diario_path):
+            self._arm.salvar_estado(jogo, estado_pak)
         diario = fs.ler_json(diario_path, None)
         if not diario:
             return False
@@ -179,7 +191,7 @@ class Instalador:
     def instalar(self, jogo: JogoInstalado, pacote_id: str, addon: Addon) -> ResultadoInstalacao:
         self.recuperar_pendente(jogo)
         chave = chave_addon(pacote_id, addon.id)
-        plano = planejar(addon, jogo.loja)  # valida duplicatas antes de tudo
+        plano = planejar(addon, jogo.loja, paks.Numerador(jogo.pasta))  # valida duplicatas antes de tudo
         for passo in plano:
             if not (addon.pasta_origem / passo.origem_rel).is_file():
                 raise PacoteInvalidoErro(
@@ -201,6 +213,14 @@ class Instalador:
                     t("A versão antiga não saiu por completo; nada foi instalado. {avisos}", avisos=" ".join(avisos))
                 )
 
+        # Números dos .pak só agora: desinstalar a versão antiga (acima) pode ter liberado números.
+        plano = planejar(addon, jogo.loja, paks.Numerador(jogo.pasta))
+        for passo in plano:
+            if paks.e_pak_de_mod(passo.origem_rel) and (jogo.pasta / passo.destino_rel).exists():
+                # o numerador só dá nomes livres; se apareceu um arquivo ali no meio tempo, não mexe nele
+                raise ModManagerErro(
+                    t("{arquivo} apareceu no jogo agora há pouco. Nada foi instalado.", arquivo=passo.destino_rel)
+                )
         pasta_backup = self._arm.pasta_backup(jogo, chave)
         diario = self._montar_diario(jogo, chave, plano, pasta_backup, addon.pasta_origem)
         fs.gravar_json_atomico(self._arm.arquivo_diario(jogo), diario)
@@ -423,6 +443,10 @@ class Instalador:
             b.unlink(missing_ok=True)
         if not pendentes:
             self._limpar_pastas(jogo, estado, registro.pastas_criadas)
+        if any(paks.e_pak_de_mod(a.caminho) for a in registro.arquivos):
+            avisos += paks.compactar(
+                jogo, estado, self._arm.arquivo_diario(jogo), lambda e: self._arm.salvar_estado(jogo, e)
+            )
         log.info("desinstalado %s (%d pendente[s])", chave, len(pendentes))
         return avisos
 

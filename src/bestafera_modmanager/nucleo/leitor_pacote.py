@@ -27,7 +27,7 @@ from typing import IO
 from ..dominio import seguranca
 from ..dominio.erros import ModManagerErro, PacoteBloqueadoErro, PacoteInvalidoErro
 from ..dominio.modelos import Addon, Pacote
-from ..i18n import marcar, t, tn
+from ..i18n import t, tn
 from ..infra.arquivos import e_link, gravar_json_atomico, juntar_seguro, ler_json, normalizar_relativo
 from .andamento import NULO, Andamento
 
@@ -428,8 +428,6 @@ def _arquivos_do_addon(raiz: Path, excluir: set[Path], regras: seguranca.Regras)
             fora.append(rel)
         elif categoria != seguranca.Categoria.DOC:
             arquivos.append(rel)
-    if regras.avisa_pak_solto:
-        _rejeitar_pak(arquivos + recusados)  # .pak solto tem mensagem própria, mais útil
     if recusados:
         raise PacoteBloqueadoErro(
             t(
@@ -459,17 +457,6 @@ def _dentro_de(arquivo: Path, raiz: Path, aninhados: set[Path]) -> bool:
             return True
         pasta = pasta.parent
     return False
-
-
-_MSG_PAK = marcar(
-    "Mod em .pak (como re_chunk_000.pak.patch_004.pak) ainda não é aceito: o número do .pak muda quando o "
-    "jogo atualiza e pode estragar a instalação. Veja se o autor oferece a versão em pastas (natives/)."
-)
-
-
-def _rejeitar_pak(arquivos: list[str]) -> None:
-    if any(a.lower().endswith(".pak") and "/" not in a for a in arquivos):
-        raise PacoteInvalidoErro(t(_MSG_PAK))
 
 
 def _capa(raiz: Path, info: dict[str, str]) -> Path | None:
@@ -521,6 +508,8 @@ def _achar_raiz_jogo(pasta: Path, regras: seguranca.Regras) -> Path:
         nomes = {p.name.lower() for p in atual.iterdir()}
         if any(m in nomes for m in regras.marcas_raiz):
             return atual
+        if regras.aceita_pak and any(p.suffix.lower() == ".pak" and p.is_file() for p in atual.iterdir()):
+            return atual  # mod em .pak: o .pak fica na raiz do addon (vira patch numerado)
         subpastas = [p for p in atual.iterdir() if p.is_dir()]
         # Leia-me e imagem soltos ao lado da pasta do mod não impedem de descer nela
         # (zip "Mod/natives/..." + "LEIA.txt" é comum). Eles ficam só na biblioteca.
@@ -532,8 +521,6 @@ def _achar_raiz_jogo(pasta: Path, regras: seguranca.Regras) -> Path:
         if len(subpastas) != 1 or arquivos:
             break
         atual = subpastas[0]
-    if regras.avisa_pak_solto and any(p.suffix.lower() == ".pak" for p in pasta.rglob("*") if p.is_file()):
-        raise PacoteInvalidoErro(t(_MSG_PAK))  # .pak dentro de uma pasta: a mesma explicação do .pak solto
     achado = _resumo_da_pasta(atual)
     if regras.pastas_de_mod:
         raise PacoteInvalidoErro(
