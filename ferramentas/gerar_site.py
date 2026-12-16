@@ -70,6 +70,7 @@ GRUPOS: tuple[tuple[dict[str, str], tuple[str, ...]], ...] = (
         {"pt": "Outros jogos da RE Engine", "en": "Other RE Engine games", "es": "Otros juegos de RE Engine"},
         ("dmc5", "sf6", "dd2", "drdr", "ggr", "gs456", "kunitsu", "starforce"),
     ),
+    ({"pt": "Outros motores", "en": "Other engines", "es": "Otros motores"}, ("cyberpunk2077",)),
 )
 
 _IDIOMAS = ("pt", "en", "es")

@@ -1,6 +1,9 @@
 # Changelog do BestaFera Mod Manager
 
 ## Próxima versão
+**Uso**
+- Primeiro jogo fora da RE Engine: **Cyberpunk 2077** (Steam, GOG e Epic), com mods `.archive` em `archive\pc\mod`. Detectado sozinho como os outros, com prévia, backup e hash iguais. Mod que vem só com o arquivo (`roupa.archive` solto no zip) vai sozinho para `archive\pc\mod`. Ainda não instala Cyber Engine Tweaks, RED4ext, redscript, TweakXL nem REDmod: esses pacotes são recusados com o nome do que eles são, sem importar nada. Ainda não foi testado no jogo de verdade.
+
 **Interface**
 - Lista de jogos na lateral: o nome da loja aparece menor, embaixo do nome do jogo, e com 5 jogos ou mais a lista se agrupa por série (Resident Evil, Monster Hunter, Onimusha, outros).
 - Aba Mods: os detalhes do mod ficam alinhados ao topo (antes flutuavam no meio de um espaço vazio quando o mod não tinha imagem) e "será removido" aparece em vermelho, diferente de "será instalado".
@@ -13,7 +16,6 @@
 **Por dentro (base para jogos de outros motores, #31)**
 - Cada jogo do catálogo pode ter o executável numa subpasta (como `bin\x64` no Cyberpunk) e uma lista fechada de pastas de mod. O app guarda a raiz do jogo e aceita tanto a raiz quanto a pasta do exe ao adicionar um jogo à mão.
 - Regras de segurança por motor: fora do RE Engine nada vai solto na raiz, nenhuma DLL é aceita e qualquer arquivo fora das pastas de mod recusa o pacote inteiro. Nos jogos do RE Engine nada muda.
-- Ainda não há jogo novo no catálogo: os primeiros vêm nas próximas issues da 0.4.0.
 
 ## 0.3.0
 **Uso**

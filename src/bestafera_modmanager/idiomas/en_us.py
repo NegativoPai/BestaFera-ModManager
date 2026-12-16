@@ -343,6 +343,8 @@ TEXTOS: dict[str, str] = {
         "This copy wasn't installed by the installer, so it can't update itself. Download the new version from the GitHub page.",
     'Esta release não publicou o SHA-256, então o Mod Manager não consegue conferir o arquivo além da origem (github.com/{repo}). Instalar mesmo assim?':
         "This release didn't publish a SHA-256, so the Mod Manager can't verify the file beyond its source (github.com/{repo}). Install anyway?",
+    'Este pacote é de {nomes}, que o Mod Manager ainda não instala neste jogo. Nada foi importado.':
+        "This package is for {nomes}, which the Mod Manager can't install for this game yet. Nothing was imported.",
     'Esta versão do pacote não tem addons que estão instalados ({lista}). Desinstale-os antes de importar.':
         "This version of the package doesn't include addons that are installed ({lista}). Uninstall them before importing.",
     'Esta versão não traz um instalador assinado que o Mod Manager consiga conferir, então não dá para atualizar por aqui. Não instale um arquivo baixado por fora sem conferir a assinatura (docs/ASSINATURA.md no GitHub).':

@@ -116,6 +116,11 @@ class Regras:
     pastas_de_mod: tuple[str, ...] = ()
     # Só o RE Engine: .pak solto na raiz é mod de "pak patch", que este app não instala.
     avisa_pak_solto: bool = False
+    # Arquivos soltos no pacote (só estas extensões) que a importação põe nesta pasta de mod.
+    pasta_para_soltos: str = ""
+    extensoes_soltas: frozenset[str] = frozenset()
+    # (pasta, nome): carregadores conhecidos sem suporte, para a mensagem de recusa dizer o que são.
+    pastas_sem_suporte: tuple[tuple[str, str], ...] = ()
 
 
 REGRAS_RE_ENGINE = Regras(
@@ -132,13 +137,25 @@ def regras_do_jogo(definicao: DefinicaoJogo) -> Regras:
     de mod do catálogo."""
     if definicao.motor == Motor.RE_ENGINE:
         return REGRAS_RE_ENGINE
-    marcas = tuple(dict.fromkeys(p.split("/", 1)[0] for p in definicao.pastas_de_mod))
+    # As pastas sem suporte também marcam a raiz: assim um pacote só de CET é reconhecido e
+    # recusado com o nome certo, em vez de "não reconheci o pacote".
+    pastas = (*definicao.pastas_de_mod, *(pasta for pasta, _ in definicao.pastas_sem_suporte))
+    marcas = tuple(dict.fromkeys(p.split("/", 1)[0] for p in pastas))
     return Regras(
         raiz_permitida=frozenset(),
         pastas_de_dll=(),
         marcas_raiz=marcas,
         pastas_de_mod=definicao.pastas_de_mod,
+        pasta_para_soltos=definicao.pasta_para_soltos,
+        extensoes_soltas=frozenset(definicao.extensoes_soltas),
+        pastas_sem_suporte=definicao.pastas_sem_suporte,
     )
+
+
+def sem_suporte(rel: str, regras: Regras) -> str:
+    """Nome do carregador sem suporte a que este caminho pertence, ou ""."""
+    caminho = rel.lower()
+    return next((nome for pasta, nome in regras.pastas_sem_suporte if caminho.startswith(pasta)), "")
 
 
 def classificar(rel: str, regras: Regras = REGRAS_RE_ENGINE) -> Categoria:

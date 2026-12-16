@@ -81,6 +81,7 @@ def importar(
         else:
             raise PacoteInvalidoErro(t("Formato não suportado: use .zip ou uma pasta ({nome}).", nome=origem.name))
         _recusar_programas(temporario)
+        _arrumar_soltos(temporario, regras)
         provisorio = ler(temporario, "tmp", nome=exibir, regras=regras)
         pacote_id = pacote_id or (id_existente and id_existente(provisorio, nome)) or _id_do_pacote(provisorio, nome)
         pacote = ler(temporario, pacote_id, nome=exibir, regras=regras)
@@ -315,6 +316,15 @@ def _arquivos_do_addon(raiz: Path, excluir: set[Path], regras: seguranca.Regras)
             arquivos.append(rel)
     if regras.avisa_pak_solto:
         _rejeitar_pak(arquivos + recusados)  # .pak solto tem mensagem própria, mais útil
+    # Carregador conhecido (CET, REDmod...) primeiro: dizer o que o pacote é ajuda mais que a lista.
+    nomes = sorted({n for n in (seguranca.sem_suporte(r, regras) for r in fora + recusados) if n})
+    if nomes:
+        raise PacoteBloqueadoErro(
+            t(
+                "Este pacote é de {nomes}, que o Mod Manager ainda não instala neste jogo. Nada foi importado.",
+                nomes=", ".join(nomes),
+            )
+        )
     if recusados:
         raise PacoteBloqueadoErro(
             t(
@@ -392,6 +402,39 @@ def _addon_solto(pasta: Path, nome: str, regras: seguranca.Regras) -> Addon:
         pasta_origem=raiz,
         arquivos=_arquivos_do_addon(raiz, set(), regras),
     )
+
+
+def _arrumar_soltos(pasta: Path, regras: seguranca.Regras) -> None:
+    """Mod "só o arquivo" (ex.: roupa.archive solto no zip, sem archive/pc/mod/): move os arquivos
+    para a pasta de mod do jogo, dentro da cópia da biblioteca. Assim a prévia, o hash e a
+    desinstalação veem o caminho final, como num pacote montado do jeito certo.
+
+    Só mexe quando não há dúvida: sem modinfo.ini, sem nenhuma marca de raiz do jogo, e a pasta
+    (ou a única subpasta, até 3 níveis) só tem arquivos com as extensões do jogo, mais
+    documentação. Qualquer outra coisa fica como veio e segue as regras de sempre."""
+    if not regras.pasta_para_soltos or any(p.name.lower() == MODINFO for p in pasta.rglob("*")):
+        return
+    atual = pasta
+    for _ in range(4):
+        itens = [p for p in atual.iterdir() if p.name.lower() not in IGNORAR]
+        if any(p.name.lower() in regras.marcas_raiz for p in itens):
+            return
+        subpastas = [p for p in itens if p.is_dir()]
+        arquivos = [p for p in itens if p.is_file()]
+        if len(subpastas) == 1 and not arquivos:
+            atual = subpastas[0]
+            continue
+        if subpastas or e_link(atual):
+            return
+        soltos = [p for p in arquivos if p.suffix.lower() in regras.extensoes_soltas]
+        resto = [p for p in arquivos if p not in soltos]
+        if not soltos or any(seguranca.classificar(p.name, regras) != seguranca.Categoria.DOC for p in resto):
+            return
+        destino = atual.joinpath(*regras.pasta_para_soltos.rstrip("/").split("/"))
+        destino.mkdir(parents=True)
+        for arquivo in soltos:
+            arquivo.rename(destino / arquivo.name)
+        return
 
 
 def _achar_raiz_jogo(pasta: Path, regras: seguranca.Regras) -> Path:

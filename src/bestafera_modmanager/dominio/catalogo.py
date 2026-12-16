@@ -75,6 +75,29 @@ JOGOS: tuple[DefinicaoJogo, ...] = (
         Motor.RE_ENGINE,
         "STARFORCE",
     ),
+    # Fora do RE Engine. Cyberpunk 2077: exe em bin/x64 (Steam, GOG e Epic). Só mods .archive em
+    # archive/pc/mod, que o jogo carrega sem carregador nenhum (wiki.redmodding.org). CET, RED4ext,
+    # redscript, TweakXL e REDmod rodam código ou precisam do redMod.exe: recusados com o nome certo.
+    DefinicaoJogo(
+        "cyberpunk2077",
+        "Cyberpunk 2077",
+        ("cyberpunk2077.exe",),
+        1091500,
+        Motor.REDENGINE,
+        subpasta_executavel="bin/x64",
+        pastas_de_mod=("archive/pc/mod/",),
+        pasta_para_soltos="archive/pc/mod/",
+        extensoes_soltas=(".archive", ".xl"),
+        pastas_sem_suporte=(
+            ("bin/x64/", "Cyber Engine Tweaks"),  # CET e outros plugins ficam ao lado do exe
+            ("red4ext/", "RED4ext"),
+            ("r6/scripts/", "redscript"),
+            ("r6/tweaks/", "TweakXL"),
+            ("r6/input/", "Input Loader"),
+            ("mods/", "REDmod"),
+            ("engine/", "engine/config (.ini)"),
+        ),
+    ),
 )
 
 
