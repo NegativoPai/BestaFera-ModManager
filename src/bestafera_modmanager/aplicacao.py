@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import logging
 import shutil
+import tempfile
 import threading
 import time
 from collections.abc import Callable, Sequence
@@ -44,6 +45,7 @@ from .nucleo import (
     detector,
     lancador,
     leitor_log,
+    leitor_pacote,
     reframework,
 )
 from .nucleo.analise import AnaliseAddon
@@ -452,54 +454,85 @@ class ModManager:
         importação já é tudo-ou-nada sozinha, então um item recusado não deixa resto na
         biblioteca nem mexe nos outros.
 
+        Pasta ou zip que só tem .zip dentro (a pasta de downloads, um zip com vários mods
+        zipados) vira mais itens do lote, um nível só: os .zip de dentro são importados como
+        qualquer outro, com todas as conferências. Os de um zip são tirados para uma pasta
+        temporária da biblioteca, apagada no fim.
+
         `progresso(feito, total, texto)`: `feito`/`total` medem o lote inteiro (em milésimos de
         item, contando os bytes extraídos do item atual) e `texto` é o que a tela mostra
         ("nome.zip (3 de 10)"). `cancelar` ligado para o item atual sem deixar nada dele e não
         começa os seguintes; os que já entraram ficam."""
-        unicas = list(dict.fromkeys(origens))  # o mesmo arquivo arrastado duas vezes conta uma
+        fila: list[tuple[Path, bool]] = [(o, True) for o in dict.fromkeys(origens)]  # (origem, pode abrir?)
         lote = ResultadoLote()
-        n = len(unicas)
-        for i, origem in enumerate(unicas):
-            texto = origem.name if n == 1 else t("{nome} ({atual} de {total})", nome=origem.name, atual=i + 1, total=n)
-
-            def avisar(feito: int, total: int, i: int = i, texto: str = texto) -> None:
-                if progresso:
-                    progresso(i * 1000 + (feito * 1000 // total if total else 0), n * 1000, texto)
-
-            if cancelar is not None and cancelar.is_set():
-                lote.nao_tentados = n - i
-                break
-            avisar(0, 0)
-            if origem.is_file() and origem.suffix.lower() != ".zip":
-                # Só .zip ou pasta: um .exe autoextraível também "é zip" para o Python e não deve entrar.
-                lote.falhas.append(
-                    FalhaImportacao(
-                        origem.name, t("Formato não suportado: use .zip ou uma pasta ({nome}).", nome=origem.name)
-                    )
+        biblioteca = self._arm.pasta_biblioteca(jogo)
+        for velha in biblioteca.glob(".lote_*") if biblioteca.is_dir() else []:
+            shutil.rmtree(velha, ignore_errors=True)  # sobra de um lote interrompido (queda de energia)
+        temporarias: list[Path] = []
+        i = 0
+        try:
+            while i < len(fila):
+                origem, pode_abrir = fila[i]
+                n = len(fila)
+                texto = (
+                    origem.name if n == 1 else t("{nome} ({atual} de {total})", nome=origem.name, atual=i + 1, total=n)
                 )
-                continue
-            try:
-                lote.importados.append(self.importar_com_novidades(jogo, origem, Andamento(cancelar, avisar)))
-            except CanceladoErro:
-                lote.cancelado_em = origem.name
-                lote.nao_tentados = n - i - 1
-                break
-            except ModManagerErro as e:
-                lote.falhas.append(FalhaImportacao(origem.name, str(e)))
-            except Exception as e:  # zip corrompido, disco, permissão: registra e segue com os outros
-                log.exception("falha ao importar %s", origem.name)
-                lote.falhas.append(
-                    FalhaImportacao(
-                        origem.name,
-                        t(
-                            "Erro inesperado: {erro}. Os detalhes estão no log (Configurações > Abrir logs).",
-                            erro=e,
-                        ),
+
+                def avisar(feito: int, total: int, i: int = i, n: int = n, texto: str = texto) -> None:
+                    if progresso:
+                        progresso(i * 1000 + (feito * 1000 // total if total else 0), n * 1000, texto)
+
+                if cancelar is not None and cancelar.is_set():
+                    lote.nao_tentados = n - i
+                    break
+                avisar(0, 0)
+                i += 1
+                if origem.is_file() and origem.suffix.lower() != ".zip":
+                    # Só .zip ou pasta: um .exe autoextraível também "é zip" para o Python e não deve entrar.
+                    lote.falhas.append(
+                        FalhaImportacao(
+                            origem.name, t("Formato não suportado: use .zip ou uma pasta ({nome}).", nome=origem.name)
+                        )
                     )
-                )
+                    continue
+                try:
+                    de_dentro = leitor_pacote.zips_de_dentro(origem) if pode_abrir else []
+                    if de_dentro:
+                        if origem.is_dir():
+                            filhos = [origem / rel for rel in de_dentro]
+                        else:
+                            biblioteca.mkdir(parents=True, exist_ok=True)
+                            pasta = Path(tempfile.mkdtemp(prefix=".lote_", dir=biblioteca))
+                            temporarias.append(pasta)
+                            filhos = leitor_pacote.extrair_zips(origem, pasta, Andamento(cancelar, avisar))
+                        log.info("%s tem %d .zip dentro: viraram itens do lote", origem.name, len(filhos))
+                        fila[i:i] = [(f, False) for f in filhos]  # um nível só
+                        continue
+                    lote.importados.append(self.importar_com_novidades(jogo, origem, Andamento(cancelar, avisar)))
+                except CanceladoErro:
+                    lote.cancelado_em = origem.name
+                    lote.nao_tentados = len(fila) - i
+                    break
+                except ModManagerErro as e:
+                    lote.falhas.append(FalhaImportacao(origem.name, str(e)))
+                except Exception as e:  # zip corrompido, disco, permissão: registra e segue com os outros
+                    log.exception("falha ao importar %s", origem.name)
+                    lote.falhas.append(
+                        FalhaImportacao(
+                            origem.name,
+                            t(
+                                "Erro inesperado: {erro}. Os detalhes estão no log (Configurações > Abrir logs).",
+                                erro=e,
+                            ),
+                        )
+                    )
+        finally:
+            for pasta in temporarias:
+                shutil.rmtree(pasta, ignore_errors=True)
         if lote.cancelado:
             log.info("importacao cancelada em %s; %d nao tentados", lote.cancelado_em or "-", lote.nao_tentados)
         elif progresso:
+            n = len(fila)
             progresso(n * 1000, n * 1000, "")
         return lote
 

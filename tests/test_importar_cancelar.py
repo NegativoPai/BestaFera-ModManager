@@ -9,6 +9,7 @@ import pytest
 from conftest import criar_zip
 
 from bestafera_modmanager.dominio import catalogo, seguranca
+from bestafera_modmanager.dominio.erros import PacoteInvalidoErro
 from bestafera_modmanager.nucleo import leitor_pacote, reconhecer
 from bestafera_modmanager.nucleo.andamento import Andamento
 
@@ -155,17 +156,80 @@ def test_erro_de_nao_reconhecido_mostra_o_que_tem(mm, jogo, tmp_path):
     assert "O que tem nele: Opcao A/, Opcao B/" in falha.motivo
 
 
-def test_pasta_cheia_de_zips_e_recusada_sem_copiar(mm, arm, jogo, tmp_path, monkeypatch):
-    pasta = tmp_path / "Downloads"
-    pasta.mkdir()
-    for nome in ("a", "b", "c"):
-        criar_zip(pasta / f"{nome}.zip", {"natives/STM/a.tex": b"a"})
-    (pasta / "desktop.ini").write_text("[x]")
-    monkeypatch.setattr(leitor_pacote, "_copiar_com_teto", lambda *_a, **_k: pytest.fail("copiou"))
+def _zips_de_mods(pasta):
+    pasta.mkdir(parents=True, exist_ok=True)
+    criar_zip(pasta / "Roupa.zip", {"natives/STM/roupa.tex": b"r"})
+    criar_zip(pasta / "Script.zip", {"reframework/autorun/s.lua": "--"})
+    criar_zip(pasta / "Ruim.zip", {"natives/STM/x.tex": b"x", "instalar.bat": "@echo off"})
 
-    (falha,) = mm.importar_varios(jogo, [pasta]).falhas
-    assert "3 arquivos .zip dentro" in falha.motivo
+
+def test_pasta_de_zips_vira_lote(mm, arm, jogo, tmp_path):
+    pasta = tmp_path / "Downloads"
+    _zips_de_mods(pasta)
+    (pasta / "desktop.ini").write_text("[x]")
+    (pasta / "LEIA.txt").write_text("mods do RE9")
+
+    lote = mm.importar_varios(jogo, [pasta])
+
+    assert sorted(r.pacote.nome for r in lote.importados) == ["Roupa", "Script"]
+    assert [f.arquivo for f in lote.falhas] == ["Ruim.zip"]  # o recusado não derruba os outros
+    assert _restos(arm, jogo) == ["roupa", "script"]
+
+
+def test_zip_de_zips_vira_lote_e_a_pasta_temporaria_some(mm, arm, jogo, tmp_path):
+    _zips_de_mods(tmp_path / "dentro")
+    externo = criar_zip(
+        tmp_path / "Mods RE9.zip",
+        {f"Mods/{p.name}": p.read_bytes() for p in (tmp_path / "dentro").iterdir()} | {"Mods/LEIA.txt": "oi"},
+    )
+    chamadas: list[str] = []
+
+    lote = mm.importar_varios(jogo, [externo], lambda _f, _t, texto: chamadas.append(texto))
+
+    assert sorted(r.pacote.nome for r in lote.importados) == ["Roupa", "Script"]
+    assert [f.arquivo for f in lote.falhas] == ["Ruim.zip"]
+    assert _restos(arm, jogo) == ["roupa", "script"]  # sem .lote_ sobrando
+    assert "Mods RE9.zip" in chamadas[0] and any(c.startswith("Roupa.zip (") for c in chamadas)
+
+
+def test_um_nivel_so(mm, arm, jogo, tmp_path):
+    _zips_de_mods(tmp_path / "a")
+    meio = criar_zip(tmp_path / "meio.zip", {p.name: p.read_bytes() for p in (tmp_path / "a").iterdir()})
+    externo = criar_zip(tmp_path / "externo.zip", {"meio.zip": meio.read_bytes()})
+
+    lote = mm.importar_varios(jogo, [externo])
+
+    assert not lote.importados and [f.arquivo for f in lote.falhas] == ["meio.zip"]
     assert _restos(arm, jogo) == []
+
+
+def test_cancelar_enquanto_abre_o_zip_de_zips(mm, arm, jogo, tmp_path):
+    dentro = tmp_path / "dentro"
+    dentro.mkdir()
+    for i in range(6):
+        criar_zip(dentro / f"m{i}.zip", {f"natives/STM/{i}.tex": os.urandom(400_000)})
+    externo = criar_zip(tmp_path / "Pacotao.zip", {p.name: p.read_bytes() for p in dentro.iterdir()})
+    evento = threading.Event()
+
+    lote = mm.importar_varios(jogo, [externo], _cancelar_no_meio(evento, "Pacotao.zip"), evento)
+
+    assert lote.cancelado_em == "Pacotao.zip" and not lote.importados
+    assert _restos(arm, jogo) == []
+
+
+def test_zip_de_zips_respeita_limites(mm, arm, jogo, tmp_path, monkeypatch):
+    _zips_de_mods(tmp_path / "a")
+    externo = criar_zip(tmp_path / "externo.zip", {p.name: p.read_bytes() for p in (tmp_path / "a").iterdir()})
+    monkeypatch.setattr(seguranca, "MAX_ARQUIVOS", 2)
+    (falha,) = mm.importar_varios(jogo, [externo]).falhas
+    assert "arquivos demais" in falha.motivo and _restos(arm, jogo) == []
+
+
+def test_pasta_de_zips_direto_no_leitor_continua_recusada(tmp_path):
+    pasta = tmp_path / "Downloads"
+    _zips_de_mods(pasta)
+    with pytest.raises(PacoteInvalidoErro, match=r"3 arquivos \.zip dentro"):
+        leitor_pacote.importar(pasta, tmp_path / "bib")
 
 
 def test_pasta_grande_demais_e_recusada_antes_de_copiar(mm, arm, jogo, tmp_path, monkeypatch):

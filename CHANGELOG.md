@@ -7,7 +7,7 @@
 - A barra também aparece ao importar um .zip ou uma pasta só, e anda conforme os arquivos são extraídos. Do lado dela, "Cancelar" para a importação: o mod que estava entrando não fica pela metade na biblioteca (se era versão nova, a antiga continua), e os que já tinham entrado ficam.
 - Mod de outro jogo é recusado antes de extrair, com o motivo: "Este mod parece ser de Cyberpunk 2077, não de Resident Evil 9". Reconhece Cyberpunk, Unreal Engine e RE Engine pelos nomes das pastas.
 - "Não reconheci o pacote" agora mostra o que tem no zip, e leia-me ou imagem soltos ao lado da pasta do mod não atrapalham mais.
-- Pasta com vários .zip dentro (como a de downloads) é recusada antes de copiar, com a dica de importar os .zip direto. Pasta acima de 8 GB também (o mesmo limite do zip).
+- Pasta ou zip que só tem .zip dentro (a pasta de downloads, um zip com vários mods zipados) vira um lote: cada .zip de dentro é importado sozinho, com as conferências de sempre. Só um nível: zip dentro de zip dentro de zip não é aberto. Pasta acima de 8 GB é recusada antes de copiar (o mesmo limite do zip).
 - Lista de jogos na lateral: o nome da loja aparece menor, embaixo do nome do jogo, e com 5 jogos ou mais a lista se agrupa por série (Resident Evil, Monster Hunter, Onimusha, outros).
 - Aba Mods: os detalhes do mod ficam alinhados ao topo (antes flutuavam no meio de um espaço vazio quando o mod não tinha imagem) e "será removido" aparece em vermelho, diferente de "será instalado".
 - Textos com plural de verdade nos três idiomas: "Aplicar 1 mudança", "Aplicar 5 mudanças", em vez de "mudança(s)".

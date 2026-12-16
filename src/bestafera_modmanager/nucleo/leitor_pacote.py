@@ -205,6 +205,47 @@ def _extrair_zip(
                 _copiar_com_teto(src, dst, info.file_size, info.filename, andamento)
 
 
+def zips_de_dentro(origem: Path) -> list[str]:
+    """Nomes (relativos) dos .zip de um "pacote de pacotes": zip ou pasta que só tem .zip e
+    documentação dentro, como uma pasta de downloads. Devolve [] se não for um. Só lê a lista de
+    nomes; pasta com link ou grande demais levanta o mesmo erro da importação."""
+    if origem.is_dir():
+        nomes = [rel for rel, _ in _listar_pasta(origem)]
+    elif origem.suffix.lower() == ".zip" and zipfile.is_zipfile(origem):
+        with zipfile.ZipFile(origem) as z:
+            nomes = [i.filename for i in z.infolist() if not i.is_dir()]
+    else:
+        return []
+    uteis = [
+        n
+        for n in nomes
+        if PurePosixPath(n.replace("\\", "/")).name.lower() not in IGNORAR and not seguranca.e_documentacao(n)
+    ]
+    zips = [n for n in uteis if n.lower().endswith(".zip")]
+    return zips if zips and len(zips) == len(uteis) else []
+
+
+def extrair_zips(origem: Path, destino: Path, andamento: Andamento = NULO) -> list[Path]:
+    """Tira os .zip de dentro de um zip de zips para `destino` (um nível só: quem chama importa
+    cada um como um pacote comum, com todas as conferências). Os mesmos limites de extração de
+    sempre (quantidade, tamanho, taxa de compressão, espaço livre, zip slip, nomes repetidos)."""
+    with zipfile.ZipFile(origem) as z:
+        infos = [i for i in z.infolist() if not i.is_dir() and i.filename.lower().endswith(".zip")]
+        total = _conferir_limites(infos)
+        _recusar_repetidos(infos)
+        destino.mkdir(parents=True, exist_ok=True)
+        _conferir_espaco(destino, total)
+        andamento.comecar(total)
+        caminhos = []
+        for info in infos:
+            alvo = juntar_seguro(destino, info.filename)
+            alvo.parent.mkdir(parents=True, exist_ok=True)
+            with z.open(info) as src, open(alvo, "wb") as dst:
+                _copiar_com_teto(src, dst, info.file_size, info.filename, andamento)
+            caminhos.append(alvo)
+    return caminhos
+
+
 def _conferir_espaco(destino: Path, total: int) -> None:
     livre = shutil.disk_usage(destino).free
     if total + 512 * 1024**2 > livre:  # sobra meio GB: encher o disco derruba o Windows
