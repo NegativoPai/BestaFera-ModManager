@@ -149,6 +149,28 @@ def _com_categoria(linha: SituacaoAddon, manual: str | None) -> SituacaoAddon:
         return replace(linha, categoria=categorias.deduzir(linha.addon.arquivos))
 
 
+def _talvez_antivirus(erro: OSError, nome: str, download: Download) -> None:
+    """O Windows Defender (ou outro antivírus) costuma bloquear frameworks como o CET, que injetam
+    código no jogo. O Python só diz "[Errno 22] Invalid argument": aqui vira uma explicação, com a
+    origem e o hash para o usuário decidir. O Mod Manager nunca mexe no antivírus."""
+    if not fs.bloqueado_pelo_antivirus(erro):
+        return
+    log.warning("antivirus bloqueou %s (%s): %s", download.nome, download.repositorio, erro)
+    raise ModManagerErro(
+        t(
+            "O antivírus do Windows bloqueou o {arquivo} logo depois do download, então nada foi instalado.\n\n"
+            "Ele veio da release oficial em github.com/{repo}. SHA-256 publicado: {sha}\n\n"
+            "{nome} coloca código dentro do jogo, e antivírus às vezes marcam isso como ameaça por engano. "
+            "Se você confia no projeto, permita o arquivo em Segurança do Windows > Proteção contra vírus e "
+            "ameaças > Histórico de proteção e tente de novo. Se não, deixe bloqueado.",
+            arquivo=download.nome,
+            repo=download.repositorio,
+            sha=download.sha256 or "-",
+            nome=nome,
+        )
+    ) from erro
+
+
 @dataclass(frozen=True)
 class PacoteSemUso:
     """Pacote da biblioteca sem nenhum addon instalado no jogo: pode ser apagado para liberar espaço."""
@@ -720,9 +742,13 @@ class ModManager:
     ) -> ResultadoInstalacao:
         reframework.validar_download(jogo, download)  # nunca instala de outro repositório ou de outro jogo
         destino = self._arm.pasta_jogo(jogo) / "downloads" / download.nome
-        sha = reframework.baixar(download, destino, progresso)
         verificacao = reframework.OFICIAL if download.sha256 else reframework.NAO_CONFERIDO
-        resultado = self._instalar_reframework(jogo, destino, verificacao)
+        try:
+            sha = reframework.baixar(download, destino, progresso)
+            resultado = self._instalar_reframework(jogo, destino, verificacao)
+        except OSError as e:
+            _talvez_antivirus(e, "REFramework", download)
+            raise
         self._registrar(
             jogo,
             marcar("Baixou e instalou o REFramework {versao} de github.com/{repo} (SHA-256 {sha}, {conferido})"),
@@ -767,8 +793,12 @@ class ModManager:
         fw = frameworks.achar(jogo.definicao, framework_id)
         frameworks.validar_download(fw, download)
         destino = self._arm.pasta_jogo(jogo) / "downloads" / download.nome
-        sha = frameworks.baixar(download, destino, progresso)
-        addon = frameworks.preparar(fw, jogo, destino, self._arm.pasta_biblioteca(jogo), download.versao)
+        try:
+            sha = frameworks.baixar(download, destino, progresso)
+            addon = frameworks.preparar(fw, jogo, destino, self._arm.pasta_biblioteca(jogo), download.versao)
+        except OSError as e:
+            _talvez_antivirus(e, fw.nome, download)
+            raise
         esperado = frameworks.assinatura_nativos(addon.pasta_origem, fw)  # o código que foi conferido
         resultado = self._instalador.instalar(jogo, fw.pacote_id, addon)
         estado = self._arm.carregar_estado(jogo)
@@ -804,7 +834,8 @@ class ModManager:
         return msg
 
     def erros_do_log(self, jogo: JogoInstalado) -> list[EntradaLog]:
-        return leitor_log.erros(jogo)
+        """Erros do log do REFramework; os outros motores ainda não têm leitor de log."""
+        return leitor_log.erros(jogo) if jogo.definicao.usa_reframework else []
 
     # ---- o próprio Mod Manager: atualizar e desinstalar --------------------------------------
     @staticmethod

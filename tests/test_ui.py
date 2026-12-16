@@ -9,8 +9,10 @@ import pytest
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 QtWidgets = pytest.importorskip("PySide6.QtWidgets")
 
+from PySide6 import QtGui
 from PySide6.QtCore import Qt
 
+from bestafera_modmanager.dominio import catalogo
 from bestafera_modmanager.i18n import definir_idioma
 
 
@@ -352,3 +354,58 @@ def test_aba_frameworks_so_no_cyberpunk_e_lista_na_ordem(app, mm, jogo, tmp_path
     pagina._consultar()
     _esperar(app, pagina.executor)
     assert pedidos == ["red4ext", "erro"]  # falha de rede vira mensagem, nunca instala
+
+
+# Regra para todo jogo novo de outro motor: nada da RE Engine aparece na tela dele.
+_SO_DO_RE_ENGINE = ("REFramework", "natives/", "modinfo.ini", "dinput8")
+
+
+def _textos_visiveis(janela) -> list[str]:
+    """Textos e dicas das abas visíveis (rótulos, botões, itens de lista e ações de menu)."""
+    textos = [janela.titulo.text(), janela.subtitulo.text(), janela.selo_rf.text(), janela.selo_rf.toolTip()]
+    for i, pagina in enumerate(janela.paginas):
+        # Configurações fala do app (créditos, privacidade), não do jogo selecionado.
+        if not janela.abas.isTabVisible(i) or pagina is janela.config:
+            continue
+        textos.append(janela.abas.tabText(i))
+        for w in pagina.findChildren(QtWidgets.QWidget):
+            if not w.isVisibleTo(pagina):
+                continue
+            if isinstance(w, QtWidgets.QLabel | QtWidgets.QAbstractButton):
+                textos.append(w.text())
+            textos.append(w.toolTip())
+            if isinstance(w, QtWidgets.QListWidget):
+                textos += [w.item(n).text() for n in range(w.count())]
+        for a in pagina.findChildren(QtGui.QAction):
+            textos += [a.text(), a.toolTip()]
+    return textos
+
+
+@pytest.mark.parametrize("jogo_id", [j.id for j in catalogo.JOGOS if not j.usa_reframework])
+def test_jogo_de_outro_motor_nao_mostra_nada_da_re_engine(app, tmp_path, monkeypatch, jogo_id):
+    from bestafera_modmanager.aplicacao import ModManager
+    from bestafera_modmanager.dominio import catalogo
+    from bestafera_modmanager.dominio.modelos import JogoInstalado, Loja
+    from bestafera_modmanager.infra.armazenamento import Armazenamento
+    from bestafera_modmanager.ui.janela import JanelaPrincipal
+
+    definicao = catalogo.por_id(jogo_id)
+    raiz = tmp_path / definicao.nome
+    pasta_exe = raiz / definicao.subpasta_executavel if definicao.subpasta_executavel else raiz
+    pasta_exe.mkdir(parents=True)
+    (pasta_exe / definicao.executaveis[0]).write_bytes(b"exe")
+    (raiz / "re2_framework_log.txt").write_text("[error] REFramework nao devia aparecer aqui")
+    arm = Armazenamento(tmp_path / "dados")
+    arm.salvar_jogos([JogoInstalado(definicao, raiz, Loja.STEAM)])
+    mm = ModManager(arm)
+    monkeypatch.setattr(mm, "framework_ultima_versao", lambda *_a: 1 / 0)  # nunca usa a internet
+
+    janela = JanelaPrincipal(mm)
+    for i in range(janela.abas.count()):
+        if janela.abas.isTabVisible(i):
+            janela.abas.setCurrentIndex(i)
+            app.processEvents()
+    _esperar(app, janela.executor)
+    achados = [t for t in _textos_visiveis(janela) if any(p.lower() in t.lower() for p in _SO_DO_RE_ENGINE)]
+    janela.close()
+    assert not achados

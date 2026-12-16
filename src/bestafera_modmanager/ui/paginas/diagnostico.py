@@ -68,7 +68,9 @@ class PaginaDiagnostico(Pagina):
         layout.setSpacing(10)
         layout.addLayout(linha(verificar, conferir, restaurar))
         layout.addWidget(rolagem, 3)
-        layout.addWidget(rotulo(t("Erros recentes no log do REFramework"), "secao"))
+        # O log é do REFramework: nos outros motores a seção some (não existe esse log lá).
+        self.titulo_log = rotulo(t("Erros recentes no log do REFramework"), "secao")
+        layout.addWidget(self.titulo_log)
         layout.addWidget(self.log, 2)
 
     def definir_jogo(self, jogo: JogoInstalado | None) -> None:
@@ -78,6 +80,9 @@ class PaginaDiagnostico(Pagina):
                 self._mostrar(guardado)
             else:
                 self._limpar(t("Verificando...") if jogo else "")
+        tem_log = bool(jogo and jogo.definicao.usa_reframework)
+        self.titulo_log.setVisible(tem_log)
+        self.log.setVisible(tem_log)
         super().definir_jogo(jogo)
 
     def atualizar(self) -> None:

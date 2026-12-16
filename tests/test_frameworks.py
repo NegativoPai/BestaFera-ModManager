@@ -370,3 +370,32 @@ def test_mod_com_nome_reservado_e_recusado(mm_jogo, tmp_path):
     mm, jogo, _ = mm_jogo
     with pytest.raises(ModManagerErro, match="reservado"):
         mm.importar(jogo, criar_zip(tmp_path / "fw-cet.zip", {"archive/pc/mod/x.archive": b"a"}))
+
+
+def test_antivirus_bloqueando_o_download_vira_explicacao(mm_jogo, monkeypatch):
+    """No Windows o Defender bloqueia o zip do CET logo depois do download (winerror 225) e o Python
+    só diz "[Errno 22] Invalid argument". O dono viu isso testando; agora a mensagem explica."""
+    mm, jogo, oficial = mm_jogo
+    d = oficial("cet")
+    original = frameworks.fs.hash_arquivo
+
+    def bloqueado(caminho):
+        if str(caminho).endswith(".zip"):
+            erro = OSError(22, "Invalid argument", str(caminho))
+            erro.winerror = 225
+            raise erro
+        return original(caminho)
+
+    monkeypatch.setattr(frameworks.fs, "hash_arquivo", bloqueado)
+    with pytest.raises(ModManagerErro, match="antivírus") as erro:
+        mm.baixar_e_instalar_framework(jogo, "cet", d)
+    assert d.sha256 in str(erro.value) and "maximegmd/CyberEngineTweaks" in str(erro.value)
+    assert not (jogo.pasta / "bin/x64/version.dll").exists()
+
+
+def test_outro_erro_de_disco_continua_sendo_o_original(mm_jogo, monkeypatch):
+    mm, jogo, oficial = mm_jogo
+    d = oficial("cet")
+    monkeypatch.setattr(frameworks.fs, "hash_arquivo", lambda _c: (_ for _ in ()).throw(PermissionError(13, "x")))
+    with pytest.raises(PermissionError):
+        mm.baixar_e_instalar_framework(jogo, "cet", d)

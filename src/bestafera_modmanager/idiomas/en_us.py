@@ -109,10 +109,10 @@ TEXTOS: dict[str, str] = {
         'Apply {n} changes',
     'Arquivo':
         'File',
-    'Arquivos .zip...':
-        '.zip files...',
     'Arquivo não encontrado: {caminho}':
         'File not found: {caminho}',
+    'Arquivos .zip...':
+        '.zip files...',
     'Arquivos dos mods no lugar':
         'Mod files are in place',
     'Arquivos soltos (natives) liberados':
@@ -139,8 +139,12 @@ TEXTOS: dict[str, str] = {
         'Mod Manager update',
     'Atualizações costumam quebrar o REFramework e mods de script. Se der erro, instale o REFramework mais novo. Marque como visto para parar este aviso.':
         'Updates often break REFramework and script mods. If you get errors, install the latest REFramework. Mark as seen to stop this warning.',
+    'Atualizações costumam quebrar os frameworks e os mods de script. Se der erro, atualize os frameworks pela aba Frameworks. Marque como visto para parar este aviso.':
+        'Updates often break frameworks and script mods. If something fails, update the frameworks in the Frameworks tab. Mark as seen to stop this warning.',
     'Atualizações do Mod Manager':
         'Mod Manager updates',
+    'Atualizações podem quebrar mods. Se der erro, procure versões novas deles. Marque como visto.':
+        'Updates can break mods. If something fails, look for new versions of them. Mark as seen.',
     'Automática (pelos arquivos)':
         'Automatic (from the files)',
     'Autor':
@@ -613,12 +617,16 @@ TEXTOS: dict[str, str] = {
         'Windows blocked removing {arquivo}. Close the game and try again.',
     "O Windows não deixa gravar em {pasta}. No Game Pass, use a pasta 'Content' de um jogo instalado em XboxGames e confira as permissões da pasta.":
         "Windows doesn't allow writing to {pasta}. On Game Pass, use the 'Content' folder of a game installed in XboxGames and check the folder permissions.",
+    'O Windows não deixa ler o executável (comum no Game Pass): comparado pelo tamanho e pela data.':
+        'Windows does not allow reading the executable (common on Game Pass): compared by size and date.',
     "O addon '{nome}' tem arquivos repetidos para o mesmo destino: {lista}":
         "The addon '{nome}' has repeated files for the same destination: {lista}",
     "O addon em '{pasta}' não tem arquivos.":
         "The addon in '{pasta}' has no files.",
     'O addon não está instalado: {chave}':
         'The addon is not installed: {chave}',
+    'O antivírus do Windows bloqueou o {arquivo} logo depois do download, então nada foi instalado.\n\nEle veio da release oficial em github.com/{repo}. SHA-256 publicado: {sha}\n\n{nome} coloca código dentro do jogo, e antivírus às vezes marcam isso como ameaça por engano. Se você confia no projeto, permita o arquivo em Segurança do Windows > Proteção contra vírus e ameaças > Histórico de proteção e tente de novo. Se não, deixe bloqueado.':
+        'Windows antivirus blocked {arquivo} right after the download, so nothing was installed.\n\nIt came from the official release on github.com/{repo}. Published SHA-256: {sha}\n\n{nome} puts code inside the game, and antivirus programs sometimes flag that as a threat by mistake. If you trust the project, allow the file in Windows Security > Virus & threat protection > Protection history and try again. If not, leave it blocked.',
     'O appxmanifest.xml do jogo está incompleto.':
         "The game's appxmanifest.xml is incomplete.",
     'O appxmanifest.xml do jogo tem um identificador inesperado; o jogo não foi aberto.':
@@ -843,6 +851,8 @@ TEXTOS: dict[str, str] = {
         'Type',
     'Tira do jogo todos os mods instalados pelo Mod Manager. O REFramework fica (ele tem aba própria).':
         'Removes from the game every mod installed by the Mod Manager. REFramework stays (it has its own tab).',
+    'Tira do jogo todos os mods instalados pelo Mod Manager. Os frameworks ficam (eles têm aba própria).':
+        'Removes all mods installed by the Mod Manager from the game. Frameworks stay (they have their own tab).',
     'Tirar da lista':
         'Remove from list',
     'Tirar da lista...':
@@ -869,6 +879,8 @@ TEXTOS: dict[str, str] = {
         "An original lost from the backup does not come back by reinstalling the mod. Before uninstalling that mod, use 'Verify files' in the game's store (Steam, Xbox, Epic or GOG).",
     'Um perfil guarda quais addons estão instalados (por exemplo "zoeira" e "jogo limpo"). Aplicar um perfil mostra a prévia e então troca tudo de uma vez. O REFramework nunca entra em perfil.':
         'A profile stores which addons are installed (for example "chaos" and "clean game"). Applying a profile shows the preview and then switches everything at once. REFramework is never part of a profile.',
+    'Um perfil guarda quais addons estão instalados (por exemplo "zoeira" e "jogo limpo"). Aplicar um perfil mostra a prévia e então troca tudo de uma vez. Os frameworks nunca entram em perfil.':
+        'A profile stores which addons are installed (for example "chaos" and "clean game"). Applying a profile shows the preview and then switches everything at once. Frameworks are never part of a profile.',
     'Uma instalação anterior ficou pela metade e não deu para desfazer tudo ({detalhes}). Feche o jogo e tente de novo.':
         "A previous install was left halfway and it couldn't all be undone ({detalhes}). Close the game and try again.",
     "Uma instalação ficou pela metade e não pôde ser desfeita sozinha. Feche o jogo e tente instalar ou desinstalar algo (o Mod Manager tenta desfazer antes). Se continuar, 'Corrigir' descarta a pendência SEM mexer no jogo e guarda o diário e os backups.":
