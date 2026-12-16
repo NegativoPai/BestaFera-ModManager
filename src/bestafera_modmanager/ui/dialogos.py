@@ -27,6 +27,10 @@ def info(pai: QWidget | None, mensagem: str, titulo: str = "") -> None:
     _caixa(pai, QMessageBox.Icon.Information, titulo or t("Pronto"), mensagem).exec()
 
 
+def aviso(pai: QWidget | None, mensagem: str, titulo: str = "") -> None:
+    _caixa(pai, QMessageBox.Icon.Warning, titulo or t("Atenção"), mensagem).exec()
+
+
 def confirmar(pai: QWidget | None, pergunta: str, titulo: str = "", sim: str = "") -> bool:
     caixa = _caixa(pai, QMessageBox.Icon.Question, titulo or t("Confirmar"), pergunta)
     botao_sim = caixa.addButton(sim or t("Continuar"), QMessageBox.ButtonRole.AcceptRole)
