@@ -196,3 +196,21 @@ def test_comandos_de_conferencia_usam_a_versao_atual():
 
     nomes = set(re.findall(r"BestaFera-ModManager-\d+\.\d+\.\d+-Setup\.exe", _pagina()))
     assert nomes == {"BestaFera-ModManager-%s-Setup.exe" % __version__}
+
+
+def test_versao_e_total_de_jogos_saem_do_codigo():
+    from bestafera_modmanager import __version__
+
+    pagina = _pagina()
+    assert set(re.findall(r'<span class="versao-app">([^<]*)</span>', pagina)) == {__version__}
+    assert set(re.findall(r"/releases/tag/v([\d.]+)", pagina)) == {__version__}
+    assert re.findall(r"data-total-jogos>(\d+)<", pagina) == [str(len(catalogo.JOGOS))]
+    velha = pagina.replace('<span class="versao-app">%s</span>' % __version__, '<span class="versao-app">0.0.1</span>')
+    assert gerar_site.aplicar(velha) == pagina  # o gerador conserta sozinho
+
+
+def test_icones_sao_svg_da_propria_pagina():
+    """Ícones em SVG embutido: nada de fonte de ícones ou imagem de outro site."""
+    pagina = _pagina()
+    assert pagina.count('<svg class="icone"') >= 4
+    assert "<use" not in pagina and "xlink:href" not in pagina

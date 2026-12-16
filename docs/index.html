@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!-- Gerada por ferramentas/gerar_site.py: só os scripts desta página rodam, e nada vem de fora. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; script-src 'sha256-f1Ilw0f/AjM+J4rST9oOZlZPeNCrnn4p1rUzU4lfu0g=' 'sha256-m6gQTBmb3hRsiFYPBfIKpol7x7/ti5ynQKhgwFGrVlI=' 'sha256-xdPwhFlwcMi2MwBjT2S/1B57BxmAStIprAnDgfyXdFI='; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; script-src 'sha256-a8Sl4+PiuleD/AonFUAaDu9oXd0aHICNsnIEwgZ5v9s=' 'sha256-f1Ilw0f/AjM+J4rST9oOZlZPeNCrnn4p1rUzU4lfu0g=' 'sha256-m6gQTBmb3hRsiFYPBfIKpol7x7/ti5ynQKhgwFGrVlI=' 'sha256-xdPwhFlwcMi2MwBjT2S/1B57BxmAStIprAnDgfyXdFI='; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>BestaFera Mod Manager</title>
 <meta name="description" content="Gerenciador de mods para jogos de Windows com prévia arquivo por arquivo, backup de tudo e downloads conferidos. Grátis e de código aberto.">
@@ -138,7 +138,7 @@
   .jogos-grupos { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; align-items: start; }
   .jogos-grupo { background: var(--painel); border: 1px solid var(--borda); border-radius: 8px; padding: 18px 20px; min-width: 0; }
   .jogos-grupo h3 { display: flex; align-items: center; gap: 10px; font-size: 17px; margin: 0 0 12px; }
-  .jogos-grupo .contagem { font-size: 13px; font-weight: 600; color: var(--destaque); background: var(--destaque-fundo);
+  .contagem { font-size: 13px; font-weight: 600; color: var(--destaque); background: var(--destaque-fundo);
     border-radius: 999px; padding: 1px 9px; }
   ul.jogos { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
   ul.jogos li { background: var(--elevado); border: 1px solid var(--borda); border-radius: 6px; padding: 6px 12px;
@@ -153,8 +153,31 @@
 
   .final { text-align: center; }
   .final p { color: var(--texto-fraco); margin: 0 0 24px; }
-  footer { border-top: 1px solid var(--borda); padding: 28px 0 40px; color: var(--texto-apagado); font-size: 14px; }
-  footer .conteudo { display: flex; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+  /* rodapé: marca + duas colunas de links em cima, direitos e aviso de marcas embaixo */
+  footer { border-top: 1px solid var(--borda); background: var(--painel); color: var(--texto-apagado); font-size: 14px; }
+  .rodape { display: grid; grid-template-columns: 1.6fr 1fr 1fr; gap: 32px; padding-top: 40px; padding-bottom: 28px; }
+  .rodape-marca p { margin: 14px 0 0; max-width: 340px; color: var(--texto-fraco); }
+  .rodape-links { display: flex; flex-direction: column; gap: 8px; }
+  .rodape-links h3 { margin: 0 0 4px; font-size: 13px; letter-spacing: 1px; text-transform: uppercase; color: var(--texto-apagado); }
+  .rodape-links a { color: var(--texto-fraco); }
+  .rodape-links a:hover { color: var(--texto); }
+  .rodape-base { display: flex; justify-content: space-between; gap: 12px 24px; flex-wrap: wrap; padding-top: 18px; padding-bottom: 32px;
+    border-top: 1px solid var(--borda); }
+  .rodape-base a { color: var(--texto-fraco); }
+  .aviso-marcas { max-width: 640px; font-size: 13px; }
+
+  /* ícones em linha (SVG da própria página, nada de fonte de ícones de fora) */
+  .icone { width: 1.05em; height: 1.05em; flex: none; }
+  .com-icone { display: inline-flex; align-items: center; gap: 6px; }
+  .selo-versao { color: var(--texto-fraco); }
+
+  /* lista completa de jogos recolhida: o carrossel fica como destaque */
+  details.todos-jogos { background: transparent; border: 0; padding: 0; margin: 0; }
+  details.todos-jogos > summary { display: inline-flex; align-items: center; gap: 10px; padding: 10px 16px; border-radius: 6px;
+    border: 1px solid var(--borda-forte); background: var(--elevado); color: var(--texto); font-weight: 600; margin-bottom: 24px; }
+  details.todos-jogos > summary:hover { border-color: var(--destaque); }
+  details.todos-jogos > summary::after { content: "\25BE"; float: none; color: var(--texto-fraco); }
+  details.todos-jogos[open] > summary::after { content: "\25B4"; }
 
   .grade > *, .lado-a-lado > * { min-width: 0; }
   @media (max-width: 860px) {
@@ -169,6 +192,8 @@
     section { scroll-margin-top: 104px; }
     .grade { grid-template-columns: 1fr; }
     .jogos-grupos { grid-template-columns: 1fr; }
+    .rodape { grid-template-columns: 1fr 1fr; }
+    .rodape-marca { grid-column: 1 / -1; }
     .lado-a-lado, .lado-a-lado.invertido { grid-template-columns: 1fr; gap: 20px; }
     .lado-a-lado.invertido .texto { order: 0; }
   }
@@ -187,7 +212,7 @@
       <a href="#conferir"><span lang="pt">Conferir o download</span><span lang="en">Verify the download</span><span lang="es">Verificar la descarga</span></a>
       <a href="#jogos"><span lang="pt">Jogos</span><span lang="en">Games</span><span lang="es">Juegos</span></a>
       <a href="#perguntas"><span lang="pt">Perguntas</span><span lang="en">FAQ</span><span lang="es">Preguntas</span></a>
-      <a href="https://github.com/NegativoPai/BestaFera-ModManager">GitHub</a>
+      <a class="com-icone" href="https://github.com/NegativoPai/BestaFera-ModManager"><svg class="icone" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>GitHub</a>
     </nav>
     <div class="idiomas" role="group" aria-label="Idioma / Language">
       <button type="button" data-escolher="pt" aria-pressed="true">PT</button>
@@ -207,13 +232,16 @@
     </p>
     <div class="acoes">
       <a class="botao primario" href="https://github.com/NegativoPai/BestaFera-ModManager/releases/latest">
+        <svg class="icone" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path fill="currentColor" d="M0 2.3 6.5 1.4v6.2H0zM7.3 1.3 16 0v7.6H7.3zM0 8.4h6.5v6.2L0 13.7zM7.3 8.4H16V16l-8.7-1.2z"/></svg>
         <span lang="pt">Baixar para Windows</span><span lang="en">Download for Windows</span><span lang="es">Descargar para Windows</span>
       </a>
       <a class="botao" href="https://github.com/NegativoPai/BestaFera-ModManager">
+        <svg class="icone" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
         <span lang="pt">Ver o código-fonte</span><span lang="en">View the source code</span><span lang="es">Ver el código fuente</span>
       </a>
     </div>
     <p class="miudo">
+      <a class="selo-versao" href="https://github.com/NegativoPai/BestaFera-ModManager/releases/tag/v0.3.0"><span lang="pt">Versão</span><span lang="en">Version</span><span lang="es">Versión</span> <span class="versao-app">0.3.0</span></a> ·
       <span lang="pt">Grátis e de código aberto (MIT) · Windows 10 e 11, 64 bits · Não pede administrador</span><span lang="en">Free and open source (MIT) · Windows 10 and 11, 64-bit · No administrator rights needed</span><span lang="es">Gratis y de código abierto (MIT) · Windows 10 y 11, 64 bits · No pide administrador</span>
     </p>
         <img class="tela" lang="pt" src="assets/pt/mods.png" width="1240" height="780" alt="Aba Mods do BestaFera Mod Manager com a lista de addons e as mudanças pendentes">
@@ -344,6 +372,8 @@
       <div class="controle-carrossel">
         <button type="button" id="pausar-carrossel" class="pausar" aria-pressed="false" hidden><span lang="pt">Pausar animação das capas</span><span lang="en">Pause cover animation</span><span lang="es">Pausar animación de portadas</span></button>
       </div>
+      <details class="todos-jogos">
+        <summary><span lang="pt">Ver todos os jogos</span><span lang="en">See all games</span><span lang="es">Ver todos los juegos</span> <span class="contagem" data-total-jogos>19</span></summary>
       <div class="busca-jogos">
         <label for="buscar-jogo"><span lang="pt">Procurar jogo</span><span lang="en">Search games</span><span lang="es">Buscar juego</span></label>
         <input id="buscar-jogo" type="search" autocomplete="off" spellcheck="false" maxlength="60" aria-controls="lista-jogos" aria-describedby="resultado-busca"
@@ -393,6 +423,7 @@
         </div>
       </div>
       <!-- jogos:fim -->
+      </details>
     </div>
   </section>
 
@@ -431,6 +462,7 @@
       <h2><span lang="pt">Pronto para testar?</span><span lang="en">Ready to try it?</span><span lang="es">¿Listo para probarlo?</span></h2>
       <p><span lang="pt">Grátis, sem conta e sem anúncio.</span><span lang="en">Free, no account and no ads.</span><span lang="es">Gratis, sin cuenta y sin anuncios.</span></p>
       <a class="botao primario" href="https://github.com/NegativoPai/BestaFera-ModManager/releases/latest">
+        <svg class="icone" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path fill="currentColor" d="M0 2.3 6.5 1.4v6.2H0zM7.3 1.3 16 0v7.6H7.3zM0 8.4h6.5v6.2L0 13.7zM7.3 8.4H16V16l-8.7-1.2z"/></svg>
         <span lang="pt">Baixar para Windows</span><span lang="en">Download for Windows</span><span lang="es">Descargar para Windows</span>
       </a>
     </div>
@@ -438,12 +470,39 @@
 </main>
 
 <footer>
-  <div class="conteudo">
-    <span><span lang="pt">Feito por NegativoPai · Licença MIT</span><span lang="en">Made by NegativoPai · MIT License</span><span lang="es">Hecho por NegativoPai · Licencia MIT</span></span>
-    <span><span lang="pt">Usa ferramentas de terceiros, como o REFramework de praydog. Não é afiliado a nenhuma empresa de jogos. Nomes e capas dos jogos são marcas dos seus donos e aparecem só para identificar cada jogo.</span><span lang="en">Uses third-party tools, such as praydog's REFramework. Not affiliated with any game company. Game names and covers are trademarks of their owners and are shown only to identify each game.</span><span lang="es">Usa herramientas de terceros, como REFramework de praydog. No está afiliado a ninguna empresa de juegos. Los nombres y portadas de los juegos son marcas de sus dueños y aparecen solo para identificar cada juego.</span></span>
+  <div class="conteudo rodape">
+    <div class="rodape-marca">
+      <a class="marca" href="#" aria-label="BestaFera Mod Manager"><img src="assets/marca.png" alt="" width="36" height="36"><span class="nome"><strong>BESTA FERA</strong><small>MOD MANAGER</small></span></a>
+      <p><span lang="pt">Mods sem surpresa: prévia arquivo por arquivo, backup de tudo e nada de telemetria.</span><span lang="en">Mods without surprises: file-by-file preview, backup of everything and no telemetry.</span><span lang="es">Mods sin sorpresas: vista previa archivo por archivo, respaldo de todo y nada de telemetría.</span></p>
+    </div>
+    <nav class="rodape-links" aria-label="Projeto">
+      <h3><span lang="pt">Projeto</span><span lang="en">Project</span><span lang="es">Proyecto</span></h3>
+      <a href="https://github.com/NegativoPai/BestaFera-ModManager/releases/latest"><span lang="pt">Baixar</span><span lang="en">Download</span><span lang="es">Descargar</span></a>
+      <a href="https://github.com/NegativoPai/BestaFera-ModManager/blob/main/CHANGELOG.md"><span lang="pt">Novidades</span><span lang="en">Changelog</span><span lang="es">Novedades</span></a>
+      <a href="#conferir"><span lang="pt">Conferir o download</span><span lang="en">Verify the download</span><span lang="es">Verificar la descarga</span></a>
+      <a href="#jogos"><span lang="pt">Jogos suportados</span><span lang="en">Supported games</span><span lang="es">Juegos compatibles</span></a>
+    </nav>
+    <nav class="rodape-links" aria-label="Comunidade">
+      <h3><span lang="pt">Comunidade</span><span lang="en">Community</span><span lang="es">Comunidad</span></h3>
+      <a class="com-icone" href="https://github.com/NegativoPai/BestaFera-ModManager"><svg class="icone" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg><span lang="pt">Código-fonte</span><span lang="en">Source code</span><span lang="es">Código fuente</span></a>
+      <a href="https://github.com/NegativoPai/BestaFera-ModManager/issues"><span lang="pt">Relatar um problema</span><span lang="en">Report a problem</span><span lang="es">Reportar un problema</span></a>
+      <a href="https://github.com/NegativoPai/BestaFera-ModManager/blob/main/CONTRIBUTING.md"><span lang="pt">Como contribuir</span><span lang="en">Contributing</span><span lang="es">Cómo contribuir</span></a>
+      <a href="https://github.com/NegativoPai/BestaFera-ModManager/blob/main/SECURITY.md"><span lang="pt">Segurança</span><span lang="en">Security</span><span lang="es">Seguridad</span></a>
+    </nav>
+  </div>
+  <div class="conteudo rodape-base">
+    <span>&copy; <span id="ano">2026</span> NegativoPai · <a href="https://github.com/NegativoPai/BestaFera-ModManager/blob/main/LICENSE"><span lang="pt">Licença MIT</span><span lang="en">MIT License</span><span lang="es">Licencia MIT</span></a> · <a href="https://github.com/NegativoPai/BestaFera-ModManager/releases/tag/v0.3.0">v<span class="versao-app">0.3.0</span></a></span>
+    <span class="aviso-marcas"><span lang="pt">Usa ferramentas de terceiros, como o REFramework de praydog. Não é afiliado a nenhuma empresa de jogos. Nomes e capas dos jogos são marcas dos seus donos e aparecem só para identificar cada jogo. Windows é marca da Microsoft.</span><span lang="en">Uses third-party tools, such as praydog's REFramework. Not affiliated with any game company. Game names and covers are trademarks of their owners and are shown only to identify each game. Windows is a trademark of Microsoft.</span><span lang="es">Usa herramientas de terceros, como REFramework de praydog. No está afiliado a ninguna empresa de juegos. Los nombres y portadas de los juegos son marcas de sus dueños y aparecen solo para identificar cada juego. Windows es marca de Microsoft.</span></span>
   </div>
 </footer>
 
+<script>
+  // Ano do rodapé: o HTML já traz o ano da última geração; aqui só acompanha o relógio de quem visita.
+  (function () {
+    var ano = document.getElementById("ano");
+    if (ano) { ano.textContent = String(new Date().getFullYear()); }
+  })();
+</script>
 <script>
   // Idioma: escolha salva no navegador (se ele deixar) ou o idioma do sistema.
   (function () {
