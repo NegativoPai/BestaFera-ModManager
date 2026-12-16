@@ -90,7 +90,7 @@ ficar sem tradução, se sobrar tradução ou se os campos `{x}` não baterem.
 
 ## Como estender
 
-- **Jogo novo:** uma linha em `dominio/catalogo.py`.
+- **Jogo novo:** uma linha em `dominio/catalogo.py`. Para o site acompanhar, ponha o id num grupo de `GRUPOS` em `ferramentas/gerar_site.py` e rode `python ferramentas/gerar_site.py`; o `tests/test_site.py` falha se faltar.
 - **Checagem nova:** `_checar_x(ctx)` em `nucleo/verificador.py`, em `CHECAGENS`; se corrigível, trate em `corrigir`.
 - **Aba nova:** `ui/paginas/x.py` herdando de `Pagina`, com `titulo = marcar("...")`, e registrada em `ui/janela.py`.
 - **Formato de pacote novo:** `nucleo/leitor_pacote.py`, que devolve sempre `Pacote` e `Addon`.
