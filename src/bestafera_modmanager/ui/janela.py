@@ -122,6 +122,7 @@ class JanelaPrincipal(QMainWindow):
         self.executor = Executor(self)
         self.executor.ocupado.connect(self._ocupado)
         self.executor.progresso.connect(self._progredir)
+        self.executor.cancelavel.connect(self._mostrar_cancelar)
         self._descricao_ocupado = ""
         self._jogos: list[JogoInstalado] = []
         self._nova_versao: NovaVersao | None = None
@@ -205,22 +206,37 @@ class JanelaPrincipal(QMainWindow):
         self.progresso_barra.setTextVisible(False)
         self.progresso_barra.setFixedWidth(180)
         self.progresso_barra.setAccessibleName(t("Progresso"))
+        self.cancelar = botao(t("Cancelar"), "link", dica=t("Para a importação sem deixar nada pela metade"))
+        self.cancelar.clicked.connect(self._cancelar)
+        self.cancelar.hide()
         h.addWidget(self.progresso_texto)
         h.addWidget(self.progresso_barra)
+        h.addWidget(self.cancelar)
         caixa.hide()
         self._progresso = caixa
         return caixa
 
-    def _progredir(self, feito: int, total: int, nome: str) -> None:
+    def _mostrar_cancelar(self, pode: bool) -> None:
+        self.cancelar.setVisible(pode)
+        self.cancelar.setEnabled(pode)
+        self.cancelar.setText(t("Cancelar"))
+        if pode and not self._progresso.isVisible():
+            self.statusBar().clearMessage()
+            self._progresso.show()
+
+    def _cancelar(self) -> None:
+        self.executor.cancelar()
+        self.cancelar.show()
+        self.cancelar.setEnabled(False)
+        self.cancelar.setText(t("Cancelando..."))  # o pacote atual ainda está sendo limpo
+
+    def _progredir(self, feito: int, total: int, texto: str) -> None:
         if total <= 0:
             self.progresso_barra.setRange(0, 0)  # total desconhecido: barra "andando"
         else:
             self.progresso_barra.setRange(0, 1000)  # em milésimos: total em bytes não estoura o int do Qt
             self.progresso_barra.setValue(min(feito, total) * 1000 // total)
-        if nome and total > 0:
-            texto = t("{nome} ({atual} de {total})", nome=nome, atual=min(feito + 1, total), total=total)
-        else:
-            texto = self._descricao_ocupado
+        texto = texto or self._descricao_ocupado
         # Reticências no meio: o começo e a extensão do nome são o que distingue um mod do outro.
         self.progresso_texto.setText(
             QFontMetrics(self.progresso_texto.font()).elidedText(
@@ -564,6 +580,7 @@ class JanelaPrincipal(QMainWindow):
         else:
             self._descricao_ocupado = ""
             self._progresso.hide()
+            self.cancelar.hide()
             self.progresso_barra.reset()
             self.statusBar().clearMessage()
 

@@ -8,6 +8,7 @@ Dois jeitos de mudar o jogo:
 
 from __future__ import annotations
 
+import threading
 from collections.abc import Callable
 from pathlib import Path
 
@@ -721,31 +722,36 @@ class PaginaMods(Pagina):
             self.importar(Path(caminho))
 
     def importar(self, origem: Path) -> None:
-        jogo = self.jogo
-        if jogo:
-            self.rodar(
-                t("Importando {nome}...", nome=origem.name),
-                lambda: self.mm.importar_com_novidades(jogo, origem),
-                ao_concluir=self.se_ainda_for(jogo, self._importado),
-            )
+        self.importar_varios([origem])
 
     def importar_varios(self, origens: list[Path]) -> None:
-        """Vários de uma vez: cada mod entra ou é recusado sozinho, com barra de progresso no rodapé."""
+        """Um ou vários: cada mod entra ou é recusado sozinho, com barra de progresso (por arquivo
+        extraído) e botão Cancelar no rodapé."""
         jogo = self.jogo
         if not jogo or not origens:
             return
-        if len(origens) == 1 and (origens[0].is_dir() or origens[0].suffix.lower() == ".zip"):
-            self.importar(origens[0])  # um só: mantém a janela de novidades completa
-            return
         n = len(origens)
+        cancelar = threading.Event()
         self.rodar(
-            tn("Importando {n} mod...", "Importando {n} mods...", n, n=n),
-            lambda progresso: self.mm.importar_varios(jogo, origens, progresso),
+            t("Importando {nome}...", nome=origens[0].name)
+            if n == 1
+            else tn("Importando {n} mod...", "Importando {n} mods...", n, n=n),
+            lambda progresso: self.mm.importar_varios(jogo, origens, progresso, cancelar),
             ao_concluir=self.se_ainda_for(jogo, self._importados),
             com_progresso=True,
+            cancelar=cancelar,
         )
 
     def _importados(self, lote: ResultadoLote) -> None:
+        if lote.cancelado and not lote.importados:
+            self.mensagem.emit(t("Importação cancelada. Nada mudou na biblioteca."))
+            return
+        if lote.total == 1 and not lote.cancelado:  # um só: as mesmas caixas de sempre
+            if lote.importados:
+                self._importado(lote.importados[0])
+            else:
+                dialogos.erro(self, lote.falhas[0].motivo)
+            return
         self.mensagem.emit(
             tn(
                 "{ok} de {total} mod importado.",
@@ -755,7 +761,7 @@ class PaginaMods(Pagina):
                 total=lote.total,
             )
         )
-        if lote.falhas:
+        if lote.falhas or lote.cancelado:
             dialogos.aviso(self, lote.resumo(), t("Alguns mods não foram importados"))
         elif any(r.e_atualizacao for r in lote.importados):
             dialogos.info(self, lote.resumo(), t("Novidades do mod"))

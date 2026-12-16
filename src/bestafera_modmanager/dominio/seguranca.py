@@ -209,6 +209,11 @@ def classificar(rel: str, regras: Regras = REGRAS_RE_ENGINE) -> Categoria:
     return Categoria.DADOS
 
 
+def e_documentacao(nome: str) -> bool:
+    """Leia-me, imagem de capa, .ini de instruções: o que costuma vir solto junto do mod."""
+    return PurePosixPath(nome.lower()).suffix in _DOC_NA_RAIZ
+
+
 def extensao_bloqueada(nome: str) -> bool:
     """Para arquivos fora dos addons (raiz do zip, capa): nem na biblioteca eles ficam."""
     return PurePosixPath(nome.lower()).suffix in EXTENSOES_BLOQUEADAS

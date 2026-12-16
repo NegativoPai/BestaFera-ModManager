@@ -4,11 +4,14 @@ Uma operação por vez (fila): enquanto houver tarefa na fila, a janela fica blo
 O resultado (ou o erro) volta para a thread da interface por sinal do Qt.
 Tarefas com progresso recebem `progresso(feito, total, nome="")`; além do retorno da própria
 tarefa, o executor repassa o progresso no sinal `progresso`, que a janela mostra no rodapé.
+Tarefas que aceitam cancelar recebem um `threading.Event` de quem as criou; `cancelar()` liga
+os eventos de todas as tarefas canceláveis da fila, e cada uma para no próximo ponto seguro.
 """
 
 from __future__ import annotations
 
 import logging
+import threading
 import traceback
 from collections.abc import Callable
 from typing import Any
@@ -62,13 +65,15 @@ class _Tarefa(QRunnable):
 
 class Executor(QObject):
     ocupado = Signal(bool, str)  # (ocupado?, descrição)
-    progresso = Signal(object, object, str)  # (feito, total, nome do item atual ou "") da tarefa que está rodando
+    progresso = Signal(object, object, str)  # (feito, total, texto do item atual ou "") da tarefa que está rodando
+    cancelavel = Signal(bool)  # há tarefa na fila que aceita cancelar (o rodapé mostra o botão)
 
     def __init__(self, parent: QObject | None = None):
         super().__init__(parent)
         self._pool = QThreadPool(self)
         self._pool.setMaxThreadCount(1)
         self._ativos: list[_Sinais] = []  # uma entrada por tarefa na fila ou rodando
+        self._eventos: dict[int, threading.Event] = {}  # id(sinais) -> evento, só das canceláveis
         self._pool_solto = QThreadPool(self)
         self._pool_solto.setMaxThreadCount(1)
         self._soltos: list[_Sinais] = []
@@ -81,14 +86,20 @@ class Executor(QObject):
         ao_falhar: Callable[[str], None] | None = None,
         ao_progredir: Callable[[int, int], None] | None = None,
         com_progresso: bool = False,
+        cancelar: threading.Event | None = None,
     ) -> None:
         """`com_progresso=True` passa o callback de progresso para `funcao` mesmo sem `ao_progredir`
-        (o progresso aparece só no rodapé da janela)."""
+        (o progresso aparece só no rodapé da janela). `cancelar`: o mesmo evento que `funcao`
+        consulta; com ele, o rodapé mostra o botão Cancelar enquanto a tarefa estiver na fila."""
         sinais = _Sinais()
         self._ativos.append(sinais)  # mantém vivo até o fim
+        if cancelar is not None:
+            self._eventos[id(sinais)] = cancelar
 
         def fim() -> None:
             self._ativos.remove(sinais)
+            if self._eventos.pop(id(sinais), None) is not None:
+                self.cancelavel.emit(self.pode_cancelar)
             if not self._ativos:  # só libera a tela quando a fila inteira acabou
                 self.ocupado.emit(False, "")
 
@@ -98,11 +109,24 @@ class Executor(QObject):
             sinais.progresso.connect(lambda feito, total, _nome: ao_progredir(feito, total))
         sinais.progresso.connect(self.progresso)
         self.ocupado.emit(True, descricao)
+        if cancelar is not None:
+            self.cancelavel.emit(self.pode_cancelar)
         self._pool.start(_Tarefa(funcao, sinais, com_progresso or ao_progredir is not None))
 
     @property
     def trabalhando(self) -> bool:
         return bool(self._ativos)
+
+    @property
+    def pode_cancelar(self) -> bool:
+        return any(not e.is_set() for e in self._eventos.values())
+
+    def cancelar(self) -> None:
+        """Pede para as tarefas canceláveis pararem. Não espera: cada uma limpa o que fez e
+        termina pelo caminho normal (concluido/falhou), que libera a tela."""
+        for evento in self._eventos.values():
+            evento.set()
+        self.cancelavel.emit(False)
 
     def rodar_sem_bloquear(
         self, funcao: Callable[[], Any], ao_concluir: Callable[[Any], None], ao_falhar: Callable[[str], None]

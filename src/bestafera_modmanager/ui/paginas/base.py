@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import threading
 from collections.abc import Callable
 from typing import Any
 
@@ -61,6 +62,7 @@ class Pagina(QWidget):
         ao_concluir: Callable[[Any], None] | None = None,
         recarregar: bool = True,
         com_progresso: bool = False,
+        cancelar: threading.Event | None = None,
     ) -> None:
         """Roda em segundo plano; mostra erro em caixa e recarrega a aba no fim.
         Com `com_progresso`, `funcao` recebe `progresso(feito, total, nome)` e o rodapé mostra a barra."""
@@ -76,7 +78,7 @@ class Pagina(QWidget):
             if recarregar:
                 self.atualizar()
 
-        self.executor.rodar(descricao, funcao, ok, falha, com_progresso=com_progresso)
+        self.executor.rodar(descricao, funcao, ok, falha, com_progresso=com_progresso, cancelar=cancelar)
 
     def revisar_e_aplicar(
         self,

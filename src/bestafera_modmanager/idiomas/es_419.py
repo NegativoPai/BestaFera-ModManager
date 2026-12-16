@@ -16,6 +16,8 @@ TEXTOS: dict[str, str] = {
         "'{nome}' es más grande de lo que declara el zip. No se instaló nada.",
     '(recomendado)':
         '(recomendado)',
+    '(vazio)':
+        '(vacío)',
     '... e mais {n}.':
         '... y {n} más.',
     '1. Só baixa dos repositórios oficiais do praydog no GitHub, por HTTPS.\n2. Confere o SHA-256 do arquivo com o que o GitHub publicou para aquela release.\n3. Confere que o zip só tem arquivos do REFramework.\n4. Instala com backup: desinstalar devolve o que havia antes.':
@@ -28,6 +30,8 @@ TEXTOS: dict[str, str] = {
         'La carpeta del juego permite escritura',
     'A pasta do jogo está bloqueada para escrita':
         'La carpeta del juego está bloqueada para escritura',
+    'A pasta passa de {gb} GB. Isso não parece um mod.':
+        'La carpeta supera los {gb} GB. Esto no parece un mod.',
     'A pasta tem arquivos demais ({n}). Isso não parece um mod.':
         'La carpeta tiene demasiados archivos ({n}). Esto no parece un mod.',
     "A pasta tem um atalho de sistema (link) em '{nome}'. Por segurança, importe um .zip ou copie os arquivos de verdade.":
@@ -184,6 +188,8 @@ TEXTOS: dict[str, str] = {
         'Ruta inválida en el paquete: {caminho}',
     'Caminho sai da pasta permitida: {caminho}':
         'La ruta sale de la carpeta permitida: {caminho}',
+    'Cancelando...':
+        'Cancelando...',
     'Cancelar':
         'Cancelar',
     'Carrega os plugins em DLL (red4ext/plugins). Base do ArchiveXL, TweakXL e Codeware.':
@@ -382,6 +388,10 @@ TEXTOS: dict[str, str] = {
         'Esta copia no se instaló con el instalador (se ejecuta desde el código fuente o desde una carpeta copiada), así que no tiene desinstalador. Para quitarla, borra la carpeta.',
     'Esta cópia não foi instalada pelo instalador, então não se atualiza sozinha. Baixe a versão nova pela página do GitHub.':
         'Esta copia no se instaló con el instalador, así que no se actualiza sola. Descarga la versión nueva desde la página de GitHub.',
+    'Esta pasta tem {n} arquivo .zip dentro, e não um mod. Importe o .zip direto pelo Importar mod > Arquivos .zip.':
+        'Esta carpeta tiene {n} archivo .zip adentro, no un mod. Importa el .zip directamente con Importar mod > Archivos .zip.',
+    'Esta pasta tem {n} arquivos .zip dentro, e não um mod. Importe os .zip direto pelo Importar mod > Arquivos .zip (dá para escolher todos de uma vez).':
+        'Esta carpeta tiene {n} archivos .zip adentro, no un mod. Importa los .zip directamente con Importar mod > Archivos .zip (puedes elegirlos todos a la vez).',
     'Esta release não publicou o SHA-256, então o Mod Manager não consegue conferir o arquivo além da origem (github.com/{repo}). Instalar mesmo assim?':
         'Esta release no publicó el SHA-256, así que el Mod Manager no puede verificar el archivo más allá del origen (github.com/{repo}). ¿Instalar de todos modos?',
     'Esta versão do pacote não tem addons que estão instalados ({lista}). Desinstale-os antes de importar.':
@@ -396,6 +406,8 @@ TEXTOS: dict[str, str] = {
         "Este juego todavía tiene mods instalados por el Mod Manager. Usa 'Restaurar juego original' antes de quitarlo de la lista.",
     'Este lote tem {n} DLL (código nativo)':
         'Este lote tiene {n} DLL (código nativo)',
+    'Este mod parece ser de {outro}, não de {jogo}. Nada foi importado.':
+        'Este mod parece ser de {outro}, no de {jogo}. No se importó nada.',
     'Este pacote parece ser o REFramework. Instale-o pela aba REFramework, que confere a origem e o SHA-256.':
         'Este paquete parece ser REFramework. Instálalo desde la pestaña REFramework, que verifica el origen y el SHA-256.',
     'Este pacote traz arquivos do {nomes}. Frameworks não entram como mod: instale-os pela aba Frameworks, que confere a origem e o SHA-256. Nada foi importado.':
@@ -442,6 +454,12 @@ TEXTOS: dict[str, str] = {
         'Importar mod',
     'Importar um mod não mexe no jogo. Você marca os addons, revisa a prévia arquivo por arquivo e só então aplica.':
         'Importar un mod no toca el juego. Marcas los addons, revisas la vista previa archivo por archivo y solo entonces aplicas.',
+    'Importação cancelada.':
+        'Importación cancelada.',
+    'Importação cancelada. Nada deste pacote ficou na biblioteca.':
+        'Importación cancelada. No quedó nada de este paquete en la biblioteca.',
+    'Importação cancelada. Nada mudou na biblioteca.':
+        'Importación cancelada. No cambió nada en la biblioteca.',
     'Importe um .zip (com modinfo.ini ou com as pastas reframework/ e natives/) ou arraste o arquivo para esta janela. Importar não mexe no jogo: só guarda o pacote na biblioteca do Mod Manager.':
         'Importa un .zip (con modinfo.ini o con las carpetas reframework/ y natives/) o arrastra el archivo a esta ventana. Importar no toca el juego: solo guarda el paquete en la biblioteca del Mod Manager.',
     'Importe um .zip com as pastas de mod deste jogo ({pastas}) ou arraste o arquivo para esta janela. Importar não mexe no jogo: só guarda o pacote na biblioteca do Mod Manager.':
@@ -522,14 +540,14 @@ TEXTOS: dict[str, str] = {
         'Minimizar el Mod Manager',
     'Mod':
         'Mod',
+    'Mod em .pak (como re_chunk_000.pak.patch_004.pak) ainda não é aceito: o número do .pak muda quando o jogo atualiza e pode estragar a instalação. Veja se o autor oferece a versão em pastas (natives/).':
+        'Un mod en .pak (como re_chunk_000.pak.patch_004.pak) todavía no se acepta: el número del .pak cambia cuando el juego se actualiza y puede romper la instalación. Revisa si el autor ofrece la versión en carpetas (natives/).',
     'Modelos':
         'Modelos',
     'Mods':
         'Mods',
     'Mods de script precisam do REFramework. Clique para instalar.':
         'Los mods de script necesitan REFramework. Haz clic para instalar.',
-    'Mods em .pak ainda não são suportados nesta versão.':
-        'Los mods en .pak todavía no son compatibles en esta versión.',
     'Mods instalados precisam de frameworks que não estão no jogo':
         'Hay mods instalados que necesitan frameworks que no están en el juego',
     'Mudanças pendentes':
@@ -596,10 +614,10 @@ TEXTOS: dict[str, str] = {
         'No instalado',
     'Não instalados':
         'No instalados',
-    'Não reconheci o pacote: falta o modinfo.ini e não achei as pastas reframework/ nem natives/.':
-        'No reconocí el paquete: falta el modinfo.ini y no encontré las carpetas reframework/ ni natives/.',
-    'Não reconheci o pacote: não achei as pastas de mod deste jogo ({pastas}).':
-        'No reconocí el paquete: no encontré las carpetas de mods de este juego ({pastas}).',
+    'Não reconheci o pacote: falta o modinfo.ini e não achei as pastas reframework/ nem natives/. O que tem nele: {achado}':
+        'No reconocí el paquete: falta el modinfo.ini y no encontré las carpetas reframework/ ni natives/. Lo que contiene: {achado}',
+    'Não reconheci o pacote: não achei as pastas de mod deste jogo ({pastas}). O que tem nele: {achado}':
+        'No reconocí el paquete: no encontré las carpetas de mods de este juego ({pastas}). Lo que contiene: {achado}',
     'O BestaFera Mod Manager já está aberto.':
         'BestaFera Mod Manager ya está abierto.',
     'O Mod Manager procura seus jogos na Steam, no Game Pass, na Epic e no GOG. Se não achar, você indica a pasta.':
@@ -700,6 +718,8 @@ TEXTOS: dict[str, str] = {
         'Paquetes de mod (*.zip)',
     'Pacotes sem uso: {n} ({tamanho}).':
         'Paquetes sin uso: {n} ({tamanho}).',
+    'Para a importação sem deixar nada pela metade':
+        'Detiene la importación sin dejar nada a medias',
     'Para jogos em outra pasta ou de outra loja.':
         'Para juegos en otra carpeta o de otra tienda.',
     'Para quem já baixou. O Mod Manager compara o hash com as releases oficiais antes de instalar.':
@@ -1010,6 +1030,10 @@ TEXTOS: dict[str, str] = {
         'reemplaza un archivo de otro mod (va al respaldo y vuelve al desinstalar)',
     'tem código escondido (ofuscado)':
         'tiene código oculto (ofuscado)',
+    'um jogo da RE Engine (Resident Evil, Monster Hunter...)':
+        'un juego de RE Engine (Resident Evil, Monster Hunter...)',
+    'um jogo da Unreal Engine':
+        'un juego de Unreal Engine',
     'universal, para todos os jogos':
         'universal, para todos los juegos',
     'vão para o backup':
@@ -1042,6 +1066,8 @@ TEXTOS: dict[str, str] = {
         '{nome}   ·   {n} addons',
     '{nome} ({atual} de {total})':
         '{nome} ({atual} de {total})',
+    '{nome} estava entrando e não ficou na biblioteca.':
+        '{nome} se estaba importando y no quedó en la biblioteca.',
     '{nome} importado. Marque os addons e clique em Revisar e aplicar.':
         '{nome} importado. Marca los addons y haz clic en Revisar y aplicar.',
     '{nome} instalado e conferido.':
@@ -1086,10 +1112,14 @@ TEXTOS: dict[str, str] = {
         '{n} mod',
     '{n} mod e o REFramework':
         '{n} mod y REFramework',
+    '{n} mod nem começou.':
+        '{n} mod ni empezó.',
     '{n} mods':
         '{n} mods',
     '{n} mods e o REFramework':
         '{n} mods y REFramework',
+    '{n} mods nem começaram.':
+        '{n} mods ni empezaron.',
     '{n} mudança aplicada.':
         '{n} cambio aplicado.',
     '{n} mudanças aplicadas.':

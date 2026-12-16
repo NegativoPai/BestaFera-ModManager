@@ -60,3 +60,7 @@ class AddonNaoInstaladoErro(ModManagerErro):
 class RedeErro(ModManagerErro):
     """Falha de download ou consulta (sem internet, endereço fora da lista permitida,
     arquivo maior que o esperado, hash que não confere)."""
+
+
+class CanceladoErro(ModManagerErro):
+    """O usuário cancelou a operação. Quem levanta garante que nada ficou pela metade."""

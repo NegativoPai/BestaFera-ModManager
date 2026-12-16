@@ -8,12 +8,14 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from ..dominio import seguranca
-from ..dominio.erros import ModManagerErro
+from ..dominio.erros import ModManagerErro, PacoteInvalidoErro
 from ..dominio.modelos import Addon, JogoInstalado, Pacote
 from ..i18n import t, tn
 from ..infra.armazenamento import Armazenamento
 from ..infra.arquivos import e_link, hash_arquivo, juntar_seguro, ler_json
 from . import leitor_pacote
+from . import reconhecer as reconhecer_jogo
+from .andamento import NULO, Andamento
 
 log = logging.getLogger(__name__)
 
@@ -170,6 +172,7 @@ class Biblioteca:
         pacote_id: str | None = None,
         nome: str | None = None,
         validar: leitor_pacote.Validador | None = None,
+        andamento: Andamento = NULO,
     ) -> ResultadoImportacao:
         """Importa sem nunca deixar um addon instalado sem a sua origem na biblioteca.
 
@@ -241,7 +244,21 @@ class Biblioteca:
 
         pasta.mkdir(parents=True, exist_ok=True)
         achar = id_existente if pacote_id is None else None
-        pacote = leitor_pacote.importar(origem, pasta, pacote_id, nome, checar, achar, regras)
+
+        def reconhecer(nomes: list[str]) -> None:
+            outro = reconhecer_jogo.de_outro_jogo(nomes, jogo.definicao)
+            if outro:
+                raise PacoteInvalidoErro(
+                    t(
+                        "Este mod parece ser de {outro}, não de {jogo}. Nada foi importado.",
+                        outro=t(outro),
+                        jogo=jogo.definicao.nome,
+                    )
+                )
+
+        pacote = leitor_pacote.importar(
+            origem, pasta, pacote_id, nome, checar, achar, regras, andamento=andamento, reconhecer=reconhecer
+        )
         log.info("importado %s com %d addon(s)", pacote.id, len(pacote.addons))
         if not comparacao:
             return ResultadoImportacao(pacote)

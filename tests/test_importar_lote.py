@@ -38,15 +38,30 @@ def test_recusado_no_meio_nao_descarta_os_outros(mm, arm, jogo, tmp_path):
 def test_progresso_avisa_cada_item_e_o_fim(mm, jogo, tmp_path):
     chamadas: list[tuple[int, int, str]] = []
     origens = _lote(tmp_path)
-    mm.importar_varios(jogo, origens, lambda feito, total, nome: chamadas.append((feito, total, nome)))
+    mm.importar_varios(jogo, origens, lambda feito, total, texto: chamadas.append((feito, total, texto)))
 
-    assert chamadas == [
-        (0, 4, "Roupa Leon.zip"),
-        (1, 4, "Script Malandro.zip"),
-        (2, 4, "HUD Limpo.zip"),
-        (3, 4, "Arma Nova.zip"),
-        (4, 4, ""),
-    ]
+    inicios: dict[str, int] = {}
+    for feito, total, texto in chamadas:
+        assert total == 4000
+        if texto:
+            inicios.setdefault(texto, feito)
+    assert inicios == {
+        "Roupa Leon.zip (1 de 4)": 0,
+        "Script Malandro.zip (2 de 4)": 1000,
+        "HUD Limpo.zip (3 de 4)": 2000,
+        "Arma Nova.zip (4 de 4)": 3000,
+    }
+    assert chamadas[-1] == (4000, 4000, "")
+    feitos = [c[0] for c in chamadas]
+    assert feitos == sorted(feitos)  # nunca volta para trás
+
+
+def test_progresso_dentro_de_um_zip_so(mm, jogo, tmp_path):
+    grande = criar_zip(tmp_path / "Grande.zip", {f"natives/STM/t{i}.tex": b"x" * 300_000 for i in range(10)})
+    chamadas: list[tuple[int, int, str]] = []
+    mm.importar_varios(jogo, [grande], lambda feito, total, texto: chamadas.append((feito, total, texto)))
+    assert chamadas[0] == (0, 1000, "Grande.zip")  # um só: sem "(1 de 1)"
+    assert len({c[0] for c in chamadas}) > 5 and chamadas[-1] == (1000, 1000, "")
 
 
 def test_formato_errado_e_repetido(mm, jogo, tmp_path):
@@ -147,7 +162,7 @@ def test_soltar_varios_importa_todos_e_avisa_o_recusado(app, mm, jogo, tmp_path,
 
     assert len(mm.situacao(jogo)) == 3
     assert len(avisos) == 1 and "Script Malandro.zip" in avisos[0]
-    assert progresso[0] == (0, 4, "Roupa Leon.zip") and progresso[-1] == (4, 4, "")
+    assert progresso[0] == (0, 4000, "Roupa Leon.zip (1 de 4)") and progresso[-1] == (4000, 4000, "")
 
 
 def test_rodape_mostra_barra_com_nome_e_some_no_fim(app, mm, monkeypatch):
@@ -161,7 +176,7 @@ def test_rodape_mostra_barra_com_nome_e_some_no_fim(app, mm, monkeypatch):
     janela.show()
 
     janela._ocupado(True, "Importando 3 mods...")
-    janela._progredir(1, 3, "<b>Mod</b> com nome.zip")
+    janela._progredir(1, 3, "<b>Mod</b> com nome.zip (2 de 3)")
     assert janela._progresso.isVisible()
     assert janela.progresso_barra.value() == 333
     assert janela.progresso_texto.text().endswith("(2 de 3)")
