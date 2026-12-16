@@ -145,6 +145,9 @@ def _trocar(pagina: str, inicio: str, fim: str, conteudo: str) -> str:
 
 
 _INSTALADOR = re.compile(r"BestaFera-ModManager-\d+\.\d+\.\d+-Setup\.exe")
+_VERSAO_APP = re.compile(r'(<span class="versao-app">)[^<]*(</span>)')
+_TAG_RELEASE = re.compile(r"/releases/tag/v\d+\.\d+\.\d+")
+_TOTAL_JOGOS = re.compile(r"(<span class=\"contagem\" data-total-jogos>)\d*(</span>)")
 _SCRIPT = re.compile(r"<script>(.*?)</script>", re.S)
 _CSP = re.compile(r'<meta http-equiv="Content-Security-Policy" content="[^"]*">')
 
@@ -174,12 +177,15 @@ def politica_de_seguranca(pagina: str) -> str:
 
 
 def aplicar(pagina: str) -> str:
-    """A página com os trechos gerados em dia: lista de jogos, capas, versão do instalador nos
-    comandos de conferência e a política de segurança (que vem por último, porque depende do
-    texto final dos scripts)."""
+    """A página com os trechos gerados em dia: lista de jogos, capas, versão do app (comandos de
+    conferência, rodapé e link da release), total de jogos e a política de segurança, que vem
+    por último porque depende do texto final dos scripts."""
     pagina = _trocar(pagina, MARCA_INICIO, MARCA_FIM, gerar_trecho())
     pagina = _trocar(pagina, CAPAS_INICIO, CAPAS_FIM, gerar_capas())
     pagina = _INSTALADOR.sub("BestaFera-ModManager-%s-Setup.exe" % __version__, pagina)
+    pagina = _VERSAO_APP.sub(r"\g<1>%s\g<2>" % __version__, pagina)
+    pagina = _TAG_RELEASE.sub("/releases/tag/v%s" % __version__, pagina)
+    pagina = _TOTAL_JOGOS.sub(r"\g<1>%d\g<2>" % len(JOGOS), pagina)
     if len(_CSP.findall(pagina)) != 1:
         raise SystemExit("docs/index.html precisa ter exatamente uma meta Content-Security-Policy.")
     meta = '<meta http-equiv="Content-Security-Policy" content="%s">' % politica_de_seguranca(pagina)

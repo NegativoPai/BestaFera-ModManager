@@ -1,5 +1,10 @@
 """Gera capturas das telas sem abrir janela (Qt offscreen), com um jogo falso. Uso:
-python ferramentas/captura_telas.py <pacote.zip> <pasta_saida> [pt_BR|en_US]
+
+    python ferramentas/captura_telas.py <pacote.zip|--demo> <pasta_saida> [pt_BR|en_US|es_419]
+    python ferramentas/captura_telas.py --site     # atualiza as capturas do site nos 3 idiomas
+
+--demo usa os mods fictícios de ferramentas/pacote_demo.py (nada de mod real nas imagens).
+--site faz isso para pt, en e es e grava mods.png, previa.png e reframework.png em docs/assets/.
 """
 
 import os
@@ -44,7 +49,7 @@ def main(pacote: Path, saida: Path, idioma: str) -> None:
     (content / "appxmanifest.xml").write_text("<Package/>")
     (content / "re3_fw_config.txt").write_text("LooseFileLoader_Enabled=false\n")
     (content / "re3_framework_log.txt").write_text(
-        "[01:00] [REFramework] [error] [ScriptRunner] besta_hitkill.lua:40: attempt to index a nil value\n"
+        "[01:00] [REFramework] [error] [ScriptRunner] neon_flashlight.lua:40: attempt to index a nil value\n"
     )
     arm = Armazenamento(base / "dados")
     jogo = JogoInstalado(catalogo.por_id("re3"), content, Loja.GAME_PASS)
@@ -65,7 +70,7 @@ def main(pacote: Path, saida: Path, idioma: str) -> None:
     mm.importar(jogo, pacote)
     for s in mm.situacao(jogo)[1:5]:
         mm.instalar(jogo, s.chave)
-    mm.salvar_perfil(jogo, "zoeira")
+    mm.salvar_perfil(jogo, "Partida casual")
     falso = [
         Download(
             "REFramework.zip",
@@ -80,7 +85,7 @@ def main(pacote: Path, saida: Path, idioma: str) -> None:
     ]
     mm.reframework_downloads = lambda _j: falso
 
-    app = QApplication([])
+    app = QApplication.instance() or QApplication([])
     app.setStyleSheet(tema.qss())
     boas = DialogoBoasVindas()
     boas.show()
@@ -112,5 +117,34 @@ def main(pacote: Path, saida: Path, idioma: str) -> None:
     print("capturas em", saida)
 
 
+# arquivo gerado aqui -> nome usado pelo site em docs/assets/<idioma>/
+_PARA_O_SITE = {"1_mods.png": "mods.png", "9_previa.png": "previa.png", "3_reframework.png": "reframework.png"}
+_PASTA_IDIOMA = {"pt_BR": "pt", "en_US": "en", "es_419": "es"}
+
+
+def para_o_site() -> None:
+    """Um processo por idioma (o Qt só aceita um QApplication por processo)."""
+    import shutil
+    import subprocess
+
+    raiz = Path(__file__).resolve().parents[1]
+    with tempfile.TemporaryDirectory() as tmp:
+        for idioma, pasta in _PASTA_IDIOMA.items():
+            saida = Path(tmp) / idioma
+            subprocess.run([sys.executable, __file__, "--demo", str(saida), idioma], check=True)
+            for gerado, nome in _PARA_O_SITE.items():
+                shutil.copyfile(saida / gerado, raiz / "docs" / "assets" / pasta / nome)
+    print("capturas do site atualizadas em docs/assets/{pt,en,es}/")
+
+
 if __name__ == "__main__":
-    main(Path(sys.argv[1]), Path(sys.argv[2]), sys.argv[3] if len(sys.argv) > 3 else "pt_BR")
+    if sys.argv[1:] == ["--site"]:
+        para_o_site()
+        raise SystemExit(0)
+    if sys.argv[1] == "--demo":
+        from pacote_demo import gerar
+
+        pacote = gerar(Path(tempfile.mkdtemp()) / "Demo Pack.zip")
+    else:
+        pacote = Path(sys.argv[1])
+    main(pacote, Path(sys.argv[2]), sys.argv[3] if len(sys.argv) > 3 else "pt_BR")
