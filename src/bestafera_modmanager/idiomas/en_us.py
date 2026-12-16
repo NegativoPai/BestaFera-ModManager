@@ -423,6 +423,8 @@ TEXTOS: dict[str, str] = {
         'Enable loose files',
     'Lê cada arquivo de mod no jogo e cada original no backup e compara com o SHA-256 da instalação. Não muda nada. Pode demorar em mods grandes.':
         'Reads every mod file in the game and every original in the backup and compares them with the SHA-256 from the installation. Changes nothing. May take a while with large mods.',
+    'Mais':
+        'More',
     'Manter os backups':
         'Keep the backups',
     'Manter os mods e desinstalar':

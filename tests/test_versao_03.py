@@ -323,3 +323,12 @@ def test_desfazer_com_falha_mantem_o_ponto(mm, arm, jogo, tmp_path, monkeypatch)
     monkeypatch.setattr(mm._instalador, "desinstalar", lambda *_: (_ for _ in ()).throw(ModManagerErro("travado")))
     res = mm.aplicar_desfazer(jogo, plano, volta)
     assert res.falhas and arm.carregar_pontos(jogo) == [volta.ponto]
+
+
+def test_nome_do_nexus_vira_nome_legivel_sem_mudar_o_id(mm, jogo, tmp_path):
+    assert leitor_pacote.nome_legivel("Lanterna-10-1-1-1800000000") == "Lanterna"
+    assert leitor_pacote.nome_legivel("Pack 2") == "Pack 2"
+    p1 = mm.importar(jogo, criar_zip(tmp_path / "Lanterna-10-1-0-1700000000.zip", {"reframework/autorun/a.lua": "a"}))
+    p2 = mm.importar(jogo, criar_zip(tmp_path / "Lanterna-99-1-0-1700000000.zip", {"reframework/autorun/b.lua": "b"}))
+    assert p1.nome == p2.nome == "Lanterna"
+    assert p1.id != p2.id  # outro mod do Nexus com o mesmo nome continua separado

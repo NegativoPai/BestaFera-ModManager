@@ -424,6 +424,8 @@ TEXTOS: dict[str, str] = {
         'Habilitar archivos sueltos',
     'Lê cada arquivo de mod no jogo e cada original no backup e compara com o SHA-256 da instalação. Não muda nada. Pode demorar em mods grandes.':
         'Lee cada archivo de mod en el juego y cada original en el respaldo y los compara con el SHA-256 de la instalación. No cambia nada. Puede tardar con mods grandes.',
+    'Mais':
+        'Más',
     'Manter os backups':
         'Conservar los respaldos',
     'Manter os mods e desinstalar':

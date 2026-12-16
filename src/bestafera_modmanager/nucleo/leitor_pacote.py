@@ -65,7 +65,8 @@ def importar(
     erro, a biblioteca fica como estava."""
     if not origem.exists():
         raise PacoteInvalidoErro(t("Arquivo não encontrado: {caminho}", caminho=origem))
-    nome = nome or (origem.stem if origem.is_file() else origem.name)
+    exibir = nome or nome_legivel(origem.stem if origem.is_file() else origem.name)
+    nome = nome or (origem.stem if origem.is_file() else origem.name)  # id e identidade: o nome inteiro
     temporario = biblioteca / (".importando_" + slug(nome))
     if temporario.exists():
         shutil.rmtree(temporario)
@@ -77,9 +78,9 @@ def importar(
         else:
             raise PacoteInvalidoErro(t("Formato não suportado: use .zip ou uma pasta ({nome}).", nome=origem.name))
         _recusar_programas(temporario)
-        provisorio = ler(temporario, "tmp", nome=nome)
+        provisorio = ler(temporario, "tmp", nome=exibir)
         pacote_id = pacote_id or (id_existente and id_existente(provisorio, nome)) or _id_do_pacote(provisorio, nome)
-        pacote = ler(temporario, pacote_id, nome=nome)
+        pacote = ler(temporario, pacote_id, nome=exibir)
         if validar:
             validar(pacote)
     except BaseException:
@@ -102,6 +103,13 @@ def importar(
 # Nome de arquivo do Nexus Mods: "<nome>-<id do mod>-<versão em partes>-<data unix>",
 # por exemplo "Meu Mod-123-1-2-1700000000". O id do mod não muda entre versões.
 _NEXUS = re.compile(r"^(?P<nome>.+?)-(?P<mod>\d+)(?:-[0-9A-Za-z]+)*-(?P<data>\d{9,11})$")
+
+
+def nome_legivel(nome_arquivo: str) -> str:
+    """Nome para mostrar: "Lanterna-10-1-1-1800000000" (padrão do Nexus) vira "Lanterna".
+    Só a exibição muda; o id do pacote continua vindo do nome inteiro do arquivo."""
+    nexus = _NEXUS.match(nome_arquivo)
+    return nexus.group("nome").strip() or nome_arquivo if nexus else nome_arquivo
 
 
 def identidade(pacote: Pacote, nome_arquivo: str) -> str:

@@ -86,10 +86,11 @@ class PaginaMods(Pagina):
         menu.addAction(t("Arquivo .zip..."), self._importar_zip)
         menu.addAction(t("Pasta..."), self._importar_pasta)
         importar.setMenu(menu)
+        importar.setToolTip(t("Dica: arraste um .zip para esta janela"))
         self.busca = QLineEdit()
         self.busca.setPlaceholderText(t("Buscar por nome ou autor"))
         self.busca.setClearButtonEnabled(True)
-        self.busca.setMinimumWidth(240)
+        self.busca.setMinimumWidth(140)
         self.busca.setMaximumWidth(320)
         self.busca.textChanged.connect(self._filtrar)
         self.filtro = QComboBox()
@@ -97,32 +98,33 @@ class PaginaMods(Pagina):
             [t("Todos"), t("Instalados"), t("Não instalados"), t("Com atualização"), t("Mudanças pendentes")]
         )
         self.filtro.currentIndexChanged.connect(self._filtrar)
-        topo = QHBoxLayout()
-        topo.addWidget(importar)
-        topo.addSpacing(8)
-        topo.addWidget(self.busca)
-        topo.addWidget(self.filtro)
-        topo.addStretch(1)
-        topo.addWidget(rotulo(t("Dica: arraste um .zip para esta janela"), "apagado"))
         self.atualizar_todos = botao(t("Atualizar todos..."), "primario")
         self.atualizar_todos.setToolTip(
             t("Leva para o jogo a versão nova de todos os mods que têm atualização, numa prévia só.")
         )
         self.atualizar_todos.clicked.connect(self._atualizar_todos)
         self.atualizar_todos.hide()
-        topo.addWidget(self.atualizar_todos)
-        self.desfazer = botao(t("Desfazer última aplicação..."))
+        # Ações de lote num menu: na janela mínima (980 px) e em espanhol, botões soltos não cabiam.
+        self.mais = botao(t("Mais"))
+        menu_mais = QMenu(self.mais)
+        menu_mais.setToolTipsVisible(True)
+        self.desfazer = menu_mais.addAction(t("Desfazer última aplicação..."), self._desfazer)
         self.desfazer.setToolTip(
             t("Volta os mods para como estavam antes do último Aplicar, com prévia. Guarda os 10 últimos.")
         )
-        self.desfazer.clicked.connect(self._desfazer)
-        topo.addWidget(self.desfazer)
-        self.desinstalar_todos = botao(t("Desinstalar todos..."))
+        self.desinstalar_todos = menu_mais.addAction(t("Desinstalar todos..."), self._desinstalar_todos)
         self.desinstalar_todos.setToolTip(
             t("Tira do jogo todos os mods instalados pelo Mod Manager. O REFramework fica (ele tem aba própria).")
         )
-        self.desinstalar_todos.clicked.connect(self._desinstalar_todos)
-        topo.addWidget(self.desinstalar_todos)
+        self.mais.setMenu(menu_mais)
+        topo = QHBoxLayout()
+        topo.addWidget(importar)
+        topo.addSpacing(8)
+        topo.addWidget(self.busca, 1)
+        topo.addWidget(self.filtro)
+        topo.addStretch(1)
+        topo.addWidget(self.atualizar_todos)
+        topo.addWidget(self.mais)
 
         self.categorias = QListWidget()
         self.categorias.setObjectName("categorias")
@@ -137,6 +139,9 @@ class PaginaMods(Pagina):
         cab.setSectionResizeMode(_COL_NOME, QHeaderView.ResizeMode.Stretch)
         for col in (_COL_VERSAO, _COL_AUTOR, _COL_ESTADO):
             cab.setSectionResizeMode(col, QHeaderView.ResizeMode.ResizeToContents)
+        # "actualización disponible" espremia a coluna do nome até sumir na janela mínima:
+        # a lista ganha prioridade de largura sobre o painel de detalhes.
+        self.arvore.setMinimumWidth(380)
         self.arvore.itemChanged.connect(self._ao_marcar)
         self.arvore.itemDoubleClicked.connect(self._duplo_clique)
         self.arvore.currentItemChanged.connect(lambda atual, _ant: self._mostrar_detalhes(atual))
@@ -293,6 +298,7 @@ class PaginaMods(Pagina):
         com_atualizacao = sum(1 for s in linhas if s.tem_atualizacao)
         self.atualizar_todos.setText(t("Atualizar todos ({n})...", n=com_atualizacao))
         self.atualizar_todos.setVisible(com_atualizacao > 0)
+        self.atualizar_todos.setMinimumWidth(self.atualizar_todos.sizeHint().width())  # o texto nunca é cortado
         self._filtrar()
         self._atualizar_barra()
         self._mostrar_detalhes(self.arvore.currentItem())
@@ -346,6 +352,7 @@ class PaginaMods(Pagina):
         else:
             texto, cor = "", tema.TEXTO_FRACO
         item.setText(_COL_ESTADO, texto)
+        item.setToolTip(_COL_ESTADO, texto)
         item.setForeground(_COL_ESTADO, QBrush(QColor(cor)))
         fonte = item.font(_COL_ESTADO)
         fonte.setItalic(cor == tema.DESTAQUE)
