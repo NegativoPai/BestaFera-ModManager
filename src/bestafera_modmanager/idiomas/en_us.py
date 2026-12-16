@@ -383,6 +383,8 @@ TEXTOS: dict[str, str] = {
         'Import mod',
     'Importar um mod não mexe no jogo. Você marca os addons, revisa a prévia arquivo por arquivo e só então aplica.':
         "Importing a mod doesn't touch the game. You tick the addons, review the preview file by file, and only then apply.",
+    'Importe um .zip com as pastas de mod deste jogo ({pastas}) ou arraste o arquivo para esta janela. Importar não mexe no jogo: só guarda o pacote na biblioteca do Mod Manager.':
+        "Import a .zip with this game's mod folders ({pastas}) or drag the file onto this window. Importing doesn't touch the game: it only stores the package in the Mod Manager library.",
     'Importe um .zip (com modinfo.ini ou com as pastas reframework/ e natives/) ou arraste o arquivo para esta janela. Importar não mexe no jogo: só guarda o pacote na biblioteca do Mod Manager.':
         "Import a .zip (with modinfo.ini, or with reframework/ and natives/ folders) or drag the file onto this window. Importing doesn't touch the game: it only stores the package in the Mod Manager library.",
     'Importou o pacote {nome} ({n} addon(s)) de {origem} {sha}':
@@ -525,6 +527,8 @@ TEXTOS: dict[str, str] = {
         'Not installed',
     'Não instalados':
         'Not installed',
+    'Não reconheci o pacote: não achei as pastas de mod deste jogo ({pastas}).':
+        "Package not recognized: this game's mod folders ({pastas}) weren't found.",
     'Não reconheci o pacote: falta o modinfo.ini e não achei as pastas reframework/ nem natives/.':
         'Package not recognized: the modinfo.ini is missing and there are no reframework/ or natives/ folders.',
     'O BestaFera Mod Manager já está aberto.':
@@ -601,6 +605,8 @@ TEXTOS: dict[str, str] = {
         'Other',
     'Outros jogos':
         'Other games',
+    'Pacote recusado: tem arquivos fora das pastas de mod deste jogo ({pastas}): {lista}':
+        "Package refused: it has files outside this game's mod folders ({pastas}): {lista}",
     'Pacote recusado por segurança: tem programas ou scripts do Windows, ou arquivos que iriam soltos na raiz do jogo: {lista}':
         'Package refused for safety: it contains Windows programs or scripts, or files that would land loose in the game root: {lista}',
     'Pacote sem uso é um mod importado que não tem nada instalado em nenhum jogo. Os backups nunca são apagados por aqui: eles guardam os arquivos originais dos seus jogos.':

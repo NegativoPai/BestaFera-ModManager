@@ -24,7 +24,7 @@ from pathlib import Path
 
 from ..dominio import catalogo
 from ..dominio.erros import JogoInvalidoErro
-from ..dominio.modelos import JogoInstalado, Loja
+from ..dominio.modelos import DefinicaoJogo, JogoInstalado, Loja
 from ..i18n import t
 
 log = logging.getLogger(__name__)
@@ -36,17 +36,52 @@ ID_GOG = re.compile(r"^\d{1,20}$")
 
 
 def identificar_pasta(pasta: Path) -> JogoInstalado:
-    """Aceita a pasta do jogo ou a pasta acima dela (no Game Pass, a que contém 'Content')."""
+    """Aceita a raiz do jogo, a pasta acima dela (no Game Pass, a que contém 'Content') ou,
+    em jogos com o executável numa subpasta (ex.: bin/x64 no Cyberpunk), a própria subpasta.
+    O JogoInstalado sempre sai com a RAIZ: é dela que saem os caminhos dos mods."""
     candidatas = [pasta, pasta / "Content"]
     for c in candidatas:
         if not c.is_dir():
             continue
-        for arq in c.iterdir():
-            definicao = catalogo.por_executavel(arq.name) if arq.is_file() else None
-            if definicao:
-                loja, id_loja = _loja_da_pasta(c)
-                return JogoInstalado(definicao, c, loja, id_loja)
+        achado = _jogo_com_exe_na_pasta(c) or _jogo_com_exe_em_subpasta(c)
+        if achado:
+            definicao, raiz = achado
+            loja, id_loja = _loja_da_pasta(raiz, JogoInstalado(definicao, raiz, Loja.MANUAL).pasta_executavel)
+            return JogoInstalado(definicao, raiz, loja, id_loja)
     raise JogoInvalidoErro(t("Nenhum jogo suportado em {pasta} (procurei {lista}).", pasta=pasta, lista=_executaveis()))
+
+
+def _jogo_com_exe_na_pasta(pasta: Path) -> tuple[DefinicaoJogo, Path] | None:
+    """Exe do catálogo direto nesta pasta. Se o jogo espera o exe numa subpasta, a raiz é a pasta
+    acima dela, e só se o caminho bater com o do catálogo: um exe com o mesmo nome em outro
+    lugar não é o jogo (e a raiz errada mandaria os mods para a pasta errada)."""
+    for arq in pasta.iterdir():
+        definicao = catalogo.por_executavel(arq.name) if arq.is_file() else None
+        if definicao is None:
+            continue
+        sub = definicao.subpasta_executavel
+        if not sub:
+            return definicao, pasta
+        partes = [p.casefold() for p in sub.split("/")]
+        if len(pasta.parts) > len(partes) and [p.casefold() for p in pasta.parts[-len(partes) :]] == partes:
+            return definicao, pasta.parents[len(partes) - 1]
+    return None
+
+
+def _jogo_com_exe_em_subpasta(raiz: Path) -> tuple[DefinicaoJogo, Path] | None:
+    """Raiz de um jogo com o exe em subpasta: confere o caminho exato do catálogo (sem varrer
+    a pasta inteira, que pode ter dezenas de milhares de arquivos)."""
+    for definicao in catalogo.JOGOS:
+        if not definicao.subpasta_executavel:
+            continue
+        pasta_exe = raiz.joinpath(*definicao.subpasta_executavel.split("/"))
+        if not pasta_exe.is_dir():
+            continue
+        # Compara o nome em minúsculas, como por_executavel: no Windows tanto faz, mas no Linux
+        # (Proton) "Cyberpunk2077.exe" e "cyberpunk2077.exe" são arquivos diferentes.
+        if any(a.name.lower() in definicao.executaveis and a.is_file() for a in pasta_exe.iterdir()):
+            return definicao, raiz
+    return None
 
 
 def detectar(
@@ -96,7 +131,7 @@ def _identificar_todas(pastas: list[Path]) -> list[JogoInstalado]:
     return jogos
 
 
-def _loja_da_pasta(pasta: Path) -> tuple[Loja, str]:
+def _loja_da_pasta(pasta: Path, pasta_exe: Path | None = None) -> tuple[Loja, str]:
     if any((pasta / m).exists() for m in _MARCAS_GAME_PASS):
         return Loja.GAME_PASS, ""
     if (pasta / ".egstore").is_dir():
@@ -104,7 +139,9 @@ def _loja_da_pasta(pasta: Path) -> tuple[Loja, str]:
     gog = _id_gog(pasta)
     if gog is not None:
         return Loja.GOG, gog
-    if (pasta / "steam_api64.dll").exists() or "steamapps" in (p.lower() for p in pasta.parts):
+    # Em jogos com o exe em subpasta, a DLL da Steam fica ao lado do exe, não na raiz.
+    steam_api = [pasta / "steam_api64.dll"] + ([pasta_exe / "steam_api64.dll"] if pasta_exe else [])
+    if any(p.exists() for p in steam_api) or "steamapps" in (p.lower() for p in pasta.parts):
         return Loja.STEAM, ""
     return Loja.MANUAL, ""
 

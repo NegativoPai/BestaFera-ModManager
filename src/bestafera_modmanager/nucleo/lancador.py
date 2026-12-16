@@ -60,7 +60,7 @@ def alvo_lancamento(jogo: JogoInstalado) -> str:
         return "shell:AppsFolder\\" + app_user_model_id(jogo.pasta)
     if jogo.loja == Loja.EPIC and ID_EPIC.match(jogo.id_loja):  # formato conferido: nada estranho na URL
         return "com.epicgames.launcher://apps/%s?action=launch&silent=true" % jogo.id_loja
-    return str(jogo.pasta / jogo.definicao.executaveis[0])
+    return str(jogo.executavel)
 
 
 def lancar(jogo: JogoInstalado) -> None:
@@ -74,4 +74,4 @@ def lancar(jogo: JogoInstalado) -> None:
     elif alvo.startswith(("steam://", "com.epicgames.launcher://")):
         os.startfile(alvo)  # o Windows entrega a URL ao launcher; sem janela de console piscando
     else:
-        subprocess.Popen([alvo], cwd=str(jogo.pasta), close_fds=True)
+        subprocess.Popen([alvo], cwd=str(jogo.pasta_executavel), close_fds=True)

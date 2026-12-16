@@ -78,11 +78,11 @@ class AnaliseAddon:
         return any(a.destino.lower() == seguranca.CARREGADOR for a in self.arquivos)
 
 
-def analisar(addon: Addon, loja: Loja) -> AnaliseAddon:
+def analisar(addon: Addon, loja: Loja, regras: seguranca.Regras = seguranca.REGRAS_RE_ENGINE) -> AnaliseAddon:
     analise = AnaliseAddon()
     for rel in addon.arquivos:
         origem = addon.pasta_origem / rel
-        categoria = seguranca.classificar(rel)
+        categoria = seguranca.classificar(rel, regras)
         codigo = categoria in (seguranca.Categoria.NATIVO, seguranca.Categoria.SCRIPT)
         analise.arquivos.append(
             ArquivoAnalisado(

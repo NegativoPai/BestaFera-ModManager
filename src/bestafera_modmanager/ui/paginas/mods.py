@@ -155,17 +155,11 @@ class PaginaMods(Pagina):
         divisor.setSizes([170, 560, 320])
         divisor.setChildrenCollapsible(False)
 
-        vazio = EstadoVazio(
-            t("Nenhum mod importado para este jogo"),
-            t(
-                "Importe um .zip (com modinfo.ini ou com as pastas reframework/ e natives/) "
-                "ou arraste o arquivo para esta janela. Importar não mexe no jogo: só guarda o "
-                "pacote na biblioteca do Mod Manager."
-            ),
-            [self._botao_importar_vazio()],
+        self.vazio = EstadoVazio(
+            t("Nenhum mod importado para este jogo"), self._texto_vazio(None), [self._botao_importar_vazio()]
         )
         self.pilha = QStackedWidget()
-        self.pilha.addWidget(vazio)
+        self.pilha.addWidget(self.vazio)
         self.pilha.addWidget(divisor)
 
         layout = QVBoxLayout(self)
@@ -174,6 +168,21 @@ class PaginaMods(Pagina):
         layout.addLayout(topo)
         layout.addWidget(self.pilha, 1)
         layout.addWidget(self._barra_pendente())
+
+    @staticmethod
+    def _texto_vazio(jogo: JogoInstalado | None) -> str:
+        """REFramework e natives/ só existem no RE Engine: nos outros motores, as pastas do catálogo."""
+        if jogo is not None and jogo.definicao.pastas_de_mod and not jogo.definicao.usa_reframework:
+            return t(
+                "Importe um .zip com as pastas de mod deste jogo ({pastas}) ou arraste o arquivo para esta "
+                "janela. Importar não mexe no jogo: só guarda o pacote na biblioteca do Mod Manager.",
+                pastas=", ".join(jogo.definicao.pastas_de_mod),
+            )
+        return t(
+            "Importe um .zip (com modinfo.ini ou com as pastas reframework/ e natives/) "
+            "ou arraste o arquivo para esta janela. Importar não mexe no jogo: só guarda o "
+            "pacote na biblioteca do Mod Manager."
+        )
 
     def _botao_importar_vazio(self) -> QPushButton:
         b = botao(t("Importar .zip..."), "primario")
@@ -244,6 +253,7 @@ class PaginaMods(Pagina):
         if jogo != self.jogo:
             self._descartar(recarregar=False)
             self._analises.clear()
+        self.vazio.texto.setText(self._texto_vazio(jogo))
         super().definir_jogo(jogo)
 
     def atualizar(self) -> None:

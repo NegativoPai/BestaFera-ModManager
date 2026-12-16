@@ -293,7 +293,7 @@ class JanelaPrincipal(QMainWindow):
             item.setData(_PAPEL_INDICE, i)
             item.setData(_PAPEL_LOJA, nome_loja(j.loja))
             item.setData(Qt.ItemDataRole.AccessibleTextRole, "%s, %s" % (j.definicao.nome, nome_loja(j.loja)))
-            exe = j.pasta / j.definicao.executaveis[0]
+            exe = j.executavel
             if exe.exists():
                 item.setIcon(icones.icon(QFileInfo(str(exe))))
             item.setToolTip(dica_segura(str(j.pasta)))

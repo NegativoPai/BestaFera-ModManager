@@ -384,6 +384,8 @@ TEXTOS: dict[str, str] = {
         'Importar mod',
     'Importar um mod não mexe no jogo. Você marca os addons, revisa a prévia arquivo por arquivo e só então aplica.':
         'Importar un mod no toca el juego. Marcas los addons, revisas la vista previa archivo por archivo y solo entonces aplicas.',
+    'Importe um .zip com as pastas de mod deste jogo ({pastas}) ou arraste o arquivo para esta janela. Importar não mexe no jogo: só guarda o pacote na biblioteca do Mod Manager.':
+        'Importa un .zip con las carpetas de mods de este juego ({pastas}) o arrastra el archivo a esta ventana. Importar no toca el juego: solo guarda el paquete en la biblioteca del Mod Manager.',
     'Importe um .zip (com modinfo.ini ou com as pastas reframework/ e natives/) ou arraste o arquivo para esta janela. Importar não mexe no jogo: só guarda o pacote na biblioteca do Mod Manager.':
         'Importa un .zip (con modinfo.ini o con las carpetas reframework/ y natives/) o arrastra el archivo a esta ventana. Importar no toca el juego: solo guarda el paquete en la biblioteca del Mod Manager.',
     'Importou o pacote {nome} ({n} addon(s)) de {origem} {sha}':
@@ -526,6 +528,8 @@ TEXTOS: dict[str, str] = {
         'No instalado',
     'Não instalados':
         'No instalados',
+    'Não reconheci o pacote: não achei as pastas de mod deste jogo ({pastas}).':
+        'No reconocí el paquete: no encontré las carpetas de mods de este juego ({pastas}).',
     'Não reconheci o pacote: falta o modinfo.ini e não achei as pastas reframework/ nem natives/.':
         'No reconocí el paquete: falta el modinfo.ini y no encontré las carpetas reframework/ ni natives/.',
     'O BestaFera Mod Manager já está aberto.':
@@ -602,6 +606,8 @@ TEXTOS: dict[str, str] = {
         'Otros',
     'Outros jogos':
         'Otros juegos',
+    'Pacote recusado: tem arquivos fora das pastas de mod deste jogo ({pastas}): {lista}':
+        'Paquete rechazado: tiene archivos fuera de las carpetas de mods de este juego ({pastas}): {lista}',
     'Pacote recusado por segurança: tem programas ou scripts do Windows, ou arquivos que iriam soltos na raiz do jogo: {lista}':
         'Paquete rechazado por seguridad: tiene programas o scripts de Windows, o archivos que quedarían sueltos en la raíz del juego: {lista}',
     'Pacote sem uso é um mod importado que não tem nada instalado em nenhum jogo. Os backups nunca são apagados por aqui: eles guardam os arquivos originais dos seus jogos.':

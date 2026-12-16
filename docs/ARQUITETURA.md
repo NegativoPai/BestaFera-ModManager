@@ -78,9 +78,22 @@ O id de pacote `reframework` é reservado (`dominio/seguranca.IDS_RESERVADOS`).
 ## Vários jogos e motores
 
 `DefinicaoJogo.motor` diz o que o jogo suporta. Hoje há `Motor.RE_ENGINE` (REFramework, pacotes com modinfo.ini,
-`natives/STM` ↔ `natives/MSG`) e `Motor.OUTRO` (só arquivos com backup). A aba REFramework e as checagens
-dele só aparecem para RE Engine (`Pagina.aplica_a`). Para um motor novo com carregador próprio: um valor
-em `Motor`, um módulo em `nucleo/` como o `reframework.py`, e uma aba que responde `aplica_a`.
+`natives/STM` ↔ `natives/MSG`), `Motor.REDENGINE` (Cyberpunk 2077), `Motor.UNREAL` (mods `.pak`) e `Motor.OUTRO`.
+A aba REFramework e as checagens dele só aparecem para RE Engine (`Pagina.aplica_a`). Para um motor novo com
+carregador próprio: um valor em `Motor`, um módulo em `nucleo/` como o `reframework.py`, e uma aba que responde `aplica_a`.
+
+**Raiz e pastas de mod.** `JogoInstalado.pasta` é sempre a **raiz** do jogo, e todo caminho de mod é relativo
+a ela. No RE Engine o executável fica na raiz. Nos outros motores ele pode ficar numa subpasta
+(`DefinicaoJogo.subpasta_executavel`, ex.: `bin/x64`), e o detector aceita tanto a raiz quanto essa subpasta,
+mas só se o caminho bater com o catálogo. Use `jogo.executavel` e `jogo.pasta_executavel`, nunca
+`jogo.pasta / executaveis[0]`.
+
+**Regras por motor** (`seguranca.regras_do_jogo`). O RE Engine usa as listas de sempre (arquivos conhecidos do
+REFramework na raiz, DLL só em `reframework/plugins/`, aviso próprio para `.pak` solto). Fora dele a regra é
+fechada: nada solto na raiz, nenhuma DLL e todo arquivo dentro de uma das `DefinicaoJogo.pastas_de_mod`
+(obrigatórias fora do RE Engine; o catálogo nem importa sem elas). Arquivo fora delas recusa o pacote inteiro,
+até `.ini` e `.txt`. Quem lê pacote (`leitor_pacote`, `biblioteca`, `analise`) recebe as regras do jogo da
+biblioteca. Carregadores desses motores (CET, RED4ext, UE4SS) entram depois, cada um com regra e teste próprios.
 
 ## Idiomas
 
@@ -90,7 +103,7 @@ ficar sem tradução, se sobrar tradução ou se os campos `{x}` não baterem.
 
 ## Como estender
 
-- **Jogo novo:** uma linha em `dominio/catalogo.py`. Para o site acompanhar, ponha o id num grupo de `GRUPOS` em `ferramentas/gerar_site.py` e rode `python ferramentas/gerar_site.py`; o `tests/test_site.py` falha se faltar. O mesmo script atualiza a versão do instalador nos comandos de conferência e a Content-Security-Policy da página (hash de cada `<script>`): depois de editar um script do site, rode-o de novo.
+- **Jogo novo:** uma linha em `dominio/catalogo.py` (fora do RE Engine, com `pastas_de_mod` e, se for o caso, `subpasta_executavel`). Para o site acompanhar, ponha o id num grupo de `GRUPOS` em `ferramentas/gerar_site.py` e rode `python ferramentas/gerar_site.py`; o `tests/test_site.py` falha se faltar. O mesmo script atualiza a versão do instalador nos comandos de conferência e a Content-Security-Policy da página (hash de cada `<script>`): depois de editar um script do site, rode-o de novo.
 - **Checagem nova:** `_checar_x(ctx)` em `nucleo/verificador.py`, em `CHECAGENS`; se corrigível, trate em `corrigir`.
 - **Aba nova:** `ui/paginas/x.py` herdando de `Pagina`, com `titulo = marcar("...")`, e registrada em `ui/janela.py`.
 - **Formato de pacote novo:** `nucleo/leitor_pacote.py`, que devolve sempre `Pacote` e `Addon`.

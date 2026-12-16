@@ -34,9 +34,12 @@ def test_previa_le_so_os_pacotes_que_usa(mm, jogo, tmp_path, monkeypatch):
     chaves = _importar_varios(mm, jogo, tmp_path, 8)
     lidos: list[str] = []
     ler_real = leitor_pacote.ler
-    monkeypatch.setattr(
-        leitor_pacote, "ler", lambda pasta, pid, nome=None: (lidos.append(pid), ler_real(pasta, pid, nome))[1]
-    )
+
+    def ler_contando(pasta, pid, nome=None, **kw):
+        lidos.append(pid)
+        return ler_real(pasta, pid, nome, **kw)
+
+    monkeypatch.setattr(leitor_pacote, "ler", ler_contando)
     plano = mm.prever(jogo, chaves[:3], [])
     assert not plano.impedimentos
     assert sorted(lidos) == ["mod0", "mod1", "mod2"]

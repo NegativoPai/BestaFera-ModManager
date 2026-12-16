@@ -120,7 +120,7 @@ def _checar_loose(ctx: _Contexto) -> Verificacao | None:
 
 
 def _checar_atualizacao(ctx: _Contexto) -> Verificacao | None:
-    exe = ctx.jogo.pasta / ctx.jogo.definicao.executaveis[0]
+    exe = ctx.jogo.executavel
     if not exe.exists() or not ctx.estado.hash_executavel:
         return None
     if _assinatura(exe) == ctx.estado.assinatura_executavel or fs.hash_arquivo(exe) == ctx.estado.hash_executavel:
@@ -222,7 +222,7 @@ class Verificador:
     # ---- versão do executável -----------------------------------------------
     def _sincronizar_assinatura(self, jogo: JogoInstalado, estado: EstadoJogo) -> None:
         """Exe com data nova mas mesmo conteúdo: guarda a data nova para não recalcular sempre."""
-        exe = jogo.pasta / jogo.definicao.executaveis[0]
+        exe = jogo.executavel
         mudou_data = exe.exists() and estado.hash_executavel and _assinatura(exe) != estado.assinatura_executavel
         if mudou_data and fs.hash_arquivo(exe) == estado.hash_executavel:
             estado.assinatura_executavel = _assinatura(exe)
@@ -233,7 +233,7 @@ class Verificador:
             self._registrar_versao(jogo, estado)
 
     def _registrar_versao(self, jogo: JogoInstalado, estado: EstadoJogo) -> None:
-        exe = jogo.pasta / jogo.definicao.executaveis[0]
+        exe = jogo.executavel
         if exe.exists():
             estado.hash_executavel = fs.hash_arquivo(exe)
             estado.assinatura_executavel = _assinatura(exe)

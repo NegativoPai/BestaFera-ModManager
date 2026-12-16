@@ -5,6 +5,9 @@ Pacote com modinfo.ini: cada pasta que tem um `modinfo.ini` é um addon. Os arqu
 Sem modinfo.ini, o pacote inteiro vira um addon, desde que a raiz (ou a única
 subpasta) tenha cara de raiz de jogo.
 
+As regras de pasta dependem do jogo (`seguranca.regras_do_jogo`): quem lê o pacote passa as
+regras do jogo da biblioteca; sem elas valem as do RE Engine.
+
 Segurança (regras em `dominio/seguranca.py`): extração com limites contra zip bomba,
 pasta com link simbólico recusada, programa do Windows ou arquivo fora da lista na
 raiz do jogo recusam o pacote inteiro, documentação solta na raiz é ignorada.
@@ -30,7 +33,6 @@ from ..infra.arquivos import e_link, gravar_json_atomico, juntar_seguro, ler_jso
 MODINFO = "modinfo.ini"
 METADADOS = ".bf_pacote.json"  # gravado pelo Mod Manager na importação (nome original)
 IGNORAR = {"desktop.ini", "thumbs.db", ".ds_store", METADADOS}
-MARCAS_RAIZ_JOGO = ("reframework", "natives", "dinput8.dll")
 _EXT_CAPA = (".jpg", ".jpeg", ".png")
 
 
@@ -55,6 +57,7 @@ def importar(
     nome: str | None = None,
     validar: Validador | None = None,
     id_existente: Callable[[Pacote, str], str | None] | None = None,
+    regras: seguranca.Regras = seguranca.REGRAS_RE_ENGINE,
 ) -> Pacote:
     """Copia/extrai o pacote para a biblioteca e devolve o Pacote lido de lá.
 
@@ -78,9 +81,9 @@ def importar(
         else:
             raise PacoteInvalidoErro(t("Formato não suportado: use .zip ou uma pasta ({nome}).", nome=origem.name))
         _recusar_programas(temporario)
-        provisorio = ler(temporario, "tmp", nome=exibir)
+        provisorio = ler(temporario, "tmp", nome=exibir, regras=regras)
         pacote_id = pacote_id or (id_existente and id_existente(provisorio, nome)) or _id_do_pacote(provisorio, nome)
-        pacote = ler(temporario, pacote_id, nome=exibir)
+        pacote = ler(temporario, pacote_id, nome=exibir, regras=regras)
         if validar:
             validar(pacote)
     except BaseException:
@@ -97,7 +100,7 @@ def importar(
         destino.rename(antigo)  # troca em dois passos: nunca fica sem nenhuma cópia
     temporario.rename(destino)
     shutil.rmtree(antigo, ignore_errors=True)
-    return ler(destino, pacote_id)
+    return ler(destino, pacote_id, regras=regras)
 
 
 # Nome de arquivo do Nexus Mods: "<nome>-<id do mod>-<versão em partes>-<data unix>",
@@ -150,14 +153,16 @@ def _id_do_pacote(pacote: Pacote, nome_arquivo: str) -> str:
     return slug(nome_arquivo)
 
 
-def ler(pasta: Path, pacote_id: str, nome: str | None = None) -> Pacote:
+def ler(
+    pasta: Path, pacote_id: str, nome: str | None = None, regras: seguranca.Regras = seguranca.REGRAS_RE_ENGINE
+) -> Pacote:
     """Lê um pacote já extraido. O nome vem do argumento ou dos metadados da importação."""
     nome = nome or ler_json(pasta / METADADOS, {}).get("nome")
     raizes = sorted(p.parent for p in pasta.rglob("*") if p.is_file() and p.name.lower() == MODINFO)
     if raizes:
-        addons = tuple(_addon_com_modinfo(raiz, pasta) for raiz in raizes)
+        addons = tuple(_addon_com_modinfo(raiz, pasta, regras) for raiz in raizes)
     else:
-        addons = (_addon_solto(pasta, nome or pacote_id),)
+        addons = (_addon_solto(pasta, nome or pacote_id, regras),)
     ids = [a.id for a in addons]
     if len(ids) != len(set(ids)):
         raise PacoteInvalidoErro(t("O pacote tem dois addons com o mesmo nome de pasta."))
@@ -289,8 +294,8 @@ def ler_modinfo(caminho: Path) -> dict[str, str]:
     return dados
 
 
-def _arquivos_do_addon(raiz: Path, excluir: set[Path]) -> tuple[str, ...]:
-    arquivos, recusados = [], []
+def _arquivos_do_addon(raiz: Path, excluir: set[Path], regras: seguranca.Regras) -> tuple[str, ...]:
+    arquivos, recusados, fora = [], [], []
     todos = sorted(raiz.rglob("*"))
     # Pastas de addons aninhados, tiradas da mesma varredura: antes, cada arquivo perguntava
     # ao disco se havia modinfo.ini em cada pasta acima dele (centenas de milhares de consultas).
@@ -301,18 +306,29 @@ def _arquivos_do_addon(raiz: Path, excluir: set[Path]) -> tuple[str, ...]:
         if _dentro_de(p, raiz, aninhados):
             continue  # pertence a um addon aninhado
         rel = normalizar_relativo(p.relative_to(raiz).as_posix())
-        categoria = seguranca.classificar(rel)
+        categoria = seguranca.classificar(rel, regras)
         if categoria in (seguranca.Categoria.BLOQUEADO, seguranca.Categoria.RAIZ_PROIBIDA):
             recusados.append(rel)
+        elif categoria == seguranca.Categoria.FORA_DA_PASTA_DE_MOD:
+            fora.append(rel)
         elif categoria != seguranca.Categoria.DOC:
             arquivos.append(rel)
-    _rejeitar_pak(arquivos + recusados)  # .pak solto tem mensagem própria, mais útil
+    if regras.avisa_pak_solto:
+        _rejeitar_pak(arquivos + recusados)  # .pak solto tem mensagem própria, mais útil
     if recusados:
         raise PacoteBloqueadoErro(
             t(
                 "Pacote recusado por segurança: tem programas ou scripts do Windows, ou arquivos que "
                 "iriam soltos na raiz do jogo: {lista}",
                 lista=", ".join(recusados[:5]) + (" ..." if len(recusados) > 5 else ""),
+            )
+        )
+    if fora:
+        raise PacoteBloqueadoErro(
+            t(
+                "Pacote recusado: tem arquivos fora das pastas de mod deste jogo ({pastas}): {lista}",
+                pastas=", ".join(regras.pastas_de_mod),
+                lista=", ".join(fora[:5]) + (" ..." if len(fora) > 5 else ""),
             )
         )
     if not arquivos:
@@ -350,7 +366,7 @@ def _capa(raiz: Path, info: dict[str, str]) -> Path | None:
     return None
 
 
-def _addon_com_modinfo(raiz: Path, pasta_pacote: Path) -> Addon:
+def _addon_com_modinfo(raiz: Path, pasta_pacote: Path, regras: seguranca.Regras) -> Addon:
     info = ler_modinfo(raiz / MODINFO)
     capa = _capa(raiz, info)
     excluir = {raiz / MODINFO} | ({capa} if capa else set())
@@ -359,7 +375,7 @@ def _addon_com_modinfo(raiz: Path, pasta_pacote: Path) -> Addon:
         id=slug(rel if rel != "." else info.get("name", "addon")),
         nome=info.get("name") or raiz.name,
         pasta_origem=raiz,
-        arquivos=_arquivos_do_addon(raiz, excluir),
+        arquivos=_arquivos_do_addon(raiz, excluir, regras),
         autor=info.get("author", ""),
         versao=info.get("version", ""),
         descricao=info.get("description", ""),
@@ -368,27 +384,34 @@ def _addon_com_modinfo(raiz: Path, pasta_pacote: Path) -> Addon:
     )
 
 
-def _addon_solto(pasta: Path, nome: str) -> Addon:
-    raiz = _achar_raiz_jogo(pasta)
+def _addon_solto(pasta: Path, nome: str, regras: seguranca.Regras) -> Addon:
+    raiz = _achar_raiz_jogo(pasta, regras)
     return Addon(
         id=slug(nome),
         nome=nome,
         pasta_origem=raiz,
-        arquivos=_arquivos_do_addon(raiz, set()),
+        arquivos=_arquivos_do_addon(raiz, set(), regras),
     )
 
 
-def _achar_raiz_jogo(pasta: Path) -> Path:
+def _achar_raiz_jogo(pasta: Path, regras: seguranca.Regras) -> Path:
     atual = pasta
     for _ in range(3):  # aceita até 3 pastas "embrulhando" o conteúdo
         nomes = {p.name.lower() for p in atual.iterdir()}
-        if any(m in nomes for m in MARCAS_RAIZ_JOGO):
+        if any(m in nomes for m in regras.marcas_raiz):
             return atual
         subpastas = [p for p in atual.iterdir() if p.is_dir()]
         arquivos = [p for p in atual.iterdir() if p.is_file() and p.name.lower() not in IGNORAR]
         if len(subpastas) != 1 or arquivos:
             break
         atual = subpastas[0]
+    if regras.pastas_de_mod:
+        raise PacoteInvalidoErro(
+            t(
+                "Não reconheci o pacote: não achei as pastas de mod deste jogo ({pastas}).",
+                pastas=", ".join(regras.pastas_de_mod),
+            )
+        )
     raise PacoteInvalidoErro(
         t("Não reconheci o pacote: falta o modinfo.ini e não achei as pastas reframework/ nem natives/.")
     )

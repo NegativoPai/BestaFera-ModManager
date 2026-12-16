@@ -6,6 +6,7 @@ sem rodar o script, editar a lista à mão ou deixar um jogo novo sem grupo.
 
 import importlib.util
 import re
+from dataclasses import replace
 from html.parser import HTMLParser
 from pathlib import Path
 
@@ -68,14 +69,14 @@ def test_grupos_traduzidos_nos_tres_idiomas():
 
 
 def test_jogo_sem_grupo_quebra_a_geracao(monkeypatch):
-    novo = catalogo.JOGOS[0].__class__("jogo_novo", "Jogo Novo", ("novo.exe",), None)
+    novo = replace(catalogo.JOGOS[0], id="jogo_novo", nome="Jogo Novo", executaveis=("novo.exe",), steam_appid=None)
     monkeypatch.setattr(gerar_site, "JOGOS", (*catalogo.JOGOS, novo))
     with pytest.raises(SystemExit, match="sem grupo"):
         gerar_site.gerar_trecho()
 
 
 def test_nome_com_html_nao_vira_html(monkeypatch):
-    perigoso = catalogo.JOGOS[0].__class__("re2", '<img src=x onerror="alert(1)"> & Co', ("re2.exe",), None)
+    perigoso = replace(catalogo.JOGOS[0], nome='<img src=x onerror="alert(1)"> & Co')
     monkeypatch.setattr(gerar_site, "JOGOS", (perigoso, *catalogo.JOGOS[1:]))
     trecho = gerar_site.gerar_trecho()
     assert "<img" not in trecho and 'onerror="' not in trecho

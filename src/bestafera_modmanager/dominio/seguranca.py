@@ -10,12 +10,19 @@ Por que cada lista existe:
   plugins), mas o usuário precisa ver e confirmar.
 - RAIZ_PERMITIDA: a raiz do jogo tem o executável, os .pak e as DLLs da loja. Um mod
   só pode gravar ali os arquivos conhecidos do REFramework; o resto vai em pastas.
+- Regras por motor: as listas acima são do RE Engine. Jogos de outros motores não têm
+  carregador conhecido, então lá a regra é mais fechada: nada na raiz, nenhuma DLL e só as
+  pastas de mod do catálogo (`DefinicaoJogo.pastas_de_mod`). Abrir uma exceção exige uma
+  regra nova aqui, com teste; nunca uma exceção global.
 """
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from enum import Enum
 from pathlib import PurePosixPath
+
+from .modelos import DefinicaoJogo, Motor
 
 EXTENSOES_BLOQUEADAS = frozenset(
     {
@@ -94,19 +101,61 @@ class Categoria(str, Enum):
     DOC = "doc"  # documentação solta na raiz: ignorada
     BLOQUEADO = "bloqueado"  # programa/script do Windows: nunca instala
     RAIZ_PROIBIDA = "raiz_proibida"  # arquivo solto na raiz fora da lista
+    FORA_DA_PASTA_DE_MOD = "fora_da_pasta_de_mod"  # outro motor: fora das pastas de mod do jogo
 
 
-def classificar(rel: str) -> Categoria:
+@dataclass(frozen=True)
+class Regras:
+    """O que um mod pode gravar num jogo. Uma por motor (no RE Engine) ou por jogo (nos outros,
+    porque as pastas de mod mudam de jogo para jogo)."""
+
+    raiz_permitida: frozenset[str]  # arquivos que podem ir soltos na raiz do jogo
+    pastas_de_dll: tuple[str, ...]  # onde DLL/ASI é aceita (com prévia reforçada); vazio = nunca
+    marcas_raiz: tuple[str, ...]  # nomes que mostram que uma pasta do pacote é a raiz do jogo
+    # Vazio = qualquer pasta (RE Engine). Preenchido = todo arquivo tem de estar dentro de uma delas.
+    pastas_de_mod: tuple[str, ...] = ()
+    # Só o RE Engine: .pak solto na raiz é mod de "pak patch", que este app não instala.
+    avisa_pak_solto: bool = False
+
+
+REGRAS_RE_ENGINE = Regras(
+    raiz_permitida=RAIZ_PERMITIDA,
+    pastas_de_dll=_PASTAS_DE_DLL,
+    marcas_raiz=("reframework", "natives", CARREGADOR),
+    avisa_pak_solto=True,
+)
+
+
+def regras_do_jogo(definicao: DefinicaoJogo) -> Regras:
+    """Regras de um jogo do catálogo. Fora do RE Engine: nada na raiz, nenhuma DLL (os
+    carregadores desses jogos, como CET e UE4SS, ainda não têm regra própria) e só as pastas
+    de mod do catálogo."""
+    if definicao.motor == Motor.RE_ENGINE:
+        return REGRAS_RE_ENGINE
+    marcas = tuple(dict.fromkeys(p.split("/", 1)[0] for p in definicao.pastas_de_mod))
+    return Regras(
+        raiz_permitida=frozenset(),
+        pastas_de_dll=(),
+        marcas_raiz=marcas,
+        pastas_de_mod=definicao.pastas_de_mod,
+    )
+
+
+def classificar(rel: str, regras: Regras = REGRAS_RE_ENGINE) -> Categoria:
     """Categoria de um arquivo do pacote, pelo caminho relativo à raiz do jogo."""
     caminho = PurePosixPath(rel.lower())
     ext = caminho.suffix
     if ext in EXTENSOES_BLOQUEADAS:
         return Categoria.BLOQUEADO
     na_raiz = len(caminho.parts) == 1
-    if na_raiz and caminho.name not in RAIZ_PERMITIDA:
+    if na_raiz and caminho.name not in regras.raiz_permitida:
         return Categoria.DOC if ext in _DOC_NA_RAIZ else Categoria.RAIZ_PROIBIDA
+    if regras.pastas_de_mod and not na_raiz and not str(caminho).startswith(regras.pastas_de_mod):
+        # Recusa até .ini e .txt: num desses jogos, um .ini fora da pasta de mod pode ser ajuste
+        # do motor (ex.: engine/config/), e ignorar em silêncio deixaria o mod pela metade.
+        return Categoria.FORA_DA_PASTA_DE_MOD
     if ext in EXTENSOES_NATIVAS:
-        lugar_certo = na_raiz or str(caminho).startswith(_PASTAS_DE_DLL)
+        lugar_certo = na_raiz or str(caminho).startswith(regras.pastas_de_dll)
         return Categoria.NATIVO if lugar_certo else Categoria.BLOQUEADO
     if ext in EXTENSOES_SCRIPT:
         return Categoria.SCRIPT
