@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import logging
 import shutil
+import threading
 import time
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field, replace
@@ -17,7 +18,7 @@ from pathlib import Path
 
 from . import __version__
 from .dominio import seguranca
-from .dominio.erros import ModManagerErro
+from .dominio.erros import CanceladoErro, ModManagerErro
 from .dominio.modelos import (
     Addon,
     Configuracao,
@@ -46,6 +47,8 @@ from .nucleo import (
     reframework,
 )
 from .nucleo.analise import AnaliseAddon
+from .nucleo.andamento import NULO as andamento_nulo
+from .nucleo.andamento import Andamento
 from .nucleo.atualizacoes import NovaVersao
 from .nucleo.biblioteca import Biblioteca, MudancaAddon, ResultadoImportacao
 from .nucleo.categorias import Categoria
@@ -158,14 +161,35 @@ class ResultadoLote:
 
     importados: list[ResultadoImportacao] = field(default_factory=list)
     falhas: list[FalhaImportacao] = field(default_factory=list)
+    cancelado_em: str = ""  # item que estava entrando quando o usuário cancelou (não ficou nada dele)
+    nao_tentados: int = 0  # itens que nem começaram por causa do cancelamento
 
     @property
     def total(self) -> int:
         return len(self.importados) + len(self.falhas)
 
+    @property
+    def cancelado(self) -> bool:
+        return bool(self.cancelado_em or self.nao_tentados)
+
     def resumo(self, limite: int = 12) -> str:
         """Texto simples (nunca HTML: nomes de arquivo e de mod vêm de terceiros)."""
-        linhas = [
+        linhas = []
+        if self.cancelado:
+            linhas.append(t("Importação cancelada."))
+            if self.cancelado_em:
+                linhas.append(t("{nome} estava entrando e não ficou na biblioteca.", nome=self.cancelado_em))
+            if self.nao_tentados:
+                linhas.append(
+                    tn(
+                        "{n} mod nem começou.",
+                        "{n} mods nem começaram.",
+                        self.nao_tentados,
+                        n=self.nao_tentados,
+                    )
+                )
+            linhas.append("")
+        linhas.append(
             tn(
                 "{ok} de {total} mod importado.",
                 "{ok} de {total} mods importados.",
@@ -173,7 +197,7 @@ class ResultadoLote:
                 ok=len(self.importados),
                 total=self.total,
             )
-        ]
+        )
         if self.importados:
             linhas.append(t("Marque os addons e clique em Revisar e aplicar."))
         if self.falhas:
@@ -391,9 +415,12 @@ class ModManager:
     def importar(self, jogo: JogoInstalado, origem: Path) -> Pacote:
         return self.importar_com_novidades(jogo, origem).pacote
 
-    def importar_com_novidades(self, jogo: JogoInstalado, origem: Path) -> ResultadoImportacao:
-        """Importa para a biblioteca. Se for versão nova de um pacote que já estava lá, diz o que muda."""
-        resultado = self._biblioteca.importar_com_novidades(jogo, origem)
+    def importar_com_novidades(
+        self, jogo: JogoInstalado, origem: Path, andamento: Andamento = andamento_nulo
+    ) -> ResultadoImportacao:
+        """Importa para a biblioteca. Se for versão nova de um pacote que já estava lá, diz o que muda.
+        `andamento` recebe o progresso da extração e pode cancelar antes de a biblioteca mudar."""
+        resultado = self._biblioteca.importar_com_novidades(jogo, origem, andamento=andamento)
         pacote = resultado.pacote
         sha = fs.hash_arquivo(origem) if origem.is_file() else ""
         self._registrar(
@@ -418,19 +445,31 @@ class ModManager:
         jogo: JogoInstalado,
         origens: Sequence[Path],
         progresso: Callable[[int, int, str], None] | None = None,
+        cancelar: threading.Event | None = None,
     ) -> ResultadoLote:
         """Importa um de cada vez, na ordem recebida. Um pacote recusado (script do Windows, zip
-        quebrado, formato errado...) entra em `falhas` com o motivo e o lote continua: cada
+        quebrado, mod de outro jogo...) entra em `falhas` com o motivo e o lote continua: cada
         importação já é tudo-ou-nada sozinha, então um item recusado não deixa resto na
         biblioteca nem mexe nos outros.
 
-        `progresso(feito, total, nome)` é chamado antes de cada item e uma vez no fim."""
+        `progresso(feito, total, texto)`: `feito`/`total` medem o lote inteiro (em milésimos de
+        item, contando os bytes extraídos do item atual) e `texto` é o que a tela mostra
+        ("nome.zip (3 de 10)"). `cancelar` ligado para o item atual sem deixar nada dele e não
+        começa os seguintes; os que já entraram ficam."""
         unicas = list(dict.fromkeys(origens))  # o mesmo arquivo arrastado duas vezes conta uma
         lote = ResultadoLote()
-        total = len(unicas)
-        for feito, origem in enumerate(unicas):
-            if progresso:
-                progresso(feito, total, origem.name)
+        n = len(unicas)
+        for i, origem in enumerate(unicas):
+            texto = origem.name if n == 1 else t("{nome} ({atual} de {total})", nome=origem.name, atual=i + 1, total=n)
+
+            def avisar(feito: int, total: int, i: int = i, texto: str = texto) -> None:
+                if progresso:
+                    progresso(i * 1000 + (feito * 1000 // total if total else 0), n * 1000, texto)
+
+            if cancelar is not None and cancelar.is_set():
+                lote.nao_tentados = n - i
+                break
+            avisar(0, 0)
             if origem.is_file() and origem.suffix.lower() != ".zip":
                 # Só .zip ou pasta: um .exe autoextraível também "é zip" para o Python e não deve entrar.
                 lote.falhas.append(
@@ -440,7 +479,11 @@ class ModManager:
                 )
                 continue
             try:
-                lote.importados.append(self.importar_com_novidades(jogo, origem))
+                lote.importados.append(self.importar_com_novidades(jogo, origem, Andamento(cancelar, avisar)))
+            except CanceladoErro:
+                lote.cancelado_em = origem.name
+                lote.nao_tentados = n - i - 1
+                break
             except ModManagerErro as e:
                 lote.falhas.append(FalhaImportacao(origem.name, str(e)))
             except Exception as e:  # zip corrompido, disco, permissão: registra e segue com os outros
@@ -454,8 +497,10 @@ class ModManager:
                         ),
                     )
                 )
-        if progresso:
-            progresso(total, total, "")
+        if lote.cancelado:
+            log.info("importacao cancelada em %s; %d nao tentados", lote.cancelado_em or "-", lote.nao_tentados)
+        elif progresso:
+            progresso(n * 1000, n * 1000, "")
         return lote
 
     def conferir_arquivos(
