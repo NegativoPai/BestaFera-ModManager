@@ -17,8 +17,8 @@ O que faz, nesta ordem, parando no primeiro problema:
 
 A chave privada não é decifrada por este script: quem pede a senha e assina é o ssh-keygen. Ela é
 copiada (cifrada, como está) para uma pasta temporária do usuário só durante a assinatura, porque
-pendrive em FAT32/exFAT não tem permissões e o ssh-keygen do Windows recusa a chave lá. Na cópia, o
-icacls tira a herança da pasta e deixa permissão só para o seu usuário (pelo SID).
+pendrive em FAT32/exFAT não tem permissões e o ssh-keygen do Windows recusa a chave lá. Na cópia, a
+permissão é trocada inteira por uma entrada só, a do seu usuário (pelo SID), e conferida.
 Comandos rodam sem shell, com a lista de argumentos, e a tag é conferida antes de virar argumento.
 """
 
@@ -87,20 +87,94 @@ def sid_do_usuario(executar: Executar = _executar) -> str:
     return sid
 
 
-def restringir_ao_usuario(
-    arquivo: Path, executar: Executar = _executar, rodar: Rodar | None = None, sistema: str = os.name
-) -> None:
-    """Deixa a cópia da chave legível só pelo usuário, como o ssh-keygen do Windows exige.
+AplicarDacl = Callable[[Path, str], str]
 
-    A pasta temporária pode herdar entradas que o OpenSSH recusa (por exemplo "DIREITOS DO
-    PROPRIETÁRIO", S-1-3-4). O icacls tira toda herança e deixa uma entrada só: o próprio usuário,
-    pelo SID (não depende do nome nem do idioma do Windows).
+
+def _aplicar_dacl_windows(arquivo: Path, sddl: str) -> str:
+    """Troca a DACL inteira do arquivo pela do SDDL (protegida, sem herança) e devolve a que ficou.
+
+    API do Windows direto (advapi32, via ctypes): o icacls só acrescenta ou tira entradas, e a
+    pasta temporária pode deixar entradas explícitas (como "DIREITOS DO PROPRIETÁRIO") no arquivo.
+    """
+    import ctypes
+    from ctypes import wintypes
+
+    advapi32 = ctypes.WinDLL("advapi32", use_last_error=True)
+    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    para_sd = advapi32.ConvertStringSecurityDescriptorToSecurityDescriptorW
+    para_sd.argtypes = [wintypes.LPCWSTR, wintypes.DWORD, ctypes.POINTER(ctypes.c_void_p), ctypes.c_void_p]
+    para_sd.restype = wintypes.BOOL
+    pegar_dacl = advapi32.GetSecurityDescriptorDacl
+    pegar_dacl.argtypes = [ctypes.c_void_p, ctypes.POINTER(wintypes.BOOL), ctypes.POINTER(ctypes.c_void_p),
+                           ctypes.POINTER(wintypes.BOOL)]  # fmt: skip
+    pegar_dacl.restype = wintypes.BOOL
+    gravar = advapi32.SetNamedSecurityInfoW
+    gravar.argtypes = [wintypes.LPWSTR, ctypes.c_int, wintypes.DWORD, ctypes.c_void_p, ctypes.c_void_p,
+                       ctypes.c_void_p, ctypes.c_void_p]  # fmt: skip
+    gravar.restype = wintypes.DWORD
+    ler = advapi32.GetNamedSecurityInfoW
+    ler.argtypes = [wintypes.LPCWSTR, ctypes.c_int, wintypes.DWORD, ctypes.c_void_p, ctypes.c_void_p,
+                    ctypes.c_void_p, ctypes.c_void_p, ctypes.POINTER(ctypes.c_void_p)]  # fmt: skip
+    ler.restype = wintypes.DWORD
+    para_texto = advapi32.ConvertSecurityDescriptorToStringSecurityDescriptorW
+    para_texto.argtypes = [ctypes.c_void_p, wintypes.DWORD, wintypes.DWORD, ctypes.POINTER(wintypes.LPWSTR),
+                           ctypes.c_void_p]  # fmt: skip
+    para_texto.restype = wintypes.BOOL
+    kernel32.LocalFree.argtypes = [ctypes.c_void_p]
+    kernel32.LocalFree.restype = ctypes.c_void_p
+
+    se_file_object, dacl_info, protegida = 1, 0x4, 0x80000000
+    sd = ctypes.c_void_p()
+    if not para_sd(sddl, 1, ctypes.byref(sd), None):
+        raise ctypes.WinError(ctypes.get_last_error())
+    try:
+        presente, padrao, dacl = wintypes.BOOL(), wintypes.BOOL(), ctypes.c_void_p()
+        if not pegar_dacl(sd, ctypes.byref(presente), ctypes.byref(dacl), ctypes.byref(padrao)) or not presente:
+            raise ctypes.WinError(ctypes.get_last_error())
+        erro = gravar(str(arquivo), se_file_object, dacl_info | protegida, None, None, dacl, None)
+        if erro:
+            raise ctypes.WinError(erro)
+    finally:
+        kernel32.LocalFree(sd)
+
+    lido = ctypes.c_void_p()
+    erro = ler(str(arquivo), se_file_object, dacl_info, None, None, None, None, ctypes.byref(lido))
+    if erro:
+        raise ctypes.WinError(erro)
+    try:
+        texto = wintypes.LPWSTR()
+        if not para_texto(lido, 1, dacl_info, ctypes.byref(texto), None):
+            raise ctypes.WinError(ctypes.get_last_error())
+        try:
+            return texto.value or ""
+        finally:
+            kernel32.LocalFree(texto)
+    finally:
+        kernel32.LocalFree(lido)
+
+
+def restringir_ao_usuario(
+    arquivo: Path,
+    executar: Executar = _executar,
+    aplicar_dacl: AplicarDacl | None = None,
+    sistema: str = os.name,
+) -> None:
+    """Deixa a cópia da chave acessível só pelo usuário, como o ssh-keygen do Windows exige.
+
+    A pasta temporária pode passar entradas que o OpenSSH recusa (por exemplo "DIREITOS DO
+    PROPRIETÁRIO", S-1-3-4). A DACL do arquivo é trocada inteira por uma só entrada, protegida
+    (sem herança): o próprio usuário, pelo SID (não depende do nome nem do idioma do Windows).
+    Depois ela é lida de volta e conferida; se não for exatamente essa, nada é assinado.
     """
     if sistema != "nt":
         arquivo.chmod(0o600)
         return
     sid = sid_do_usuario(executar)
-    (rodar or _rodar)([sistema32("icacls.exe"), str(arquivo), "/inheritance:r", "/grant:r", "*%s:(F)" % sid])
+    esperada = "D:P(A;;FA;;;%s)" % sid
+    print("  > permissão da cópia da chave só para o seu usuário (%s)" % sid)
+    ficou = (aplicar_dacl or _aplicar_dacl_windows)(arquivo, esperada)
+    if ficou != esperada:
+        raise Recusado("A permissão da cópia da chave não ficou só para o seu usuário (ficou %r)." % ficou)
 
 
 def _rodar(argumentos: Sequence[str]) -> None:
@@ -206,7 +280,7 @@ def assinar(
     sig = pasta / atualizacoes.ASSINATURA
     print("4/6 assinando (o ssh-keygen pede a senha da chave)")
     # Pendrive em FAT32/exFAT não guarda permissões, e o ssh-keygen recusa chave "aberta para todos".
-    # Uma cópia vai para uma pasta temporária do usuário, com permissão só para ele (icacls), é usada
+    # Uma cópia vai para uma pasta temporária do usuário, com permissão só para ele, é usada
     # só para assinar e é apagada logo depois, dê certo ou não. A chave continua com senha.
     copia = pasta / "chave"
     copia.mkdir()

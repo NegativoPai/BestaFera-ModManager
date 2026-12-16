@@ -245,19 +245,33 @@ def test_sid_estranho_recusa(saida):
         ferramenta.sid_do_usuario(lambda argumentos: saida)
 
 
-def test_restringir_no_windows_usa_icacls_pelo_sid(tmp_path):
+def _restringir_nt(tmp_path, devolve=None):
     arquivo = tmp_path / "release_ed25519"
     arquivo.write_text("x")
-    comandos = []
+    pedidos = []
+
+    def aplicar(caminho, sddl):
+        pedidos.append((caminho, sddl))
+        return sddl if devolve is None else devolve
+
     ferramenta.restringir_ao_usuario(
-        arquivo,
-        executar=lambda argumentos: b'"pc\\joaom","S-1-5-21-9-8-7-1001"',
-        rodar=comandos.append,
-        sistema="nt",
+        arquivo, executar=lambda argumentos: b'"pc\\joaom","S-1-5-21-9-8-7-1001"', aplicar_dacl=aplicar, sistema="nt"
     )
-    icacls = comandos[0]
-    assert icacls[0].endswith("icacls.exe") and ("System32" in icacls[0])
-    assert icacls[1:] == [str(arquivo), "/inheritance:r", "/grant:r", "*S-1-5-21-9-8-7-1001:(F)"]
+    return arquivo, pedidos
+
+
+def test_restringir_no_windows_troca_a_dacl_inteira_pelo_sid(tmp_path):
+    arquivo, pedidos = _restringir_nt(tmp_path)
+    # P = protegida (sem herança); uma entrada só: acesso total para o SID do usuário
+    assert pedidos == [(arquivo, "D:P(A;;FA;;;S-1-5-21-9-8-7-1001)")]
+
+
+@pytest.mark.parametrize(
+    "ficou", ["D:P(A;;FA;;;S-1-5-21-9-8-7-1001)(A;;FA;;;OW)", "D:(A;;FA;;;S-1-5-21-9-8-7-1001)", ""]
+)
+def test_restringir_recusa_se_a_dacl_nao_ficou_exata(tmp_path, ficou):
+    with pytest.raises(ferramenta.Recusado, match="permissão"):
+        _restringir_nt(tmp_path, devolve=ficou)
 
 
 @pytest.mark.skipif(sys.platform != "win32", reason="só no Windows")
@@ -273,17 +287,6 @@ def test_ssh_keygen_do_windows_aceita_a_copia_restringida(tmp_path):
     copia.parent.mkdir(parents=True)
     shutil.copyfile(origem, copia)
     ferramenta.restringir_ao_usuario(copia)
-    for alvo_acl in (copia, copia.parent, tmp_path):  # DIAGNOSTICO: sai do teste depois
-        print(
-            subprocess.run([ferramenta.sistema32("icacls.exe"), str(alvo_acl)], capture_output=True, text=True).stdout
-        )
-        print(
-            subprocess.run(
-                ["powershell", "-NoProfile", "-Command", "(Get-Acl -LiteralPath '%s').Sddl" % alvo_acl],
-                capture_output=True,
-                text=True,
-            ).stdout
-        )
     alvo = tmp_path / "temp" / "SHA256SUMS.txt"
     alvo.write_bytes(b"abc  arquivo\n")
     subprocess.run([keygen, "-Y", "sign", "-f", str(copia), "-n", "teste", str(alvo)], check=True)
