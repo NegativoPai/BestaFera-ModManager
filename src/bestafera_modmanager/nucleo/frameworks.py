@@ -300,12 +300,16 @@ def faltando_para_mods(jogo: JogoInstalado, estado: EstadoJogo) -> list[tuple[Fr
 def ultima_versao(fw: Framework, abrir: rede.Abrir | None = None) -> Download:
     """O zip da release mais recente. Exige um único zip com o nome esperado e com SHA-256 publicado."""
     release = rede.baixar_json(_API_ULTIMA % fw.repositorio, abrir)
+    if not isinstance(release, dict) or not isinstance(release.get("assets", []), list):
+        # resposta fora do formato da API (erro, limite de uso): erro de rede legível, não AttributeError
+        raise RedeErro(t("O GitHub respondeu num formato inesperado. Tente de novo mais tarde."))
     tag = str(release.get("tag_name") or "")
-    padrao = re.compile(fw.asset)
-    assets = [a for a in release.get("assets", []) if isinstance(a, dict) and padrao.match(str(a.get("name", "")))]
+    todos = [a for a in release.get("assets", []) if isinstance(a, dict)]
+    # fullmatch: com match e "$", um nome terminado em "\n" passaria
+    assets = [a for a in todos if re.fullmatch(fw.asset, str(a.get("name", "")))]
     if len(assets) != 1:
         # Os nomes ajudam a ver se o projeto mudou o padrão (o mapa daqui precisa ser revisto).
-        nomes = [str(a.get("name", ""))[:80] for a in release.get("assets", []) if isinstance(a, dict)]
+        nomes = [str(a.get("name", ""))[:80] for a in todos]
         raise RedeErro(
             t(
                 "A release {versao} de github.com/{repo} não tem o zip esperado. Arquivos da release: {lista}",
@@ -328,7 +332,7 @@ def ultima_versao(fw: Framework, abrir: rede.Abrir | None = None) -> Download:
     return Download(
         nome=str(asset.get("name", "")),
         url=str(asset.get("browser_download_url", "")),
-        tamanho=int(asset.get("size") or 0),
+        tamanho=asset["size"] if isinstance(asset.get("size"), int) else 0,  # 0 é recusado em validar_download
         repositorio=fw.repositorio,
         versao=tag,
         sha256=digest[7:].lower(),
@@ -345,7 +349,7 @@ def validar_download(fw: Framework, download: Download) -> None:
     if (
         download.repositorio != fw.repositorio
         or not caminho.startswith("/%s/releases/download/" % fw.repositorio.lower())
-        or not re.match(fw.asset, download.nome)
+        or not re.fullmatch(fw.asset, download.nome)
         or not download.sha256
         or not 0 < download.tamanho <= TETO_DOWNLOAD
     ):

@@ -50,6 +50,8 @@ TEXTOS: dict[str, str] = {
         "La carpeta tiene un acceso directo del sistema (enlace) en '{nome}'. Por seguridad, importa un .zip o copia los archivos reales.",
     'A release {versao} de github.com/{repo} não publicou o SHA-256 do zip. Sem ele o Mod Manager não instala o framework.':
         'La release {versao} de github.com/{repo} no publicó el SHA-256 del zip. Sin él, el Mod Manager no instala el framework.',
+    'O GitHub respondeu num formato inesperado. Tente de novo mais tarde.':
+        'GitHub respondió en un formato inesperado. Inténtalo de nuevo más tarde.',
     'A release {versao} de github.com/{repo} não tem o zip esperado. Arquivos da release: {lista}':
         'La release {versao} de github.com/{repo} no tiene el zip esperado. Archivos de la release: {lista}',
     'A versão antiga não saiu por completo; nada foi instalado. {avisos}':

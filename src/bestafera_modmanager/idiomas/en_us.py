@@ -49,6 +49,8 @@ TEXTOS: dict[str, str] = {
         "The folder has a system shortcut (link) at '{nome}'. For safety, import a .zip or copy the actual files.",
     'A release {versao} de github.com/{repo} não publicou o SHA-256 do zip. Sem ele o Mod Manager não instala o framework.':
         "Release {versao} on github.com/{repo} did not publish the zip's SHA-256. Without it, the Mod Manager does not install the framework.",
+    'O GitHub respondeu num formato inesperado. Tente de novo mais tarde.':
+        'GitHub answered in an unexpected format. Try again later.',
     'A release {versao} de github.com/{repo} não tem o zip esperado. Arquivos da release: {lista}':
         'Release {versao} on github.com/{repo} does not have the expected zip. Files in the release: {lista}',
     'A versão antiga não saiu por completo; nada foi instalado. {avisos}':
