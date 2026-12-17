@@ -1,6 +1,6 @@
 @echo off
 rem Gera o BestaFera Mod Manager.exe numa venv local (.venv). Precisa do Python 3.12+ (python.org).
-cd /d "%~dp0"
+cd /d "%~dp0.."
 where python >nul 2>nul || (echo Python nao encontrado. Instale pelo python.org marcando "Add python.exe to PATH". & pause & exit /b 1)
 python -c "import sys; sys.exit(sys.version_info < (3, 12))" || (echo Precisa do Python 3.12 ou mais novo. & pause & exit /b 1)
 if not exist .venv python -m venv .venv || (pause & exit /b 1)

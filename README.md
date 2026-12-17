@@ -47,7 +47,7 @@ python -m pytest -q
 python -m bestafera_modmanager
 ```
 
-`GERAR EXE.bat` builds the `.exe`; `GERAR INSTALADOR.bat` also builds the Inno Setup installer.
+`ferramentas\GERAR EXE.bat` builds the `.exe`; `ferramentas\GERAR INSTALADOR.bat` also builds the Inno Setup installer.
 
 ```
 src/bestafera_modmanager/
@@ -68,7 +68,7 @@ The code and comments are in Portuguese; [docs/CODE-MAP.md](docs/CODE-MAP.md) ma
 - Dependencies are pinned by hash and Actions by commit SHA. Releases are drafted by CI and signed offline by the maintainer before publishing.
 - Much of the code was written with an AI assistant (Claude). Design, security decisions, review and testing on real games are done by the maintainer, and every change goes through the same CI and tests.
 
-Contributions are welcome: read [CONTRIBUTING.md](CONTRIBUTING.md). Report vulnerabilities privately as described in [SECURITY.md](SECURITY.md). [Code of conduct](CODE_OF_CONDUCT.md) · [name and logo](TRADEMARK.md).
+Contributions are welcome: read [CONTRIBUTING.md](.github/CONTRIBUTING.md). Report vulnerabilities privately as described in [SECURITY.md](.github/SECURITY.md). [Code of conduct](.github/CODE_OF_CONDUCT.md) · [name and logo](docs/TRADEMARK.md).
 
 ## License
 
@@ -94,8 +94,8 @@ A rede passa por um módulo só (`infra/rede.py`): só HTTPS e só hosts do GitH
 
 **Instalar:** baixe o `BestaFera-ModManager-x.y.z-Setup.exe` em [Releases](../../releases). Instala só para o seu usuário, sem administrador, com `SHA256SUMS.txt` assinado e atestado de origem (comando na parte em inglês). Os dados ficam em `%LOCALAPPDATA%\BestaFera Mod Manager`; o desinstalador pergunta se restaura os jogos e depois apaga essa pasta.
 
-**Gerar do código:** Python 3.12+ no Windows, os comandos da parte em inglês. `GERAR EXE.bat` gera o `.exe`; `GERAR INSTALADOR.bat` gera também o instalador. Camadas e regras: [docs/ARQUITETURA.md](docs/ARQUITETURA.md).
+**Gerar do código:** Python 3.12+ no Windows, os comandos da parte em inglês. `ferramentas\GERAR EXE.bat` gera o `.exe`; `ferramentas\GERAR INSTALADOR.bat` gera também o instalador. Camadas e regras: [docs/ARQUITETURA.md](docs/ARQUITETURA.md).
 
 **Desenvolvimento:** o CI roda `ruff` e todos os testes no `windows-latest` em todo push e pull request; a `main` só aceita PR com CI verde e commits assinados. Bug e falha de segurança viram teste de regressão. Dependências travadas por hash, Actions fixadas por SHA, release em rascunho assinada offline pelo mantenedor. Boa parte do código foi escrita com um assistente de IA (Claude); o design, as decisões de segurança, a revisão e o teste em jogo real são do mantenedor, e toda mudança passa pelo mesmo CI.
 
-Contribuições: [CONTRIBUTING.md](CONTRIBUTING.md). Falha de segurança: [SECURITY.md](SECURITY.md). [Código de conduta](CODE_OF_CONDUCT.md) · [nome e logo](TRADEMARK.md). Licença MIT.
+Contribuições: [CONTRIBUTING.md](.github/CONTRIBUTING.md). Falha de segurança: [SECURITY.md](.github/SECURITY.md). [Código de conduta](.github/CODE_OF_CONDUCT.md) · [nome e logo](docs/TRADEMARK.md). Licença MIT.

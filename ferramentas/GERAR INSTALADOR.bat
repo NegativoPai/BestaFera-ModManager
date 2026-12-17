@@ -4,9 +4,9 @@ rem Quem BAIXA o Mod Manager nao precisa de nada disso: o Setup.exe gerado aqui 
 rem Este script so precisa do Python 3.12+ e do Inno Setup 6 (o montador do instalador);
 rem se o Inno Setup nao estiver no PC, ele mesmo instala pelo winget do Windows e, no final,
 rem desinstala de novo (so o que ele mesmo instalou: um Inno Setup que ja existia fica).
-cd /d "%~dp0"
+cd /d "%~dp0.."
 set "INSTALOU_ISCC="
-call "GERAR EXE.bat" nopause || exit /b 1
+call "ferramentas\GERAR EXE.bat" nopause || exit /b 1
 
 call :achar_iscc
 if not defined ISCC (

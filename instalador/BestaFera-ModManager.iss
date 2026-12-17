@@ -1,5 +1,5 @@
 ﻿; Instalador do BestaFera Mod Manager (Inno Setup 6).
-; Gerado pelo GitHub Actions (.github/workflows/release.yml) ou por "GERAR INSTALADOR.bat".
+; Gerado pelo GitHub Actions (.github/workflows/release.yml) ou por "ferramentas\GERAR INSTALADOR.bat".
 ;
 ; Transparência e confiança:
 ; - instala só para o usuário atual, SEM pedir administrador (nada vai para Arquivos de Programas

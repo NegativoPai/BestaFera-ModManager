@@ -9,7 +9,7 @@ body:
         Obrigado por avisar! Quanto mais detalhe, mais rápido dá para achar.
         Thanks for reporting! The more detail, the faster we can find it.
 
-        **Falha de segurança não vem aqui:** use o relato privado descrito no [SECURITY.md](https://github.com/NegativoPai/BestaFera-ModManager/blob/main/SECURITY.md).
+        **Falha de segurança não vem aqui:** use o relato privado descrito no [SECURITY.md](https://github.com/NegativoPai/BestaFera-ModManager/blob/main/.github/SECURITY.md).
         **Security issues don't go here:** use the private report described in SECURITY.md.
   - type: textarea
     id: problema

@@ -25,7 +25,7 @@ Anything that breaks the app's safety promises, for example:
 - a mod package that writes outside the game folder, overwrites files without a backup, or slips a blocked file type (`.exe`, `.bat`, `.ps1`, `.lnk`...) past the checks;
 - a way to install a DLL without the extra confirmation, or to make the preview show something different from what gets installed;
 - a downloaded game tool (such as REFramework) installed without the SHA-256 matching the published one, or shown as "verified" when it isn't;
-- the in-app updater opening an installer that doesn't match the SHA-256 published in the release, that isn't listed in a `SHA256SUMS.txt` signed by the maintainer's key (see [docs/ASSINATURA.md](docs/ASSINATURA.md)), or installing an older version;
+- the in-app updater opening an installer that doesn't match the SHA-256 published in the release, that isn't listed in a `SHA256SUMS.txt` signed by the maintainer's key (see [docs/ASSINATURA.md](../docs/ASSINATURA.md)), or installing an older version;
 - the app reaching any address outside the allowed list (only GitHub, over HTTPS);
 - mod or internet text being interpreted as HTML or a link to a site outside the allowed list;
 - the uninstaller deleting something outside the program and its own data folder;
@@ -62,7 +62,7 @@ Qualquer coisa que quebre as promessas de segurança do app, por exemplo:
 - um pacote de mod que grava fora da pasta do jogo, sobrescreve arquivo sem backup ou passa um tipo bloqueado (`.exe`, `.bat`, `.ps1`, `.lnk`...) pelas verificações;
 - um jeito de instalar DLL sem a confirmação extra, ou de fazer a prévia mostrar algo diferente do que é instalado;
 - uma ferramenta de jogo baixada (como o REFramework) instalada sem o SHA-256 bater com o publicado, ou marcada como "conferida" sem estar;
-- o atualizador do app abrir um instalador que não bate com o SHA-256 publicado na release, que não está num `SHA256SUMS.txt` assinado pela chave do mantenedor (veja [docs/ASSINATURA.md](docs/ASSINATURA.md)), ou instalar uma versão mais antiga;
+- o atualizador do app abrir um instalador que não bate com o SHA-256 publicado na release, que não está num `SHA256SUMS.txt` assinado pela chave do mantenedor (veja [docs/ASSINATURA.md](../docs/ASSINATURA.md)), ou instalar uma versão mais antiga;
 - o app acessar qualquer endereço fora da lista permitida (só GitHub, por HTTPS);
 - texto vindo de mod ou da internet sendo interpretado como HTML, ou como link para um site fora da lista permitida;
 - o desinstalador apagar algo fora do programa e da própria pasta de dados;

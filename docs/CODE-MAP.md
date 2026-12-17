@@ -66,4 +66,4 @@ instalador/        Inno Setup script and installer texts
 | andamento / cancelar | progress / cancel |
 | núcleo, domínio, infra | core, domain, infrastructure layers |
 
-Before a pull request, read the English part of [CONTRIBUTING.md](../CONTRIBUTING.md).
+Before a pull request, read the English part of [CONTRIBUTING.md](../.github/CONTRIBUTING.md).
