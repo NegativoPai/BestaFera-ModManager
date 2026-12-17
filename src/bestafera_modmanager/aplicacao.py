@@ -15,7 +15,7 @@ import time
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field, replace
 from enum import IntEnum
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 from . import __version__
 from .dominio import seguranca
@@ -455,11 +455,12 @@ class ModManager:
         return self.importar_com_novidades(jogo, origem).pacote
 
     def importar_com_novidades(
-        self, jogo: JogoInstalado, origem: Path, andamento: Andamento = andamento_nulo
+        self, jogo: JogoInstalado, origem: Path, andamento: Andamento = andamento_nulo, nome: str | None = None
     ) -> ResultadoImportacao:
         """Importa para a biblioteca. Se for versão nova de um pacote que já estava lá, diz o que muda.
-        `andamento` recebe o progresso da extração e pode cancelar antes de a biblioteca mudar."""
-        resultado = self._biblioteca.importar_com_novidades(jogo, origem, andamento=andamento)
+        `andamento` recebe o progresso da extração e pode cancelar antes de a biblioteca mudar.
+        `nome` troca o nome do arquivo como nome e id do pacote (zips repetidos de um pacote de pacotes)."""
+        resultado = self._biblioteca.importar_com_novidades(jogo, origem, nome=nome, andamento=andamento)
         pacote = resultado.pacote
         sha = fs.hash_arquivo(origem) if origem.is_file() else ""
         self._registrar(
@@ -500,7 +501,11 @@ class ModManager:
         item, contando os bytes extraídos do item atual) e `texto` é o que a tela mostra
         ("nome.zip (3 de 10)"). `cancelar` ligado para o item atual sem deixar nada dele e não
         começa os seguintes; os que já entraram ficam."""
-        fila: list[tuple[Path, bool]] = [(o, True) for o in dict.fromkeys(origens)]  # (origem, pode abrir?)
+        # (origem, pode abrir?, nome no lugar do nome do arquivo)
+        fila: list[tuple[Path, bool, str | None]] = [(o, True, None) for o in dict.fromkeys(origens)]
+        # id que cada item do lote vai ganhar -> origem: dois "mod.zip" de pastas diferentes virariam
+        # o mesmo pacote, e o segundo substituiria o primeiro em silêncio (aparecendo como "atualização").
+        ids_do_lote: dict[str, Path] = {}
         lote = ResultadoLote()
         biblioteca = self._arm.pasta_biblioteca(jogo)
         for velha in biblioteca.glob(".lote_*") if biblioteca.is_dir() else []:
@@ -509,7 +514,7 @@ class ModManager:
         i = 0
         try:
             while i < len(fila):
-                origem, pode_abrir = fila[i]
+                origem, pode_abrir, nome_item = fila[i]
                 n = len(fila)
                 texto = (
                     origem.name if n == 1 else t("{nome} ({atual} de {total})", nome=origem.name, atual=i + 1, total=n)
@@ -536,16 +541,33 @@ class ModManager:
                     de_dentro = leitor_pacote.zips_de_dentro(origem) if pode_abrir else []
                     if de_dentro:
                         if origem.is_dir():
-                            filhos = [origem / rel for rel in de_dentro]
+                            filhos = {rel: origem / rel for rel in de_dentro}
                         else:
                             biblioteca.mkdir(parents=True, exist_ok=True)
                             pasta = Path(tempfile.mkdtemp(prefix=".lote_", dir=biblioteca))
                             temporarias.append(pasta)
-                            filhos = leitor_pacote.extrair_zips(origem, pasta, Andamento(cancelar, avisar))
+                            extraidos = leitor_pacote.extrair_zips(origem, pasta, Andamento(cancelar, avisar))
+                            filhos = {f.relative_to(pasta.resolve()).as_posix(): f for f in extraidos}
                         log.info("%s tem %d .zip dentro: viraram itens do lote", origem.name, len(filhos))
-                        fila[i:i] = [(f, False) for f in filhos]  # um nível só
+                        nomes = _nomes_dos_de_dentro(list(filhos))
+                        fila[i:i] = [(f, False, nomes.get(rel)) for rel, f in filhos.items()]
                         continue
-                    lote.importados.append(self.importar_com_novidades(jogo, origem, Andamento(cancelar, avisar)))
+                    id_item = leitor_pacote.slug(nome_item or origem.stem)
+                    if ids_do_lote.setdefault(id_item, origem) != origem:
+                        lote.falhas.append(
+                            FalhaImportacao(
+                                origem.name,
+                                t(
+                                    "Outro arquivo com o mesmo nome ({nome}) já entrou neste lote. "
+                                    "Renomeie um deles e importe de novo.",
+                                    nome=origem.name,
+                                ),
+                            )
+                        )
+                        continue
+                    lote.importados.append(
+                        self.importar_com_novidades(jogo, origem, Andamento(cancelar, avisar), nome=nome_item)
+                    )
                 except CanceladoErro:
                     lote.cancelado_em = origem.name
                     lote.nao_tentados = len(fila) - i
@@ -989,3 +1011,18 @@ def _linha_orfa(chave: str, reg: RegistroAddon) -> SituacaoAddon:
         descricao=t("Instalado, mas o pacote não está mais na biblioteca. Pode desinstalar normalmente."),
     )
     return SituacaoAddon(pacote, addon, chave, True, reg.versao, orfao=True)
+
+
+def _nomes_dos_de_dentro(relativos: Sequence[str]) -> dict[str, str]:
+    """Nome de pacote para os .zip de dentro que têm o mesmo nome de outro ("Opção A/mod.zip" e
+    "Opção B/mod.zip", comum em mods com variantes): o caminho entra no nome ("Opção A - mod").
+    Os de nome único ficam sem nome próprio (o nome do arquivo, como sempre)."""
+    por_id: dict[str, list[str]] = {}
+    for rel in relativos:
+        por_id.setdefault(leitor_pacote.slug(PurePosixPath(rel.replace("\\", "/")).stem), []).append(rel)
+    return {
+        rel: " - ".join(PurePosixPath(rel.replace("\\", "/")).with_suffix("").parts)
+        for repetidos in por_id.values()
+        if len(repetidos) > 1
+        for rel in repetidos
+    }

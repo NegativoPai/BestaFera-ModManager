@@ -18,6 +18,9 @@
 - Mod de outro jogo é recusado antes de extrair, com o motivo: "Este mod parece ser de Cyberpunk 2077, não de Resident Evil 9". Reconhece Cyberpunk, Unreal Engine e RE Engine pelos nomes das pastas.
 - "Não reconheci o pacote" agora mostra o que tem no zip, e leia-me ou imagem soltos ao lado da pasta do mod não atrapalham mais.
 - Pasta ou zip que só tem .zip dentro (a pasta de downloads, um zip com vários mods zipados) vira um lote: cada .zip de dentro é importado sozinho, com as conferências de sempre. Só um nível: zip dentro de zip dentro de zip não é aberto. Pasta acima de 8 GB é recusada antes de copiar (o mesmo limite do zip).
+- Zip de zips com variantes do mesmo nome (`Opção A/mod.zip` e `Opção B/mod.zip`): cada uma vira um pacote (`Opção A - mod`, `Opção B - mod`). Antes a segunda substituía a primeira na biblioteca e a tela dizia "atualização". Dois arquivos com o mesmo nome escolhidos no mesmo lote também não se sobrescrevem mais: o segundo é recusado com o motivo.
+- Importar vários mods ficou bem mais rápido com a biblioteca cheia: cada zip relia todos os pacotes para achar a versão anterior (20 zips numa biblioteca de 200 mods: de 18,6 s para 0,7 s).
+- Um arquivo de dados de pacote corrompido na biblioteca não esvazia mais a aba Mods.
 - Lista de jogos na lateral: o nome da loja aparece menor, embaixo do nome do jogo, e com 5 jogos ou mais a lista se agrupa por série (Resident Evil, Monster Hunter, Onimusha, outros).
 - Aba Mods: os detalhes do mod ficam alinhados ao topo (antes flutuavam no meio de um espaço vazio quando o mod não tinha imagem) e "será removido" aparece em vermelho, diferente de "será instalado".
 - Textos com plural de verdade nos três idiomas: "Aplicar 1 mudança", "Aplicar 5 mudanças", em vez de "mudança(s)".
@@ -33,6 +36,7 @@
 **Segurança (frameworks, #41)**
 - Um framework nunca entra pela aba Mods: o pacote é recusado com o nome dele e manda para a aba Frameworks.
 - Na aba Frameworks, sem SHA-256 publicado na release não há instalação (não existe "instalar mesmo assim"). Cada DLL, ASI ou EXE do zip tem de estar na lista do framework e o resto nas pastas dele; qualquer coisa fora disso, inclusive um mod escondido no zip, recusa tudo. O único EXE que entra no jogo é o compilador do redscript (`engine\tools\scc.exe`), que o próprio jogo roda.
+- A resposta do GitHub fora do formato esperado vira uma mensagem de erro, e o nome do zip da release é conferido inteiro.
 - Se um arquivo de código de um framework mudar depois da instalação, a aba e o Diagnóstico deixam de dizer "conferido".
 
 ## 0.3.0

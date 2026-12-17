@@ -35,3 +35,54 @@ def test_procurar_versao_anterior_nao_rele_a_biblioteca_inteira(mm, arm, jogo, t
         jogo, criar_zip(tmp_path / "Novo v2.zip", {"modinfo.ini": modinfo, "reframework/autorun/n.lua": "2"})
     )
     assert r.e_atualizacao and len(mm.situacao(jogo)) == 6
+
+
+def _zip_em_bytes(arquivos: dict[str, str]) -> bytes:
+    import io
+    import zipfile
+
+    b = io.BytesIO()
+    with zipfile.ZipFile(b, "w") as z:
+        for nome, conteudo in arquivos.items():
+            z.writestr(nome, conteudo)
+    return b.getvalue()
+
+
+def test_variantes_com_o_mesmo_nome_num_zip_de_zips_viram_dois_pacotes(mm, jogo, tmp_path):
+    """ "Opção A/mod.zip" e "Opção B/mod.zip": antes o segundo substituía o primeiro na biblioteca
+    e a tela dizia "atualização"."""
+    pack = criar_zip(
+        tmp_path / "pack.zip",
+        {
+            "Opcao A/mod.zip": _zip_em_bytes({"natives/STM/a.tex": "a"}),
+            "Opcao B/mod.zip": _zip_em_bytes({"natives/STM/b.tex": "b"}),
+            "Extra/outro.zip": _zip_em_bytes({"natives/STM/c.tex": "c"}),
+        },
+    )
+    r = mm.importar_varios(jogo, [pack])
+    assert not r.falhas and not any(x.e_atualizacao for x in r.importados)
+    assert sorted(s.pacote.id for s in mm.situacao(jogo)) == ["opcao-a-mod", "opcao-b-mod", "outro"]
+    # importar o mesmo pack de novo dá os mesmos ids: vira atualização, não pacote novo
+    r = mm.importar_varios(jogo, [pack])
+    assert len(mm.situacao(jogo)) == 3 and not r.falhas
+
+
+def test_variantes_com_o_mesmo_nome_numa_pasta_de_zips(mm, jogo, tmp_path):
+    for opcao in ("A", "B"):
+        (tmp_path / "downloads" / opcao).mkdir(parents=True)
+        (tmp_path / "downloads" / opcao / "mod.zip").write_bytes(_zip_em_bytes({"natives/STM/%s.tex" % opcao: "x"}))
+    r = mm.importar_varios(jogo, [tmp_path / "downloads"])
+    assert not r.falhas
+    assert sorted(s.pacote.id for s in mm.situacao(jogo)) == ["a-mod", "b-mod"]
+
+
+def test_dois_arquivos_com_o_mesmo_nome_no_lote_nao_se_sobrescrevem(mm, jogo, tmp_path):
+    (tmp_path / "x").mkdir()
+    (tmp_path / "y").mkdir()
+    a = criar_zip(tmp_path / "x" / "Mod.zip", {"natives/STM/a.tex": "a"})
+    b = criar_zip(tmp_path / "y" / "mod.zip", {"natives/STM/b.tex": "b"})
+    r = mm.importar_varios(jogo, [a, b])
+    assert len(r.importados) == 1 and [f.arquivo for f in r.falhas] == ["mod.zip"]
+    assert "mesmo nome" in r.falhas[0].motivo
+    [linha] = mm.situacao(jogo)
+    assert [ad.arquivos for ad in linha.pacote.addons] == [("natives/STM/a.tex",)]

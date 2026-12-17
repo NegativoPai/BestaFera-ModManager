@@ -277,12 +277,12 @@ def test_botao_cancelar_do_rodape_para_a_importacao(app, mm, jogo, tmp_path, mon
     comecou = threading.Event()
     original = mm.importar_com_novidades
 
-    def lento(j, origem, andamento):
+    def lento(j, origem, andamento, nome=None):
         comecou.set()
         for _ in range(500):  # espera o clique em Cancelar, conferindo como a extração confere
             andamento.conferir()
             threading.Event().wait(0.01)
-        return original(j, origem, andamento)
+        return original(j, origem, andamento, nome=nome)
 
     monkeypatch.setattr(mm, "importar_com_novidades", lento)
     janela = JanelaPrincipal(mm)
