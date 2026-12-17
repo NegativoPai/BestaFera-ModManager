@@ -191,7 +191,7 @@ FRAMEWORKS: dict[str, tuple[Framework, ...]] = {
 # pasta deles é recusado na importação. Para reativar, apague a linha (o teste
 # test_frameworks.py::test_cet_suspenso diz o que muda junto).
 SUSPENSOS: dict[str, str] = {
-    # 16/12/2026: o Windows Defender acusa o CET_1_39_2.zip; o dono pediu para esperar a resposta
+    # O Windows Defender acusa o CET_1_39_2.zip (dez/2026); fica fora até a resposta
     # dos mantenedores (issue #45 aqui; github.com/maximegmd/CyberEngineTweaks/issues/1102 lá).
     "cet": marcar(
         "Suspenso por enquanto: o Windows Defender e alguns antivírus acusam a versão 1.39.2 e os "

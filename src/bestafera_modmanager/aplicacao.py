@@ -100,6 +100,8 @@ TEXTOS_ANTIGOS_DA_ATIVIDADE = (
     marcar("Conferiu {n} arquivo(s) de mod e {b} original(is) no backup: {p} problema(s)"),
     marcar("Instalou {nome} {versao} ({n} arquivo(s), {dll} DLL)"),
     marcar("Desfez a última aplicação ({n} mudança(s))"),
+    # descartar_pendencia (sem uso: o Diagnóstico descarta pelo corrigir, que registra o resultado)
+    marcar("Descartou uma instalação pendente (arquivos do jogo não mexidos)"),
 )
 
 
@@ -508,8 +510,11 @@ class ModManager:
         ids_do_lote: dict[str, Path] = {}
         lote = ResultadoLote()
         biblioteca = self._arm.pasta_biblioteca(jogo)
-        for velha in biblioteca.glob(".lote_*") if biblioteca.is_dir() else []:
-            shutil.rmtree(velha, ignore_errors=True)  # sobra de um lote interrompido (queda de energia)
+        for padrao in (".lote_*", ".importando_*"):
+            # sobra de um lote ou de uma importação interrompida (queda de energia, app fechado à força):
+            # pasta oculta que ninguém lista e que pode ter gigas
+            for velha in biblioteca.glob(padrao) if biblioteca.is_dir() else []:
+                shutil.rmtree(velha, ignore_errors=True)
         temporarias: list[Path] = []
         i = 0
         try:
@@ -736,12 +741,6 @@ class ModManager:
         self._registrar(jogo, marcar("Esqueceu o registro de {chave} (arquivos do jogo não mexidos)"), chave=chave)
         return msg
 
-    def descartar_pendencia(self, jogo: JogoInstalado) -> str:
-        """Saída de emergência para uma instalação interrompida que não dá para desfazer."""
-        msg = self._instalador.descartar_diario(jogo)
-        self._registrar(jogo, marcar("Descartou uma instalação pendente (arquivos do jogo não mexidos)"))
-        return msg
-
     def remover_pacote(self, jogo: JogoInstalado, pacote_id: str) -> None:
         instalados = [c for c in self._arm.carregar_estado(jogo).registros if c.partition("/")[0] == pacote_id]
         if instalados:
@@ -776,9 +775,6 @@ class ModManager:
         self._perfis.remover(jogo, nome)
 
     # ---- REFramework -------------------------------------------------------------
-    def reframework_presente(self, jogo: JogoInstalado) -> bool:
-        return reframework.presente(jogo)
-
     def reframework_chave_instalada(self, jogo: JogoInstalado) -> str | None:
         """Chave do REFramework se foi o Mod Manager que instalou (aí dá para desinstalar)."""
         registros = self._arm.carregar_estado(jogo).registros
@@ -802,7 +798,12 @@ class ModManager:
         oficiais. Só a cópia é instalada depois: trocar o arquivo original no meio não adianta.
         Devolve (cópia, release oficial igual ou None, motivo de não ter conferido)."""
         sha = fs.hash_arquivo(zip_path)
-        copia = self._arm.pasta_jogo(jogo) / "downloads" / ("escolhido-%s.zip" % sha[:16])
+        downloads = self._arm.pasta_jogo(jogo) / "downloads"
+        copia = downloads / ("escolhido-%s.zip" % sha[:16])
+        for velha in downloads.glob("escolhido-*.zip") if downloads.is_dir() else []:
+            if velha != copia:  # cópia de uma escolha que não foi instalada (o usuário desistiu)
+                _apagar_download(velha)
+                self._zips_oficiais.pop(velha, None)
         copia.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(zip_path, copia)
         try:
@@ -818,7 +819,13 @@ class ModManager:
         tiver o mesmo SHA-256 que bateu com uma release oficial."""
         sha = fs.hash_arquivo(zip_path)
         verificacao = reframework.ZIP_OFICIAL if self._zips_oficiais.get(zip_path) == sha else reframework.NAO_CONFERIDO
-        resultado = self._instalar_reframework(jogo, zip_path, verificacao)
+        try:
+            resultado = self._instalar_reframework(jogo, zip_path, verificacao)
+        finally:
+            # Só a cópia feita por preparar_zip_reframework, nunca o arquivo original do usuário.
+            if zip_path.parent == self._arm.pasta_jogo(jogo) / "downloads" and zip_path.name.startswith("escolhido-"):
+                _apagar_download(zip_path)
+                self._zips_oficiais.pop(zip_path, None)
         self._registrar(
             jogo,
             marcar("Instalou o REFramework de um zip escolhido: {arquivo} (SHA-256 {sha})"),
@@ -850,6 +857,8 @@ class ModManager:
         except OSError as e:
             _talvez_antivirus(e, "REFramework", download)
             raise
+        finally:
+            _apagar_download(destino)  # a cópia conferida fica na biblioteca; o zip não serve mais
         self._registrar(
             jogo,
             marcar("Baixou e instalou o REFramework {versao} de github.com/{repo} (SHA-256 {sha}, {conferido})"),
@@ -904,6 +913,8 @@ class ModManager:
         except OSError as e:
             _talvez_antivirus(e, fw.nome, download)
             raise
+        finally:
+            _apagar_download(destino)  # extraído e conferido na biblioteca (ou recusado): o zip não serve mais
         esperado = frameworks.assinatura_nativos(addon.pasta_origem, fw)  # o código que foi conferido
         resultado = self._instalador.instalar(jogo, fw.pacote_id, addon)
         estado = self._arm.carregar_estado(jogo)
@@ -912,7 +923,6 @@ class ModManager:
         registro.verificacao = frameworks.OFICIAL if instalado == esperado else frameworks.NAO_CONFERIDO
         registro.sha_verificado = instalado
         self._arm.salvar_estado(jogo, estado)
-        destino.unlink(missing_ok=True)  # a cópia conferida fica na biblioteca; o zip não serve mais
         self._registrar(
             jogo,
             marcar("Baixou e instalou {nome} {versao} de github.com/{repo} (SHA-256 {sha}, conferido com o publicado)"),
@@ -1011,6 +1021,16 @@ def _linha_orfa(chave: str, reg: RegistroAddon) -> SituacaoAddon:
         descricao=t("Instalado, mas o pacote não está mais na biblioteca. Pode desinstalar normalmente."),
     )
     return SituacaoAddon(pacote, addon, chave, True, reg.versao, orfao=True)
+
+
+def _apagar_download(caminho: Path) -> None:
+    """Zip baixado ou copiado para downloads/ que já não serve: o conteúdo conferido fica na
+    biblioteca. Antes ficavam todos lá, um por versão. Falha ao apagar (antivírus segurando o
+    arquivo) não derruba a operação."""
+    try:
+        caminho.unlink(missing_ok=True)
+    except OSError:
+        log.warning("nao deu para apagar o download %s", caminho.name)
 
 
 def _nomes_dos_de_dentro(relativos: Sequence[str]) -> dict[str, str]:

@@ -153,7 +153,7 @@ def test_ultima_versao_pega_so_o_zip_certo():
     ("fw_id", "nome"),
     [
         ("cet", "cet_1.37.1.zip"),
-        ("cet", "CET_1_39_2.zip"),  # o padrão mudou na v1.39.2 (o dono achou testando)
+        ("cet", "CET_1_39_2.zip"),  # o padrão mudou na v1.39.2
         ("red4ext", "red4ext-1.30.0.zip"),
         ("redscript", "redscript-v0.5.32-windows.zip"),
         ("archivexl", "ArchiveXL-1.28.0.zip"),
@@ -405,7 +405,7 @@ def test_mod_com_nome_reservado_e_recusado(mm_jogo, tmp_path):
 
 def test_antivirus_bloqueando_o_download_vira_explicacao(mm_jogo, monkeypatch):
     """No Windows o Defender bloqueia o zip do CET logo depois do download (winerror 225) e o Python
-    só diz "[Errno 22] Invalid argument". O dono viu isso testando; agora a mensagem explica."""
+    só diz "[Errno 22] Invalid argument". Agora a mensagem explica."""
     mm, jogo, oficial = mm_jogo
     d = oficial("red4ext")
     original = frameworks.fs.hash_arquivo
@@ -433,8 +433,8 @@ def test_outro_erro_de_disco_continua_sendo_o_original(mm_jogo, monkeypatch):
 
 
 def test_cet_suspenso(mm_jogo, monkeypatch, tmp_path):
-    """16/12/2026: o Defender acusa o CET 1.39.2 e o dono pediu para deixar de fora até os
-    mantenedores responderem. Para reativar: tirar "cet" de frameworks.SUSPENSOS e apagar este teste."""
+    """O Defender acusa o CET 1.39.2 (dez/2026): fica de fora até os mantenedores
+    responderem. Para reativar: tirar "cet" de frameworks.SUSPENSOS e apagar este teste."""
     mm, jogo, oficial = mm_jogo
     monkeypatch.setattr(frameworks, "SUSPENSOS", SUSPENSOS_REAIS)
     assert set(SUSPENSOS_REAIS) == {"cet"}
@@ -454,3 +454,14 @@ def test_cet_suspenso(mm_jogo, monkeypatch, tmp_path):
     assert [s.pacote.nome for s in mm.situacao(jogo)] == ["Script"]
     # os outros frameworks continuam instalando
     mm.baixar_e_instalar_framework(jogo, "red4ext", oficial("red4ext"))
+
+
+def test_zip_baixado_nao_fica_em_downloads(mm_jogo):
+    """A cópia conferida fica na biblioteca; o zip baixado sobrava em downloads/ quando o
+    conteúdo era recusado (e, no REFramework, sempre)."""
+    mm, jogo, oficial = mm_jogo
+    downloads = mm._arm.pasta_jogo(jogo) / "downloads"
+    mm.baixar_e_instalar_framework(jogo, "red4ext", oficial("red4ext"))
+    with pytest.raises(PacoteBloqueadoErro):
+        mm.baixar_e_instalar_framework(jogo, "redscript", oficial("redscript", {"engine/tools/outro.exe": b"MZ"}))
+    assert not list(downloads.glob("*"))

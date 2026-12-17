@@ -164,7 +164,7 @@ def test_instala_universal_troca_de_versao_e_desinstala(mm, jogo, pasta_jogo, tm
     mm.instalar_reframework_zip(jogo, criar_zip(tmp_path / "v2" / "REFramework.zip", {"dinput8.dll": b"dll2"}))
     assert (pasta_jogo / "dinput8.dll").read_bytes() == b"dll2"
     mm.desinstalar(jogo, registro.chave)
-    assert not mm.reframework_presente(jogo)
+    assert not reframework.presente(jogo)
 
 
 def test_zip_com_arquivos_estranhos_recusado(mm, jogo, tmp_path):
