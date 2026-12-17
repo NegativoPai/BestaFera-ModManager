@@ -24,10 +24,16 @@ _MAX_LUA = 2 * 1024 * 1024  # script maior que isso nem é lido para sinais
 _SINAIS_LUA: tuple[tuple[re.Pattern[bytes], str], ...] = (
     (re.compile(rb"\bos\s*\.\s*execute\b|\bio\s*\.\s*popen\b"), marcar("pode abrir programas do Windows")),
     (
-        re.compile(rb"\bpackage\s*\.\s*loadlib\b|\bpackage\s*\.\s*cpath\b|require\s*\(?\s*[\"']ffi[\"']"),
+        # blt.load_native: plugin em DLL do SuperBLT (PAYDAY 2)
+        re.compile(
+            rb"\bpackage\s*\.\s*loadlib\b|\bpackage\s*\.\s*cpath\b|require\s*\(?\s*[\"']ffi[\"']"
+            rb"|\bblt\s*\.\s*load_native\b"
+        ),
         marcar("pode carregar DLL"),
     ),
     (re.compile(rb"\bos\s*\.\s*remove\b|\bos\s*\.\s*rename\b"), marcar("pode apagar ou renomear arquivos")),
+    # dohttpreq: pedido HTTP da API do SuperBLT (PAYDAY 2)
+    (re.compile(rb"\bdohttpreq\b"), marcar("pode acessar a internet")),
     # padrão de mods com vírus: chamar o PowerShell (ou parentes) com um endereço escondido
     (
         re.compile(

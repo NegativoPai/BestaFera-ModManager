@@ -131,7 +131,9 @@ class SituacaoFramework:
     situacao: str  # frameworks.AUSENTE, CONFERIDO, SEM_CONFERENCIA ou POR_FORA
     versao_instalada: str  # tag da release instalada pelo Mod Manager ("" se não foi ele)
     faltam: tuple[str, ...]  # nomes dos frameworks de que este depende e que não estão no jogo
-    suspenso: str = ""  # motivo (texto-fonte) se o framework está suspenso (frameworks.SUSPENSOS)
+    # Motivo (texto-fonte) se não dá para instalar: suspenso (frameworks.SUSPENSOS) ou sem serventia
+    # nesta instalação (ex.: SuperBLT 64-bit no PAYDAY 2 antigo, 32-bit).
+    suspenso: str = ""
 
 
 @dataclass(frozen=True)
@@ -869,7 +871,7 @@ class ModManager:
         )
         return resultado
 
-    # ---- frameworks (Cyberpunk: CET, RED4ext, redscript...) ---------------------------------
+    # ---- frameworks (Cyberpunk: CET, RED4ext, redscript...; PAYDAY 2: SuperBLT) -----------------
     def frameworks(self, jogo: JogoInstalado) -> list[SituacaoFramework]:
         """Frameworks do jogo, na ordem de instalação recomendada (vazio para os jogos do RE Engine)."""
         estado = self._arm.carregar_estado(jogo)
@@ -885,14 +887,14 @@ class ModManager:
                     frameworks.situacao(jogo, fw, estado),
                     reg.versao if reg else "",
                     tuple(nomes[d] for d in fw.depende if d not in presentes),
-                    frameworks.suspenso(fw),
+                    frameworks.suspenso(fw) or frameworks.indisponivel(jogo, fw),
                 )
             )
         return linhas
 
     def framework_ultima_versao(self, jogo: JogoInstalado, framework_id: str) -> Download:
         fw = frameworks.achar(jogo.definicao, framework_id)
-        frameworks.conferir_ativo(fw)
+        frameworks.conferir_serve(jogo, fw)
         return frameworks.ultima_versao(fw)
 
     def baixar_e_instalar_framework(
@@ -904,7 +906,7 @@ class ModManager:
     ) -> ResultadoInstalacao:
         """Só da release oficial, com SHA-256 publicado e conferido, e conteúdo na lista do framework."""
         fw = frameworks.achar(jogo.definicao, framework_id)
-        frameworks.conferir_ativo(fw)
+        frameworks.conferir_serve(jogo, fw)
         frameworks.validar_download(fw, download)
         destino = self._arm.pasta_jogo(jogo) / "downloads" / download.nome
         try:

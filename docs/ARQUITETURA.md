@@ -33,7 +33,7 @@ Regra de dependência: `ui → aplicacao → nucleo → infra → dominio`. Nada
 | `nucleo/plano.py` | prévia transparente (arquivo por arquivo) e aplicação em lote (remove antes, instala depois) |
 | `nucleo/instalador.py` | instalar e desinstalar com diário, backup conferido por hash e recuperação |
 | `nucleo/reframework.py` | releases oficiais, SHA-256 publicado conferido, zip próprio comparado com as oficiais |
-| `nucleo/frameworks.py` | frameworks de outros motores (Cyberpunk: CET, RED4ext, redscript, ArchiveXL, TweakXL, Codeware): release oficial com SHA-256 obrigatório e lista exata de arquivos de código |
+| `nucleo/frameworks.py` | frameworks de outros motores (Cyberpunk: CET, RED4ext, redscript, ArchiveXL, TweakXL, Codeware; PAYDAY 2: SuperBLT): release oficial com SHA-256 obrigatório e lista exata de arquivos de código. O basemod do SuperBLT vai em `recursos/superblt-basemod/`, conferido por `recursos/superblt-basemod.sha256` (`ferramentas/basemod_superblt.py`) |
 | `nucleo/atualizacoes.py` | versão nova do Mod Manager: consulta (desligada por padrão), download do instalador conferido pela assinatura do mantenedor e por SHA-256 (GitHub e SHA256SUMS.txt assinado) e abertura em modo silencioso |
 | `nucleo/assinatura.py`, `infra/ed25519.py` | raiz de confiança do atualizador: assinatura SSHSIG (Ed25519) do SHA256SUMS.txt, com a chave do mantenedor fixa no código ([ASSINATURA.md](ASSINATURA.md)) |
 | `nucleo/app_instalado.py` | o próprio app instalado: acha o desinstalador do Windows e abre instalador ou desinstalador fora do app |
@@ -90,7 +90,7 @@ todos os arquivos de código: a tela só diz "conferido" enquanto eles forem os 
 ## Vários jogos e motores
 
 `DefinicaoJogo.motor` diz o que o jogo suporta. Hoje há `Motor.RE_ENGINE` (REFramework, pacotes com modinfo.ini,
-`natives/STM` ↔ `natives/MSG`), `Motor.REDENGINE` (Cyberpunk 2077), `Motor.UNREAL` (mods `.pak`) e `Motor.OUTRO`.
+`natives/STM` ↔ `natives/MSG`), `Motor.REDENGINE` (Cyberpunk 2077), `Motor.DIESEL` (PAYDAY 2), `Motor.UNREAL` (mods `.pak`) e `Motor.OUTRO`.
 A aba REFramework e as checagens dele só aparecem para RE Engine (`Pagina.aplica_a`). Para um motor novo com
 carregador próprio: um valor em `Motor`, um módulo em `nucleo/` como o `reframework.py`, e uma aba que responde `aplica_a`.
 

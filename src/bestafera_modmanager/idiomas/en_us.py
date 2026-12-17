@@ -1199,4 +1199,14 @@ TEXTOS: dict[str, str] = {
         '• {nome}: new addon ({n} files).',
     '• {nome}: não existe mais nesta versão.':
         '• {nome}: no longer in this version.',
+    'A cópia do {framework} que vem com o Mod Manager não confere com a lista de SHA-256 dela. Reinstale o Mod Manager. Nada foi instalado.':
+        'The copy of {framework} that comes with Mod Manager does not match its SHA-256 list. Reinstall Mod Manager. Nothing was installed.',
+    'Carrega os mods Lua (pastas mods/ e maps/). O basemod (mods/base) vem junto, conferido.':
+        'Loads Lua mods (mods/ and maps/ folders). The basemod (mods/base) comes with it, verified.',
+    'O zip do {framework} já traz {pasta}. Nada foi instalado.':
+        'The {framework} zip already includes {pasta}. Nothing was installed.',
+    'Só para o PAYDAY 2 atual (64-bit). Esta é a versão antiga (32-bit): o SuperBLT dela não sai pelo GitHub, então o Mod Manager não instala. Os mods de mod_overrides funcionam sem ele.':
+        'Only for the current PAYDAY 2 (64-bit). This is the old version (32-bit): its SuperBLT is not released on GitHub, so Mod Manager does not install it. mod_overrides mods work without it.',
+    'pode acessar a internet':
+        'can access the internet',
 }

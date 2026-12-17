@@ -53,7 +53,9 @@ def _assinaturas(alvo: DefinicaoJogo) -> list[Assinatura]:
     do_catalogo = [
         Assinatura(
             d.nome,
-            pastas=tuple(p.lower().rstrip("/") + "/" for p in d.pastas_de_mod),
+            # Só pastas com dois níveis ou mais: "mods/" ou "maps/" sozinhas (PAYDAY 2) são nomes
+            # comuns demais para dizer de que jogo o pacote é.
+            pastas=tuple(p.lower().rstrip("/") + "/" for p in d.pastas_de_mod if "/" in p.rstrip("/")),
             # extensões que só esse jogo usa (ex.: .archive solto, .reds), como na assinatura conhecida
             extensoes=(*d.extensoes_soltas, *d.extensoes_script),
         )

@@ -100,6 +100,7 @@ def importar(
         andamento.conferir()  # último ponto para cancelar: depois daqui a biblioteca muda
         _recusar_programas(temporario)
         _arrumar_soltos(temporario, regras)
+        _arrumar_pastas(temporario, regras, nome)
         provisorio = ler(temporario, "tmp", nome=exibir, regras=regras)
         pacote_id = pacote_id or (id_existente and id_existente(provisorio, nome)) or _id_do_pacote(provisorio, nome)
         pacote = ler(temporario, pacote_id, nome=exibir, regras=regras)
@@ -586,6 +587,102 @@ def _arrumar_soltos(pasta: Path, regras: seguranca.Regras) -> None:
         for arquivo in soltos:
             arquivo.rename(destino / arquivo.name)
         return
+
+
+# Caracteres que o Windows não aceita em nome de pasta (e os de controle).
+_NOME_PROIBIDO = re.compile(r'[<>:"/\\|?*\x00-\x1f]')
+
+
+def _nome_de_pasta(nome: str, reserva: str) -> str:
+    """Nome com que a pasta do mod vai para o jogo: o dela mesma, se for seguro no Windows."""
+    limpo = nome.strip()
+    seguro = limpo and len(limpo) <= 100 and not _NOME_PROIBIDO.search(limpo) and limpo[-1] not in ". "
+    if seguro and limpo.split(".")[0].upper() not in _NOMES_RESERVADOS_WINDOWS:
+        return limpo  # "." e ".." já caem em "termina com ponto"
+    return slug(reserva) or "mod"
+
+
+_NOMES_RESERVADOS_WINDOWS = frozenset(
+    {"CON", "PRN", "AUX", "NUL", *("COM%d" % i for i in range(1, 10)), *("LPT%d" % i for i in range(1, 10))}
+)
+
+
+def _destino_da_pasta(pasta: Path, regras: seguranca.Regras) -> str:
+    """Pasta de mod do jogo para onde esta pasta do pacote vai inteira, ou ""."""
+    nomes = {p.name.lower(): p for p in pasta.iterdir()}
+    for arquivo, destino, marca in regras.pastas_por_arquivo:
+        alvo = nomes.get(arquivo)
+        if alvo is None or not alvo.is_file() or e_link(alvo):
+            continue
+        if not marca:
+            return destino
+        try:
+            # Só o começo: o main.xml de um mapa declara a fase logo no topo.
+            with alvo.open("rb") as f:
+                if marca.encode().lower() in f.read(256 * 1024).lower():
+                    return destino
+        except OSError:
+            continue
+    if any(p.is_dir() and nome in regras.pastas_de_conteudo for nome, p in nomes.items()):
+        return regras.pasta_para_pastas_soltas
+    return ""
+
+
+def _arrumar_pastas(pasta: Path, regras: seguranca.Regras, nome: str) -> None:
+    """Mod que vem só como a pasta dele (PAYDAY 2: "Meu Mod/mod.txt", "Minha Skin/units/..."):
+    põe cada pasta na pasta de mod certa (mods/Meu Mod/, assets/mod_overrides/Minha Skin/),
+    dentro da cópia da biblioteca. Assim a prévia, o hash e a desinstalação veem o caminho final.
+
+    Desce pelas pastas que só "embrulham" o conteúdo (até 3). Para sem mexer em nada se achar as
+    pastas do jogo (o pacote já vem montado) ou se alguma pasta não tiver cara de mod: aí as
+    regras de sempre recusam com a lista do que veio."""
+    if not regras.pastas_por_arquivo and not regras.pasta_para_pastas_soltas:
+        return
+    if any(p.name.lower() == MODINFO for p in pasta.rglob("*")):
+        return
+    atual = pasta
+    for _ in range(4):
+        if e_link(atual):
+            return
+        destino = _destino_da_pasta(atual, regras)
+        if destino:
+            _mover_para(pasta, atual, destino, _nome_de_pasta(atual.name if atual != pasta else nome, nome))
+            return
+        itens = [p for p in atual.iterdir() if p.name.lower() not in IGNORAR]
+        if any(p.name.lower() in regras.marcas_raiz for p in itens):
+            return  # já vem com as pastas do jogo
+        subpastas = [p for p in itens if p.is_dir()]
+        outros = [p for p in itens if p.is_file() and not seguranca.e_documentacao(p.name)]
+        if outros or not subpastas:
+            return
+        if len(subpastas) == 1:
+            atual = subpastas[0]
+            continue
+        # Vários mods num zip só: todos têm de ter cara de mod, senão nada muda.
+        planos = [(sub, _destino_da_pasta(sub, regras)) for sub in subpastas]
+        if any(not d or e_link(sub) for sub, d in planos):
+            return
+        nomes = [(d, _nome_de_pasta(sub.name, nome).lower()) for sub, d in planos]
+        if len(set(nomes)) != len(nomes):
+            return
+        for sub, d in planos:
+            _mover_para(pasta, sub, d, _nome_de_pasta(sub.name, nome))
+        return
+
+
+def _mover_para(raiz: Path, origem: Path, pasta_de_mod: str, nome: str) -> None:
+    """Move `origem` para raiz/<pasta_de_mod>/<nome>. Se `origem` é a própria raiz, passa por
+    uma pasta temporária (não dá para mover uma pasta para dentro dela mesma)."""
+    if origem == raiz:
+        provisoria = raiz / ".bf_mod_solto"
+        provisoria.mkdir()
+        for item in list(raiz.iterdir()):
+            if item != provisoria and item.name.lower() not in IGNORAR:
+                item.rename(provisoria / item.name)
+        origem = provisoria
+    destino = raiz.joinpath(*pasta_de_mod.rstrip("/").split("/"))
+    destino.mkdir(parents=True, exist_ok=True)
+    origem.rename(destino / nome)
 
 
 def _achar_raiz_jogo(pasta: Path, regras: seguranca.Regras) -> Path:

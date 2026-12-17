@@ -5,3 +5,6 @@
 instalador/*.txt text eol=crlf
 *.png binary
 *.ico binary
+# Cópia exata do basemod do SuperBLT (PAYDAY 2): byte a byte como no GitHub, senão o SHA-256 da
+# lista recursos/superblt-basemod.sha256 deixa de bater.
+recursos/superblt-basemod/** -text

@@ -34,6 +34,7 @@ class Motor(str, Enum):
     RE_ENGINE = "re_engine"
     REDENGINE = "redengine"  # Cyberpunk 2077
     UNREAL = "unreal"  # Unreal Engine 4/5 com mods .pak
+    DIESEL = "diesel"  # PAYDAY 2 (mod_overrides e mods Lua do SuperBLT)
     OUTRO = "outro"  # só arquivos soltos, sem carregador de scripts
 
 
@@ -72,6 +73,15 @@ class DefinicaoJogo:
     # "PAK Directory Loading", TDB 81 ou mais novo). Aí o .pak de mod vai para lá com o nome dele,
     # em vez de virar o próximo patch numerado na raiz (veja nucleo/paks.py).
     pak_mods: bool = False
+    # Mods que vêm como uma pasta solta, sem as pastas do jogo (no PAYDAY 2, "Meu Mod/mod.txt" que
+    # vai inteira para mods/). (arquivo, pasta de mod, marca): a pasta do pacote que tem este
+    # arquivo vai, com o nome dela, para dentro desta pasta de mod. Se a marca não for vazia, só
+    # quando o arquivo contém esse texto. Vale a primeira entrada que servir.
+    pastas_por_arquivo: tuple[tuple[str, str, str], ...] = ()
+    # Pasta do pacote que tem uma destas subpastas (ex.: "units", "guis") é um mod só de arquivos e
+    # vai, com o nome dela, para `pasta_para_pastas_soltas` (no PAYDAY 2, assets/mod_overrides/).
+    pasta_para_pastas_soltas: str = ""
+    pastas_de_conteudo: tuple[str, ...] = ()
 
     def __post_init__(self) -> None:
         # O catálogo é fixo no código: um erro aqui quebra a importação do módulo e o CI,
@@ -110,6 +120,18 @@ class DefinicaoJogo:
         for ext in self.extensoes_script:
             if ext != ext.lower() or not ext.startswith(".") or not ext[1:].isalnum():
                 raise ValueError("extensão de script inválida em %s: %r" % (self.id, ext))
+        for arquivo, pasta, _marca in self.pastas_por_arquivo:
+            if arquivo != arquivo.lower() or not _caminho_relativo_simples(arquivo) or "/" in arquivo:
+                raise ValueError("arquivo de pasta de mod inválido em %s: %r" % (self.id, arquivo))
+            if pasta not in self.pastas_de_mod:
+                raise ValueError("%s: pastas_por_arquivo precisa apontar para uma das pastas_de_mod" % self.id)
+        if bool(self.pasta_para_pastas_soltas) != bool(self.pastas_de_conteudo) or (
+            self.pasta_para_pastas_soltas and self.pasta_para_pastas_soltas not in self.pastas_de_mod
+        ):
+            raise ValueError("%s: pasta_para_pastas_soltas precisa ser uma das pastas_de_mod e ter pastas" % self.id)
+        for nome in self.pastas_de_conteudo:
+            if nome != nome.lower() or not _caminho_relativo_simples(nome) or "/" in nome:
+                raise ValueError("pasta de conteúdo inválida em %s: %r" % (self.id, nome))
 
     @property
     def usa_reframework(self) -> bool:

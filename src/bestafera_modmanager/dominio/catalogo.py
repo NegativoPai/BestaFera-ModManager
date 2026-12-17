@@ -120,6 +120,46 @@ JOGOS: tuple[DefinicaoJogo, ...] = (
             ("engine/", "engine/config (.ini)"),
         ),
     ),
+    # PAYDAY 2 (Diesel). Duas versões convivem: a atual, 64-bit (Diesel 3.0, desde 2026, PAYDAY2.exe),
+    # e a antiga, 32-bit (payday2_win32_release.exe), que ainda dá para jogar pela Steam. As duas leem
+    # mods de arquivos em assets/mod_overrides/ (sem carregador) e mods Lua em mods/ e maps/, que
+    # precisam do SuperBLT. O SuperBLT da 64-bit só entra pela aba Frameworks (nucleo/frameworks.py);
+    # o da 32-bit não sai pelo GitHub e o app não instala.
+    DefinicaoJogo(
+        "payday2",
+        "PAYDAY 2",
+        ("payday2.exe", "payday2_win32_release.exe"),  # o primeiro (64-bit) vence se os dois existirem
+        218620,
+        Motor.DIESEL,
+        pastas_de_mod=(
+            "assets/mod_overrides/",  # texturas, modelos e sons (só arquivos, o próprio jogo lê)
+            "mods/",  # mods Lua do SuperBLT (cada um numa pasta com mod.txt)
+            "maps/",  # mapas personalizados (BeardLib)
+        ),
+        pastas_de_framework=(("mods/base/", "SuperBLT"),),
+        pastas_por_arquivo=(
+            ("mod.txt", "mods/", ""),  # mod Lua do SuperBLT
+            ("main.xml", "maps/", "<level"),  # mapa do BeardLib (o main.xml declara a fase)
+            ("main.xml", "mods/", ""),  # outro mod do BeardLib
+        ),
+        pasta_para_pastas_soltas="assets/mod_overrides/",
+        # Pastas do banco de assets do Diesel que um mod de mod_overrides costuma trazer.
+        pastas_de_conteudo=(
+            "anims",
+            "effects",
+            "environments",
+            "fonts",
+            "gamedata",
+            "guis",
+            "movies",
+            "physic_effects",
+            "settings",
+            "shaders",
+            "soundbanks",
+            "strings",
+            "units",
+        ),
+    ),
 )
 
 
