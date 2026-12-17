@@ -25,7 +25,8 @@ from . import tema
 # mod ou de release não consegue mandar o usuário para um site qualquer).
 # superblt.znix.xyz: site oficial do SuperBLT (linkado no README dele no GitHub), único lugar da
 # versão 32-bit do PAYDAY 2; só abre no navegador, o app não baixa nada de lá.
-_SITES_PERMITIDOS = frozenset({"github.com", "www.virustotal.com", "superblt.znix.xyz"})
+# modworkshop.net: onde ficam os mods do PAYDAY 2 (DefinicaoJogo.site_de_mods); também só navegador.
+_SITES_PERMITIDOS = frozenset({"github.com", "www.virustotal.com", "superblt.znix.xyz", "modworkshop.net"})
 
 _TONS = {
     "ok": (tema.OK, tema.OK_FUNDO),

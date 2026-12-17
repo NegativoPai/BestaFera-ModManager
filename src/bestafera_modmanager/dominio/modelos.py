@@ -82,10 +82,15 @@ class DefinicaoJogo:
     # vai, com o nome dela, para `pasta_para_pastas_soltas` (no PAYDAY 2, assets/mod_overrides/).
     pasta_para_pastas_soltas: str = ""
     pastas_de_conteudo: tuple[str, ...] = ()
+    # Site onde a comunidade publica os mods do jogo (botão "Baixar mods" na aba Mods; só abre no
+    # navegador, e o host precisa estar em ui/widgets._SITES_PERMITIDOS).
+    site_de_mods: str = ""
 
     def __post_init__(self) -> None:
         # O catálogo é fixo no código: um erro aqui quebra a importação do módulo e o CI,
         # nunca chega ao usuário como uma regra de segurança frouxa.
+        if self.site_de_mods and not self.site_de_mods.startswith("https://"):
+            raise ValueError("site_de_mods sem https em %s" % self.id)
         if self.subpasta_executavel and not _caminho_relativo_simples(self.subpasta_executavel):
             raise ValueError("subpasta_executavel inválida em %s: %r" % (self.id, self.subpasta_executavel))
         for pasta in self.pastas_de_mod:

@@ -1227,4 +1227,8 @@ TEXTOS: dict[str, str] = {
         'This is the BeardLib version for PAYDAY 2 legacy (32-bit). This folder has the current version (64-bit).',
     'O BeardLib 5.1 em diante só roda no PAYDAY 2 atual (64-bit). Esta pasta tem a versão antiga (32-bit).':
         'BeardLib 5.1 and later only runs on the current PAYDAY 2 (64-bit). This folder has the old version (32-bit).',
+    'Baixar mods':
+        'Download mods',
+    'Abre no navegador o site onde a comunidade publica os mods deste jogo.':
+        "Opens in your browser the site where the community publishes this game's mods.",
 }

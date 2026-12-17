@@ -49,7 +49,17 @@ from ...i18n import marcar, t, tn
 from ...nucleo.categorias import NOMES as NOMES_CATEGORIA
 from .. import dialogos, tema
 from ..executor import Executor
-from ..widgets import EstadoVazio, Selo, abrir_pasta, botao, dica_segura, quando_legivel, rotulo, tamanho_legivel
+from ..widgets import (
+    EstadoVazio,
+    Selo,
+    abrir_link,
+    abrir_pasta,
+    botao,
+    dica_segura,
+    quando_legivel,
+    rotulo,
+    tamanho_legivel,
+)
 from .base import Pagina
 
 _PAPEL_CHAVE = Qt.ItemDataRole.UserRole
@@ -124,12 +134,17 @@ class PaginaMods(Pagina):
         )
         self.desinstalar_todos = menu_mais.addAction(t("Desinstalar todos..."), self._desinstalar_todos)
         self.mais.setMenu(menu_mais)
+        self.baixar_mods = botao(t("Baixar mods"), "link")
+        self.baixar_mods.setToolTip(t("Abre no navegador o site onde a comunidade publica os mods deste jogo."))
+        self.baixar_mods.clicked.connect(lambda: self.jogo and abrir_link(self.jogo.definicao.site_de_mods))
+        self.baixar_mods.hide()
         topo = QHBoxLayout()
         topo.addWidget(importar)
         topo.addSpacing(8)
         topo.addWidget(self.busca, 1)
         topo.addWidget(self.filtro)
         topo.addStretch(1)
+        topo.addWidget(self.baixar_mods)
         topo.addWidget(self.atualizar_todos)
         topo.addWidget(self.mais)
 
@@ -270,6 +285,7 @@ class PaginaMods(Pagina):
             self._analises.clear()
         self.vazio.texto.setText(self._texto_vazio(jogo))
         self.desinstalar_todos.setToolTip(self._dica_desinstalar_todos(jogo))
+        self.baixar_mods.setVisible(bool(jogo and jogo.definicao.site_de_mods))
         super().definir_jogo(jogo)
 
     def atualizar(self) -> None:

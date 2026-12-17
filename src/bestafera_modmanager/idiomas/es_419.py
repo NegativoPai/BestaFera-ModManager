@@ -1228,4 +1228,8 @@ TEXTOS: dict[str, str] = {
         'Esta es la versión de BeardLib para PAYDAY 2 legacy (32 bits). Esta carpeta tiene la versión actual (64 bits).',
     'O BeardLib 5.1 em diante só roda no PAYDAY 2 atual (64-bit). Esta pasta tem a versão antiga (32-bit).':
         'BeardLib 5.1 en adelante solo funciona en el PAYDAY 2 actual (64 bits). Esta carpeta tiene la versión antigua (32 bits).',
+    'Baixar mods':
+        'Descargar mods',
+    'Abre no navegador o site onde a comunidade publica os mods deste jogo.':
+        'Abre en el navegador el sitio donde la comunidad publica los mods de este juego.',
 }
