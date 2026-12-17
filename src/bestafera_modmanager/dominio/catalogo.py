@@ -172,6 +172,11 @@ JOGOS: tuple[DefinicaoJogo, ...] = (
 )
 
 
+# Versões do mesmo jogo da loja que o app lista separadas (o exe e as regras mudam), mas que são um
+# jogo só fora dele: mesmo appid, mesma capa. Versão -> jogo principal. O site mostra só o principal.
+VERSOES: dict[str, str] = {"payday2_legacy": "payday2"}
+
+
 # Série de cada jogo, para agrupar a lista quando ela cresce. Nomes de série são nomes próprios e
 # não se traduzem; jogo fora destas séries fica em "Outros jogos" (texto traduzido na tela).
 # O teste confere que todo id daqui existe no catálogo.

@@ -27,7 +27,7 @@ RAIZ = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(RAIZ / "src"))
 
 from bestafera_modmanager import __version__  # noqa: E402
-from bestafera_modmanager.dominio.catalogo import JOGOS  # noqa: E402
+from bestafera_modmanager.dominio.catalogo import JOGOS, VERSOES  # noqa: E402
 
 PAGINA = RAIZ / "docs" / "index.html"
 # Capas dos jogos no carrossel. São arte dos donos dos jogos, usadas só para identificar cada um
@@ -70,8 +70,7 @@ GRUPOS: tuple[tuple[dict[str, str], tuple[str, ...]], ...] = (
         {"pt": "Outros jogos da RE Engine", "en": "Other RE Engine games", "es": "Otros juegos de RE Engine"},
         ("dmc5", "sf6", "dd2", "drdr", "ggr", "gs456", "kunitsu", "starforce"),
     ),
-    ({"pt": "Outros motores", "en": "Other engines", "es": "Otros motores"}, ("cyberpunk2077",)),
-    ({"pt": "PAYDAY", "en": "PAYDAY", "es": "PAYDAY"}, ("payday2", "payday2_legacy")),
+    ({"pt": "Outros motores", "en": "Other engines", "es": "Otros motores"}, ("cyberpunk2077", "payday2")),
 )
 
 _IDIOMAS = ("pt", "en", "es")
@@ -84,10 +83,16 @@ def _rotulo(textos: dict[str, str]) -> str:
     return "".join('<span lang="%s">%s</span>' % (i, html.escape(textos[i])) for i in _IDIOMAS)
 
 
+def jogos_do_site() -> tuple:
+    """Uma linha e uma capa por jogo: versões do mesmo jogo (catalogo.VERSOES, ex.: PAYDAY 2 e o
+    legacy) ficam só no principal, e a busca pelo nome da versão acha ele."""
+    return tuple(j for j in JOGOS if j.id not in VERSOES)
+
+
 def _ids_por_grupo_validos() -> None:
     nos_grupos = [jogo_id for _, ids in GRUPOS for jogo_id in ids]
     repetidos = sorted({i for i in nos_grupos if nos_grupos.count(i) > 1})
-    catalogo = {j.id for j in JOGOS}
+    catalogo = {j.id for j in jogos_do_site()}
     sem_grupo = sorted(catalogo - set(nos_grupos))
     fora_do_catalogo = sorted(set(nos_grupos) - catalogo)
     problemas = []
@@ -118,33 +123,20 @@ def gerar_trecho() -> str:
     """HTML da lista (sem os marcadores), com indentação igual à da página."""
     _ids_por_grupo_validos()
     nomes = {j.id: j.nome for j in JOGOS}
-    linhas = ['      <div class="jogos-grupos" id="lista-jogos" data-total="%d">' % len(JOGOS)]
+    linhas = ['      <div class="jogos-grupos" id="lista-jogos" data-total="%d">' % len(jogos_do_site())]
     for titulo, ids in GRUPOS:
         linhas.append('        <div class="jogos-grupo">')
         linhas.append('          <h3>%s <span class="contagem">%d</span></h3>' % (_rotulo(titulo), len(ids)))
         linhas.append('          <ul class="jogos">')
         for jogo_id in ids:
             nome = nomes[jogo_id]
-            busca = html.escape(termos_busca(jogo_id, nome))
+            versoes = [v for v, principal in VERSOES.items() if principal == jogo_id]
+            busca = html.escape(" ".join(termos_busca(i, nomes[i]) for i in [jogo_id, *versoes]))
             linhas.append('            <li data-busca="%s">%s</li>' % (busca, html.escape(nome)))
         linhas.append("          </ul>")
         linhas.append("        </div>")
     linhas.append("      </div>")
     return "\n".join(linhas)
-
-
-def _jogos_do_carrossel() -> list:
-    """Um jogo por capa: versões do mesmo jogo na Steam (mesmo appid, ex.: PAYDAY 2 e o legacy)
-    têm a mesma capa e apareceriam repetidas."""
-    vistos: set[int] = set()
-    jogos = []
-    for j in JOGOS:
-        if j.steam_appid is not None and j.steam_appid in vistos:
-            continue
-        if j.steam_appid is not None:
-            vistos.add(j.steam_appid)
-        jogos.append(j)
-    return jogos
 
 
 def gerar_capas() -> str:
@@ -155,7 +147,7 @@ def gerar_capas() -> str:
     """
     if not USAR_CAPAS:
         return ""
-    jogos = _jogos_do_carrossel()
+    jogos = jogos_do_site()
     imagens = [
         '<img src="assets/capas/%s.jpg" width="460" height="215" alt="" decoding="async">' % html.escape(j.id)
         for j in jogos
@@ -315,7 +307,7 @@ def aplicar(pagina: str) -> str:
     pagina = _INSTALADOR.sub("BestaFera-ModManager-%s-Setup.exe" % __version__, pagina)
     pagina = _VERSAO_APP.sub(r"\g<1>%s\g<2>" % __version__, pagina)
     pagina = _TAG_RELEASE.sub("/releases/tag/v%s" % __version__, pagina)
-    pagina = _TOTAL_JOGOS.sub(r"\g<1>%d\g<2>" % len(JOGOS), pagina)
+    pagina = _TOTAL_JOGOS.sub(r"\g<1>%d\g<2>" % len(jogos_do_site()), pagina)
     if len(_CSP.findall(pagina)) != 1:
         raise SystemExit("docs/index.html precisa ter exatamente uma meta Content-Security-Policy.")
     meta = '<meta http-equiv="Content-Security-Policy" content="%s">' % politica_de_seguranca(pagina)
@@ -333,14 +325,14 @@ def main(argv: list[str] | None = None) -> int:
     if "\r\n" in atual:
         novo = novo.replace("\n", "\r\n")
     if novo == atual:
-        print("docs/index.html já está em dia com o catálogo (%d jogos)." % len(JOGOS))
+        print("docs/index.html já está em dia com o catálogo (%d jogos)." % len(jogos_do_site()))
         return 0
     if args.conferir:
         print("docs/index.html está desatualizado. Rode: python ferramentas/gerar_site.py", file=sys.stderr)
         return 1
     with PAGINA.open("w", encoding="utf-8", newline="") as f:
         f.write(novo)
-    print("docs/index.html atualizado (%d jogos)." % len(JOGOS))
+    print("docs/index.html atualizado (%d jogos)." % len(jogos_do_site()))
     return 0
 
 
