@@ -43,8 +43,15 @@ def test_executaveis_sao_nomes_simples_e_nao_se_repetem():
             vistos[exe] = jogo.id
 
 
+# Versões do mesmo jogo na Steam (branch), com o mesmo appid de propósito.
+_MESMO_APPID = {"payday2_legacy": "payday2"}
+
+
 def test_appids_da_steam_unicos_e_validos():
-    appids = [j.steam_appid for j in JOGOS if j.steam_appid is not None]
+    por_id = {j.id: j for j in JOGOS}
+    for versao, principal in _MESMO_APPID.items():
+        assert por_id[versao].steam_appid == por_id[principal].steam_appid
+    appids = [j.steam_appid for j in JOGOS if j.steam_appid is not None and j.id not in _MESMO_APPID]
     assert len(appids) == len(set(appids))
     assert all(type(a) is int and 0 < a < 2**31 for a in appids)
 

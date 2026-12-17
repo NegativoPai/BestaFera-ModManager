@@ -31,6 +31,7 @@ HOSTS_PERMITIDOS = frozenset(
     {
         "api.github.com",
         "github.com",
+        "codeload.github.com",  # zip de um commit (github.com/<repo>/archive/<commit>.zip redireciona para cá)
         "objects.githubusercontent.com",
         "release-assets.githubusercontent.com",
     }

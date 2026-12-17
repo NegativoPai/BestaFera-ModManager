@@ -54,18 +54,22 @@ def identificar_pasta(pasta: Path) -> JogoInstalado:
 def _jogo_com_exe_na_pasta(pasta: Path) -> tuple[DefinicaoJogo, Path] | None:
     """Exe do catálogo direto nesta pasta. Se o jogo espera o exe numa subpasta, a raiz é a pasta
     acima dela, e só se o caminho bater com o do catálogo: um exe com o mesmo nome em outro
-    lugar não é o jogo (e a raiz errada mandaria os mods para a pasta errada)."""
+    lugar não é o jogo (e a raiz errada mandaria os mods para a pasta errada).
+    Com mais de um exe do catálogo na pasta (ex.: PAYDAY 2 64-bit e o 32-bit que sobrou de um
+    branch antigo), vence o que vem primeiro no catálogo, e não a ordem em que o disco lista."""
+    achados: list[tuple[DefinicaoJogo, Path]] = []
     for arq in pasta.iterdir():
         definicao = catalogo.por_executavel(arq.name) if arq.is_file() else None
         if definicao is None:
             continue
         sub = definicao.subpasta_executavel
         if not sub:
-            return definicao, pasta
+            achados.append((definicao, pasta))
+            continue
         partes = [p.casefold() for p in sub.split("/")]
         if len(pasta.parts) > len(partes) and [p.casefold() for p in pasta.parts[-len(partes) :]] == partes:
-            return definicao, pasta.parents[len(partes) - 1]
-    return None
+            achados.append((definicao, pasta.parents[len(partes) - 1]))
+    return min(achados, key=lambda a: catalogo.JOGOS.index(a[0]), default=None)
 
 
 def _jogo_com_exe_em_subpasta(raiz: Path) -> tuple[DefinicaoJogo, Path] | None:

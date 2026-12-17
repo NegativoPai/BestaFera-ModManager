@@ -134,6 +134,7 @@ class SituacaoFramework:
     # Motivo (texto-fonte) se não dá para instalar: suspenso (frameworks.SUSPENSOS) ou sem serventia
     # nesta instalação (ex.: SuperBLT 64-bit no PAYDAY 2 antigo, 32-bit).
     suspenso: str = ""
+    link: str = ""  # página oficial para instalar por conta própria (frameworks.link_indisponivel)
 
 
 @dataclass(frozen=True)
@@ -888,6 +889,7 @@ class ModManager:
                     reg.versao if reg else "",
                     tuple(nomes[d] for d in fw.depende if d not in presentes),
                     frameworks.suspenso(fw) or frameworks.indisponivel(jogo, fw),
+                    frameworks.link_indisponivel(jogo, fw),
                 )
             )
         return linhas
@@ -909,14 +911,20 @@ class ModManager:
         frameworks.conferir_serve(jogo, fw)
         frameworks.validar_download(fw, download)
         destino = self._arm.pasta_jogo(jogo) / "downloads" / download.nome
+        # Parte sem release (basemod do SuperBLT): zip de um commit fixo, conferido arquivo por arquivo.
+        extra = self._arm.pasta_jogo(jogo) / "downloads" / ("%s-extra.zip" % fw.id) if fw.extra_commit else None
         try:
             sha = frameworks.baixar(download, destino, progresso)
-            addon = frameworks.preparar(fw, jogo, destino, self._arm.pasta_biblioteca(jogo), download.versao)
+            if extra is not None:
+                frameworks.baixar_extra(fw, extra, progresso)
+            addon = frameworks.preparar(fw, jogo, destino, self._arm.pasta_biblioteca(jogo), download.versao, extra)
         except OSError as e:
             _talvez_antivirus(e, fw.nome, download)
             raise
         finally:
             _apagar_download(destino)  # extraído e conferido na biblioteca (ou recusado): o zip não serve mais
+            if extra is not None:
+                _apagar_download(extra)
         esperado = frameworks.assinatura_nativos(addon.pasta_origem, fw)  # o código que foi conferido
         resultado = self._instalador.instalar(jogo, fw.pacote_id, addon)
         estado = self._arm.carregar_estado(jogo)

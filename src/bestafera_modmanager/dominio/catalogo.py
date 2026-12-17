@@ -10,6 +10,46 @@ from __future__ import annotations
 
 from .modelos import DefinicaoJogo, Motor
 
+
+def _payday2(jogo_id: str, nome: str, executavel: str) -> DefinicaoJogo:
+    """As duas versões do PAYDAY 2 (veja o comentário em JOGOS) só mudam no id, no nome e no exe."""
+    return DefinicaoJogo(
+        jogo_id,
+        nome,
+        (executavel,),
+        218620,
+        Motor.DIESEL,
+        pastas_de_mod=(
+            "assets/mod_overrides/",  # texturas, modelos e sons (só arquivos, o próprio jogo lê)
+            "mods/",  # mods Lua do SuperBLT (cada um numa pasta com mod.txt)
+            "maps/",  # mapas personalizados (BeardLib)
+        ),
+        pastas_de_framework=(("mods/base/", "SuperBLT"),),
+        pastas_por_arquivo=(
+            ("mod.txt", "mods/", ""),  # mod Lua do SuperBLT
+            ("main.xml", "maps/", "<level"),  # mapa do BeardLib (o main.xml declara a fase)
+            ("main.xml", "mods/", ""),  # outro mod do BeardLib
+        ),
+        pasta_para_pastas_soltas="assets/mod_overrides/",
+        # Pastas do banco de assets do Diesel que um mod de mod_overrides costuma trazer.
+        pastas_de_conteudo=(
+            "anims",
+            "effects",
+            "environments",
+            "fonts",
+            "gamedata",
+            "guis",
+            "movies",
+            "physic_effects",
+            "settings",
+            "shaders",
+            "soundbanks",
+            "strings",
+            "units",
+        ),
+    )
+
+
 JOGOS: tuple[DefinicaoJogo, ...] = (
     DefinicaoJogo("re2", "Resident Evil 2", ("re2.exe",), 883710, Motor.RE_ENGINE, "RE2"),
     DefinicaoJogo("re3", "Resident Evil 3", ("re3.exe",), 952060, Motor.RE_ENGINE, "RE3"),
@@ -120,46 +160,15 @@ JOGOS: tuple[DefinicaoJogo, ...] = (
             ("engine/", "engine/config (.ini)"),
         ),
     ),
-    # PAYDAY 2 (Diesel). Duas versões convivem: a atual, 64-bit (Diesel 3.0, desde 2026, PAYDAY2.exe),
-    # e a antiga, 32-bit (payday2_win32_release.exe), que ainda dá para jogar pela Steam. As duas leem
-    # mods de arquivos em assets/mod_overrides/ (sem carregador) e mods Lua em mods/ e maps/, que
-    # precisam do SuperBLT. O SuperBLT da 64-bit só entra pela aba Frameworks (nucleo/frameworks.py);
-    # o da 32-bit não sai pelo GitHub e o app não instala.
-    DefinicaoJogo(
-        "payday2",
-        "PAYDAY 2",
-        ("payday2.exe", "payday2_win32_release.exe"),  # o primeiro (64-bit) vence se os dois existirem
-        218620,
-        Motor.DIESEL,
-        pastas_de_mod=(
-            "assets/mod_overrides/",  # texturas, modelos e sons (só arquivos, o próprio jogo lê)
-            "mods/",  # mods Lua do SuperBLT (cada um numa pasta com mod.txt)
-            "maps/",  # mapas personalizados (BeardLib)
-        ),
-        pastas_de_framework=(("mods/base/", "SuperBLT"),),
-        pastas_por_arquivo=(
-            ("mod.txt", "mods/", ""),  # mod Lua do SuperBLT
-            ("main.xml", "maps/", "<level"),  # mapa do BeardLib (o main.xml declara a fase)
-            ("main.xml", "mods/", ""),  # outro mod do BeardLib
-        ),
-        pasta_para_pastas_soltas="assets/mod_overrides/",
-        # Pastas do banco de assets do Diesel que um mod de mod_overrides costuma trazer.
-        pastas_de_conteudo=(
-            "anims",
-            "effects",
-            "environments",
-            "fonts",
-            "gamedata",
-            "guis",
-            "movies",
-            "physic_effects",
-            "settings",
-            "shaders",
-            "soundbanks",
-            "strings",
-            "units",
-        ),
-    ),
+    # PAYDAY 2 (Diesel). Duas versões: a atual, 64-bit (Diesel 3.0, desde 2026, PAYDAY2.exe), e a
+    # antiga, 32-bit (payday2_win32_release.exe), que ainda dá para jogar por um branch da Steam. São
+    # duas entradas (mesmo appid) para a lista mostrar qual está instalada; o detector prefere a
+    # primeira se os dois exes estiverem na mesma pasta. As duas leem mods de arquivos em
+    # assets/mod_overrides/ (sem carregador) e mods Lua em mods/ e maps/, que precisam do SuperBLT.
+    # O SuperBLT da 64-bit só entra pela aba Frameworks (nucleo/frameworks.py); o da 32-bit não sai
+    # pelo GitHub e o app só mostra o link do site oficial.
+    _payday2("payday2", "PAYDAY 2", "payday2.exe"),
+    _payday2("payday2_legacy", "PAYDAY 2 (legacy)", "payday2_win32_release.exe"),
 )
 
 
@@ -170,6 +179,7 @@ SERIES: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("Resident Evil", ("re2", "re3", "re4", "re7", "re8", "re9")),
     ("Monster Hunter", ("mhrise", "mhwilds", "mhstories3")),
     ("Onimusha", ("onimusha2", "onimusha_wots")),
+    ("PAYDAY", ("payday2", "payday2_legacy")),
 )
 
 

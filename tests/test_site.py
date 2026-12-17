@@ -148,7 +148,8 @@ def test_desligar_capas_tira_o_carrossel(monkeypatch):
 def test_carrossel_e_enfeite_escondido_do_leitor_de_tela():
     trecho = gerar_site.gerar_capas()
     assert trecho.count('aria-hidden="true"') == 1
-    assert trecho.count('alt=""') == 2 * len(catalogo.JOGOS)
+    assert trecho.count('alt=""') == 2 * len(gerar_site._jogos_do_carrossel())
+    assert "payday2_legacy.jpg" not in trecho  # mesma capa do PAYDAY 2: não repete
 
 
 @pytest.mark.parametrize(

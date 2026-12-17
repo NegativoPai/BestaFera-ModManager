@@ -70,7 +70,8 @@ GRUPOS: tuple[tuple[dict[str, str], tuple[str, ...]], ...] = (
         {"pt": "Outros jogos da RE Engine", "en": "Other RE Engine games", "es": "Otros juegos de RE Engine"},
         ("dmc5", "sf6", "dd2", "drdr", "ggr", "gs456", "kunitsu", "starforce"),
     ),
-    ({"pt": "Outros motores", "en": "Other engines", "es": "Otros motores"}, ("cyberpunk2077", "payday2")),
+    ({"pt": "Outros motores", "en": "Other engines", "es": "Otros motores"}, ("cyberpunk2077",)),
+    ({"pt": "PAYDAY", "en": "PAYDAY", "es": "PAYDAY"}, ("payday2", "payday2_legacy")),
 )
 
 _IDIOMAS = ("pt", "en", "es")
@@ -132,6 +133,20 @@ def gerar_trecho() -> str:
     return "\n".join(linhas)
 
 
+def _jogos_do_carrossel() -> list:
+    """Um jogo por capa: versões do mesmo jogo na Steam (mesmo appid, ex.: PAYDAY 2 e o legacy)
+    têm a mesma capa e apareceriam repetidas."""
+    vistos: set[int] = set()
+    jogos = []
+    for j in JOGOS:
+        if j.steam_appid is not None and j.steam_appid in vistos:
+            continue
+        if j.steam_appid is not None:
+            vistos.add(j.steam_appid)
+        jogos.append(j)
+    return jogos
+
+
 def gerar_capas() -> str:
     """Faixa do carrossel: as capas duas vezes seguidas, para a animação dar a volta sem pulo.
 
@@ -140,13 +155,14 @@ def gerar_capas() -> str:
     """
     if not USAR_CAPAS:
         return ""
+    jogos = _jogos_do_carrossel()
     imagens = [
         '<img src="assets/capas/%s.jpg" width="460" height="215" alt="" decoding="async">' % html.escape(j.id)
-        for j in JOGOS
+        for j in jogos
     ]
     linhas = [
         '      <div class="carrossel" id="carrossel" aria-hidden="true">',
-        '        <div class="faixa" style="--duracao: %ds">' % (SEGUNDOS_POR_CAPA * len(JOGOS)),
+        '        <div class="faixa" style="--duracao: %ds">' % (SEGUNDOS_POR_CAPA * len(jogos)),
     ]
     linhas += ["          " + img for img in imagens + imagens]
     linhas += ["        </div>", "      </div>"]

@@ -7,8 +7,8 @@ O zip falso do SuperBLT copia o layout do oficial SuperBLT-4.0.6-beta.zip (dez/2
 
 from __future__ import annotations
 
+import dataclasses
 import hashlib
-import shutil
 from pathlib import Path
 
 import pytest
@@ -22,8 +22,10 @@ from bestafera_modmanager.infra import recursos
 from bestafera_modmanager.infra.armazenamento import Armazenamento
 from bestafera_modmanager.nucleo import analise, detector, frameworks, leitor_pacote, reconhecer
 from bestafera_modmanager.nucleo.reframework import Download
+from bestafera_modmanager.ui import widgets
 
 PD2 = catalogo.por_id("payday2")
+PD2_LEGACY = catalogo.por_id("payday2_legacy")
 REGRAS = seguranca.regras_do_jogo(PD2)
 SBLT = frameworks.achar(PD2, "superblt")
 RAIZ = Path(__file__).resolve().parents[1]
@@ -37,11 +39,11 @@ ZIP_SUPERBLT = {
 }
 
 
-def _jogo(tmp_path: Path, exe: str = "PAYDAY2.exe") -> JogoInstalado:
+def _jogo(tmp_path: Path, exe: str = "PAYDAY2.exe", definicao=PD2) -> JogoInstalado:
     raiz = tmp_path / "PAYDAY 2"
     (raiz / "assets").mkdir(parents=True)
     (raiz / exe).write_bytes(b"exe")
-    return JogoInstalado(PD2, raiz, Loja.STEAM)
+    return JogoInstalado(definicao, raiz, Loja.STEAM)
 
 
 def _importar(tmp_path: Path, arquivos: dict[str, bytes | str], nome: str = "mod.zip"):
@@ -57,19 +59,33 @@ def _caminhos(pacote) -> set[str]:
 # ---- catálogo e detecção -------------------------------------------------------------------
 def test_entrada_do_catalogo():
     assert PD2.motor == Motor.DIESEL and not PD2.usa_reframework
-    assert PD2.executaveis == ("payday2.exe", "payday2_win32_release.exe")
-    assert PD2.steam_appid == 218620
+    assert PD2.executaveis == ("payday2.exe",) and PD2.nome == "PAYDAY 2"
+    assert PD2_LEGACY.executaveis == ("payday2_win32_release.exe",) and PD2_LEGACY.nome == "PAYDAY 2 (legacy)"
+    assert PD2.steam_appid == PD2_LEGACY.steam_appid == 218620
+    # Mesmas regras de mod nas duas; só id, nome e exe mudam.
+    assert seguranca.regras_do_jogo(PD2_LEGACY) == REGRAS
+    assert catalogo.serie("payday2") == catalogo.serie("payday2_legacy") == "PAYDAY"
     assert REGRAS.raiz_permitida == frozenset() and REGRAS.pastas_de_dll == ()  # nada solto na raiz, nenhuma DLL
 
 
-@pytest.mark.parametrize("exe", ["PAYDAY2.exe", "payday2_win32_release.exe"])
-def test_detecta_as_duas_versoes(tmp_path, exe):
+@pytest.mark.parametrize(
+    ("exes", "esperado"),
+    [
+        (["PAYDAY2.exe"], "payday2"),
+        (["payday2_win32_release.exe"], "payday2_legacy"),
+        # Sobra do branch antigo junto do exe novo: vence o 64-bit, seja qual for a ordem no disco.
+        (["payday2_win32_release.exe", "PAYDAY2.exe"], "payday2"),
+        (["PAYDAY2.exe", "payday2_win32_release.exe"], "payday2"),
+    ],
+)
+def test_detecta_as_duas_versoes(tmp_path, exes, esperado):
     biblioteca = tmp_path / "Steam"
     pasta = biblioteca / "steamapps" / "common" / "PAYDAY 2"
     pasta.mkdir(parents=True)
-    (pasta / exe).write_bytes(b"exe")
+    for exe in exes:
+        (pasta / exe).write_bytes(b"exe")
     achados = detector.detectar(raizes_xbox=[], bibliotecas_steam=[biblioteca], pastas_epic=[], pastas_gog=[])
-    assert [(j.definicao.id, j.pasta) for j in achados] == [("payday2", pasta)]
+    assert [(j.definicao.id, j.pasta) for j in achados] == [(esperado, pasta)]
 
 
 # ---- regras de pasta -----------------------------------------------------------------------
@@ -185,40 +201,52 @@ def test_previa_avisa_lua_que_acessa_internet(tmp_path):
 
 
 # ---- SuperBLT --------------------------------------------------------------------------------
-def test_lista_do_basemod_confere():
-    """A cópia em recursos/ é byte a byte a da tag oficial (veja ferramentas/basemod_superblt.py)."""
-    arquivos = dict(frameworks.conferir_embutido(SBLT))
-    assert {"mod.txt", "base.lua", "LICENSE.md"} <= set(arquivos) and "wren/base.wren" in arquivos
-    assert not any(Path(r).suffix.lower() in (".dll", ".exe", ".asi") for r in arquivos)
-    linhas = (RAIZ / "recursos" / "superblt-basemod.sha256").read_text(encoding="utf-8")
-    assert "commit 21d14bc42a5792f71275a8501e317378e71ed81f" in linhas
+# Basemod falso, com a mesma forma do zip que o GitHub monta para um commit ("<projeto>-<commit>/...").
+BASEMOD = {"mod.txt": "{}", "base.lua": "-- base", "wren/base.wren": "// wren", "LICENSE.md": "MIT"}
+
+
+def test_lista_do_basemod_e_do_commit_fixado():
+    """A lista em recursos/ é do commit que o framework baixa (veja ferramentas/basemod_superblt.py)."""
+    lista = frameworks.lista_extra(SBLT)
+    assert {"mod.txt", "base.lua", "LICENSE.md", "wren/base.wren"} <= set(lista) and len(lista) == 87
+    assert not any(Path(r).suffix.lower() in (".dll", ".exe", ".asi") for r in lista)
+    cabecalho = (RAIZ / "recursos" / "superblt-basemod.sha256").read_text(encoding="utf-8")
+    assert "commit %s" % SBLT.extra_commit in cabecalho
+    assert SBLT.url_extra == (
+        "https://github.com/diesel-modding/PAYDAY2-SuperBLT-Lua/archive/21d14bc42a5792f71275a8501e317378e71ed81f.zip"
+    )
+    assert not (RAIZ / "recursos" / "superblt-basemod").exists()  # nenhum arquivo de terceiros no repositório
 
 
 @pytest.fixture
-def recursos_copia(tmp_path, monkeypatch):
-    """Cópia de recursos/ para os testes que estragam o basemod sem tocar no repositório."""
-    copia = tmp_path / "recursos"
-    shutil.copytree(recursos.pasta() / "superblt-basemod", copia / "superblt-basemod")
-    shutil.copy2(recursos.pasta() / "superblt-basemod.sha256", copia)
-    monkeypatch.setattr(recursos, "pasta", lambda: copia)
-    return copia
+def lista_falsa(tmp_path, monkeypatch):
+    """Lista de SHA-256 do basemod falso, no lugar da de verdade."""
+    pasta = tmp_path / "recursos"
+    pasta.mkdir()
+    linhas = ["# teste"] + [
+        "%s  %s" % (hashlib.sha256(c.encode()).hexdigest(), rel) for rel, c in sorted(BASEMOD.items())
+    ]
+    (pasta / SBLT.extra_lista).write_text("\n".join(linhas) + "\n", encoding="utf-8")
+    monkeypatch.setattr(recursos, "pasta", lambda: pasta)
+    return pasta / SBLT.extra_lista
 
 
-@pytest.mark.parametrize("estrago", ["alterado", "a_mais", "a_menos", "lista", "nao_utf8"])
-def test_basemod_estragado_nao_instala(recursos_copia, estrago):
-    pasta = recursos_copia / "superblt-basemod"
-    if estrago == "alterado":
-        (pasta / "base.lua").write_text("os.execute('calc')")
-    elif estrago == "a_mais":
-        (pasta / "extra.lua").write_text("x")
-    elif estrago == "a_menos":
-        (pasta / "mod.txt").unlink()
-    elif estrago == "lista":
-        (recursos_copia / "superblt-basemod.sha256").write_text("isso não é uma lista\n", encoding="utf-8")
-    else:  # bytes que não são UTF-8 (ex.: lista salva em cp1252 no Windows)
-        (recursos_copia / "superblt-basemod.sha256").write_bytes("não".encode("cp1252"))
-    with pytest.raises(PacoteBloqueadoErro, match="não confere"):
-        frameworks.conferir_embutido(SBLT)
+def _zip_basemod(tmp_path: Path, arquivos: dict[str, str] | None = None, topo: str | None = None) -> bytes:
+    topo = topo or "PAYDAY2-SuperBLT-Lua-%s" % SBLT.extra_commit
+    conteudo = {"%s/%s" % (topo, rel): c for rel, c in (arquivos or BASEMOD).items()}
+    return criar_zip(tmp_path / "basemod.zip", conteudo).read_bytes()
+
+
+@pytest.mark.parametrize("estrago", ["lista", "nao_utf8", "vazia"])
+def test_lista_estragada_nao_instala(lista_falsa, estrago):
+    if estrago == "lista":
+        lista_falsa.write_text("isso não é uma lista\n", encoding="utf-8")
+    elif estrago == "nao_utf8":  # bytes que não são UTF-8 (ex.: lista salva em cp1252 no Windows)
+        lista_falsa.write_bytes("não".encode("cp1252"))
+    else:
+        lista_falsa.write_text("# só comentário\n", encoding="utf-8")
+    with pytest.raises(PacoteBloqueadoErro, match="estragada"):
+        frameworks.lista_extra(SBLT)
 
 
 @pytest.mark.parametrize("nome", ["SuperBLT-4.0.6-beta.zip", "SuperBLT-4.1.zip"])
@@ -243,26 +271,33 @@ def _download(dados: bytes, nome: str = "SuperBLT-4.0.6-beta.zip") -> Download:
 
 
 @pytest.fixture
-def mm_pd2(tmp_path, monkeypatch):
+def mm_pd2(tmp_path, monkeypatch, lista_falsa):
     jogo = _jogo(tmp_path)
     arm = Armazenamento(tmp_path / "dados")
     arm.salvar_jogos([jogo])
-    servidos: dict[str, bytes] = {}
+    servidos: dict[str, bytes] = {SBLT.url_extra: _zip_basemod(tmp_path)}
+    pedidos: list[str] = []
 
     def baixar_arquivo(url, destino, teto, progresso=None, abrir=None):
+        pedidos.append(url)
+        assert len(servidos[url]) <= teto
         destino.parent.mkdir(parents=True, exist_ok=True)
         destino.write_bytes(servidos[url])
         return destino
 
     monkeypatch.setattr(frameworks.rede, "baixar_arquivo", baixar_arquivo)
 
-    def oficial(arquivos: dict | None = None) -> Download:
+    def oficial(arquivos: dict | None = None, basemod: bytes | None = None) -> Download:
         dados = criar_zip(tmp_path / "sblt.zip", arquivos or ZIP_SUPERBLT).read_bytes()
         d = _download(dados)
         servidos[d.url] = dados
+        if basemod is not None:
+            servidos[SBLT.url_extra] = basemod
         return d
 
-    return ModManager(arm), jogo, oficial
+    mm = ModManager(arm)
+    mm.pedidos = pedidos  # para os testes conferirem de onde baixou
+    return mm, jogo, oficial
 
 
 def test_instala_dll_e_basemod_confere_e_desinstala(mm_pd2):
@@ -272,9 +307,10 @@ def test_instala_dll_e_basemod_confere_e_desinstala(mm_pd2):
     assert (jogo.pasta / "WSOCK32.dll.sig").is_file()
     assert not (jogo.pasta / "README.txt").exists() and not (jogo.pasta / "epic-step-1.png").exists()
     base = jogo.pasta / "mods" / "base"
-    original = recursos.pasta() / "superblt-basemod"
-    assert (base / "mod.txt").read_bytes() == (original / "mod.txt").read_bytes()
-    assert (base / "wren" / "base.wren").is_file()
+    assert {p.relative_to(base).as_posix() for p in base.rglob("*") if p.is_file()} == set(BASEMOD)
+    assert (base / "base.lua").read_text() == "-- base"
+    assert mm.pedidos[-1] == SBLT.url_extra  # só do GitHub, do commit fixado
+    assert not list((jogo.pasta.parent / "dados").rglob("downloads/*.zip"))  # os dois zips foram apagados
     linha = mm.frameworks(jogo)[0]
     assert (linha.situacao, linha.versao_instalada, linha.suspenso) == (frameworks.CONFERIDO, "4.0.6-beta", "")
     assert mm.situacao(jogo) == [] and mm.mods_instalados(jogo) == []  # não aparece como mod
@@ -300,17 +336,58 @@ def test_zip_com_algo_a_mais_e_recusado(mm_pd2, extra):
     assert not (jogo.pasta / "WSOCK32.dll").exists() and not (jogo.pasta / "mods").exists()
 
 
-def test_versao_antiga_32_bit_nao_instala_o_superblt_64(tmp_path):
-    jogo = _jogo(tmp_path, exe="payday2_win32_release.exe")
+@pytest.mark.parametrize(
+    "basemod",
+    [
+        {**BASEMOD, "base.lua": "os.execute('calc')"},  # arquivo alterado
+        {**BASEMOD, "extra.lua": "x"},  # arquivo a mais
+        {k: v for k, v in BASEMOD.items() if k != "mod.txt"},  # arquivo a menos
+    ],
+)
+def test_basemod_diferente_do_commit_nao_instala(mm_pd2, tmp_path, basemod):
+    mm, jogo, oficial = mm_pd2
+    with pytest.raises(PacoteBloqueadoErro, match="não conferem"):
+        mm.baixar_e_instalar_framework(jogo, "superblt", oficial(basemod=_zip_basemod(tmp_path, basemod)))
+    assert not (jogo.pasta / "WSOCK32.dll").exists() and not (jogo.pasta / "mods").exists()
+
+
+def test_basemod_de_outro_commit_nao_instala(mm_pd2, tmp_path):
+    mm, jogo, oficial = mm_pd2
+    with pytest.raises(PacoteBloqueadoErro, match="não conferem"):
+        mm.baixar_e_instalar_framework(jogo, "superblt", oficial(basemod=_zip_basemod(tmp_path, topo="x-" + "0" * 40)))
+
+
+@pytest.mark.parametrize("definicao", [PD2_LEGACY, PD2], ids=["legacy", "trocou-de-branch"])
+def test_versao_antiga_32_bit_nao_instala_o_superblt_64(tmp_path, definicao):
+    # "trocou-de-branch": salvo como PAYDAY 2 e a pasta virou 32-bit; vale o exe no disco, não o id.
+    jogo = _jogo(tmp_path, exe="payday2_win32_release.exe", definicao=definicao)
     arm = Armazenamento(tmp_path / "dados")
     arm.salvar_jogos([jogo])
     mm = ModManager(arm)
     linha = mm.frameworks(jogo)[0]
     assert "32-bit" in linha.suspenso
+    assert linha.link == "https://superblt.znix.xyz/#legacy-branch-32-bit-payday-2"
+    assert widgets.link_permitido(linha.link)
     with pytest.raises(ModManagerErro, match="32-bit"):
         mm.framework_ultima_versao(jogo, "superblt")
     with pytest.raises(ModManagerErro, match="32-bit"):
         mm.baixar_e_instalar_framework(jogo, "superblt", _download(b"zip"))
+
+
+def test_superblt_64_mostra_o_github_e_nao_o_site_do_32(mm_pd2):
+    mm, jogo, _ = mm_pd2
+    linha = mm.frameworks(jogo)[0]
+    assert not linha.suspenso and not linha.link
+
+
+def test_link_do_framework_so_https():
+    fw = frameworks.FRAMEWORKS["payday2"][0]
+    for ruim in ("http://superblt.znix.xyz/", "https://", "javascript:alert(1)"):
+        with pytest.raises(ValueError, match="link"):
+            dataclasses.replace(fw, link_sem_executavel=ruim)
+    with pytest.raises(ValueError, match="link"):  # link sem exe para conferir não faz sentido
+        dataclasses.replace(fw, executavel="", motivo_sem_executavel="", link_sem_executavel=fw.link_sem_executavel)
+    assert frameworks.FRAMEWORKS["payday2_legacy"] == frameworks.FRAMEWORKS["payday2"]
 
 
 def test_mod_lua_sem_superblt_aparece_no_diagnostico(mm_pd2, tmp_path):
@@ -321,3 +398,11 @@ def test_mod_lua_sem_superblt_aparece_no_diagnostico(mm_pd2, tmp_path):
     assert (jogo.pasta / "mods" / "WolfHUD" / "mod.txt").is_file()
     erro = next(v for v in mm.verificar(jogo) if v.gravidade == Gravidade.ERRO)
     assert "SuperBLT" in erro.detalhe and "wolf" in erro.detalhe.lower()
+
+
+def test_zip_do_commit_so_de_hosts_do_github():
+    rede = frameworks.rede
+    rede.conferir_url(SBLT.url_extra)
+    rede.conferir_url("https://codeload.github.com/diesel-modding/PAYDAY2-SuperBLT-Lua/zip/" + SBLT.extra_commit)
+    with pytest.raises(ModManagerErro):
+        rede.conferir_url("https://api.modworkshop.net/mods/58345/download")  # de onde o SuperBLT baixaria
