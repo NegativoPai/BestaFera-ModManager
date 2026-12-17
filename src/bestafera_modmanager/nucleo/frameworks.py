@@ -1,4 +1,5 @@
-"""Frameworks de jogos fora do RE Engine (Cyberpunk 2077: CET, RED4ext, redscript, ArchiveXL...).
+"""Frameworks de jogos fora do RE Engine (Cyberpunk 2077: CET, RED4ext, redscript, ArchiveXL...;
+PAYDAY 2: SuperBLT).
 
 São programas que rodam dentro do jogo e carregam os mods de script. Por isso NUNCA entram
 como mod comum (o leitor de pacotes recusa os arquivos deles) e só são instalados por aqui,
@@ -17,6 +18,12 @@ com a mesma confiança em camadas do REFramework, só que mais estrita:
 
 Único EXE que entra no jogo: o compilador do redscript (engine/tools/scc.exe). Quem o roda é
 o próprio jogo, com o RED4ext; o Mod Manager nunca executa nada.
+
+Parte extra (SuperBLT): a DLL vem da release oficial como os outros, mas o basemod (os scripts
+em mods/base) não tem release no GitHub e o SuperBLT o baixaria de outro site sem conferir
+assinatura. O app baixa o zip de um commit FIXO do repositório oficial no GitHub e confere o
+SHA-256 de CADA arquivo com a lista em recursos/<lista> (o zip que o GitHub monta pode mudar
+de bytes; os arquivos de um commit não). Arquivo a mais, a menos ou diferente recusa tudo.
 """
 
 from __future__ import annotations
@@ -35,7 +42,7 @@ from ..dominio.erros import ModManagerErro, PacoteBloqueadoErro, RedeErro
 from ..dominio.modelos import Addon, DefinicaoJogo, EstadoJogo, JogoInstalado, RegistroAddon, chave_addon
 from ..i18n import marcar, t
 from ..infra import arquivos as fs
-from ..infra import rede
+from ..infra import recursos, rede
 from . import leitor_pacote
 from .reframework import AUSENTE, CONFERIDO, NAO_CONFERIDO, OFICIAL, POR_FORA, SEM_CONFERENCIA, Download
 
@@ -54,6 +61,7 @@ __all__ = [
 
 _API_ULTIMA = "https://api.github.com/repos/%s/releases/latest"
 TETO_DOWNLOAD = 100 * 1024**2  # o maior (CET) tem ~35 MB
+TETO_EXTRA = 10 * 1024**2  # o basemod do SuperBLT tem ~0,3 MB zipado
 PASTA_COPIAS = ".frameworks"  # dentro da biblioteca do jogo; começa com "." para a lista de mods ignorar
 _EXT_CODIGO = frozenset({".dll", ".asi", ".exe"})
 
@@ -69,6 +77,21 @@ class Framework:
     descricao: str = ""  # marcada para tradução
     depende: tuple[str, ...] = ()  # ids de outros frameworks que precisam estar instalados
     usado_por: tuple[str, ...] = ()  # pastas de mod cujos mods precisam deste framework
+    # Leia-me e imagens soltos na raiz do zip (o SuperBLT traz README.txt e capturas): ficam de fora
+    # em vez de recusar o zip. Só documentação (seguranca.e_documentacao) e só na raiz.
+    descartar_docs_na_raiz: bool = False
+    # Parte que não tem release: zip de um commit fixo de outro repositório oficial no GitHub, com o
+    # SHA-256 de cada arquivo conferido com recursos/<extra_lista> (veja ferramentas/basemod_superblt.py).
+    extra_repositorio: str = ""
+    extra_commit: str = ""
+    extra_lista: str = ""
+    destino_extra: str = ""
+    # Só funciona com este executável na pasta do jogo (ex.: o SuperBLT 64-bit só no PAYDAY2.exe).
+    executavel: str = ""
+    motivo_sem_executavel: str = ""  # marcado para tradução
+    # Página oficial (https) onde o usuário acha a versão que o Mod Manager não instala. Só vira
+    # botão; o app nunca baixa nada dela (rede.py segue só com o GitHub).
+    link_sem_executavel: str = ""
 
     def __post_init__(self) -> None:
         # Fixo no código: um erro aqui quebra a importação e o CI, nunca o usuário.
@@ -79,6 +102,22 @@ class Framework:
             raise ValueError("framework mal definido: %s" % self.id)
         if not self.nativos or not all(_permitido(self, n) for n in self.nativos):
             raise ValueError("framework sem arquivo principal ou com nativo fora das pastas: %s" % self.id)
+        extra = (self.extra_repositorio, self.extra_commit, self.extra_lista, self.destino_extra)
+        if any(extra) and not (
+            all(extra)
+            and re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", self.extra_repositorio)
+            and re.fullmatch(r"[0-9a-f]{40}", self.extra_commit)
+            and self.destino_extra.endswith("/")
+            and _relativo(self.destino_extra.rstrip("/"))
+            and _permitido(self, self.destino_extra + "x")
+        ):
+            raise ValueError("framework com parte extra mal definida: %s" % self.id)
+        if bool(self.executavel) != bool(self.motivo_sem_executavel) or self.executavel != self.executavel.lower():
+            raise ValueError("framework com executável mal definido: %s" % self.id)
+        if self.link_sem_executavel and not (
+            self.executavel and re.fullmatch(r"https://[a-z0-9.-]+/[^\s]*", self.link_sem_executavel)
+        ):
+            raise ValueError("framework com link mal definido: %s" % self.id)
 
     @property
     def pacote_id(self) -> str:
@@ -91,6 +130,13 @@ class Framework:
     @property
     def pagina(self) -> str:
         return "https://github.com/%s" % self.repositorio
+
+    @property
+    def url_extra(self) -> str:
+        """Zip do commit fixo (o GitHub redireciona para codeload.github.com, também da lista)."""
+        if not self.extra_commit:
+            return ""
+        return "https://github.com/%s/archive/%s.zip" % (self.extra_repositorio, self.extra_commit)
 
 
 def _relativo(caminho: str) -> bool:
@@ -187,6 +233,42 @@ FRAMEWORKS: dict[str, tuple[Framework, ...]] = {
 }
 
 
+# SuperBLT do PAYDAY 2 64-bit (Diesel 3.0). Conferido no zip oficial SuperBLT-4.0.6-beta.zip (dez/2026):
+# WSOCK32.dll (assinada pela Microsoft Trusted Signing no CI do projeto), WSOCK32.dll.sig (usada pelo
+# atualizador do próprio SuperBLT), README.txt e duas imagens de instrução. As releases são todas
+# "beta" e cada atualização do jogo pode pedir uma nova (muda a tabela de assinaturas de funções).
+FRAMEWORKS["payday2"] = (
+    Framework(
+        "superblt",
+        "SuperBLT",
+        "diesel-modding/PAYDAY2-SuperBLT",
+        r"^SuperBLT-[0-9][0-9.]*(?:-beta)?\.zip$",
+        frozenset({"wsock32.dll"}),
+        ("wsock32.dll", "wsock32.dll.sig", "mods/base/"),
+        marcar("Carrega os mods Lua (pastas mods/ e maps/). O basemod (mods/base) vem junto, conferido."),
+        usado_por=("mods/", "maps/"),
+        descartar_docs_na_raiz=True,
+        # Basemod: tag v1.5.3 de PAYDAY2-SuperBLT-Lua (MIT), a mesma versão que o SuperBLT baixaria.
+        extra_repositorio="diesel-modding/PAYDAY2-SuperBLT-Lua",
+        extra_commit="21d14bc42a5792f71275a8501e317378e71ed81f",
+        extra_lista="superblt-basemod.sha256",
+        destino_extra="mods/base/",
+        executavel="payday2.exe",
+        motivo_sem_executavel=marcar(
+            "Só para o PAYDAY 2 atual (64-bit). Esta é a versão antiga (32-bit): o SuperBLT dela não sai pelo "
+            "GitHub, então o Mod Manager não instala. Baixe pelo botão Abrir o site oficial (seção Legacy "
+            "Branch) e siga o passo a passo de lá. Os mods de mod_overrides funcionam sem ele."
+        ),
+        # Site oficial do SuperBLT (linkado no README do repositório no GitHub). A versão 32-bit só
+        # sai por ele; o código dela fica em gitlab.com/znixian/payday2-superblt.
+        link_sem_executavel="https://superblt.znix.xyz/#legacy-branch-32-bit-payday-2",
+    ),
+)
+# A versão antiga (32-bit) é outra entrada do catálogo: mesma lista, e o SuperBLT aparece com o
+# motivo e o link (indisponivel olha o executável no disco, não o id).
+FRAMEWORKS["payday2_legacy"] = FRAMEWORKS["payday2"]
+
+
 # Frameworks suspensos: continuam na aba (com o motivo), mas não instalam, e um mod que cairia na
 # pasta deles é recusado na importação. Para reativar, apague a linha (o teste
 # test_frameworks.py::test_cet_suspenso diz o que muda junto).
@@ -216,6 +298,24 @@ def suspenso_para(definicao: DefinicaoJogo, arquivos: list[str]) -> Framework | 
         if suspenso(fw) and fw.usado_por and any(a.lower().startswith(fw.usado_por) for a in arquivos):
             return fw
     return None
+
+
+def indisponivel(jogo: JogoInstalado, fw: Framework) -> str:
+    """Motivo (texto-fonte, traduzir com t()) se o framework não serve para esta instalação, ou ""."""
+    if fw.executavel and _no_disco(jogo.pasta_executavel, fw.executavel) is None:
+        return fw.motivo_sem_executavel
+    return ""
+
+
+def link_indisponivel(jogo: JogoInstalado, fw: Framework) -> str:
+    """Página oficial para o usuário instalar por conta própria quando o framework não serve aqui."""
+    return fw.link_sem_executavel if indisponivel(jogo, fw) else ""
+
+
+def conferir_serve(jogo: JogoInstalado, fw: Framework) -> None:
+    conferir_ativo(fw)
+    if indisponivel(jogo, fw):
+        raise ModManagerErro(t("{nome}: {motivo}", nome=fw.nome, motivo=t(indisponivel(jogo, fw))))
 
 
 def frameworks_do_jogo(definicao: DefinicaoJogo) -> tuple[Framework, ...]:
@@ -401,7 +501,9 @@ def conferir_conteudo(fw: Framework, definicao: DefinicaoJogo, arquivos: list[st
         )
 
 
-def preparar(fw: Framework, jogo: JogoInstalado, zip_path: Path, biblioteca: Path, versao: str) -> Addon:
+def preparar(
+    fw: Framework, jogo: JogoInstalado, zip_path: Path, biblioteca: Path, versao: str, zip_extra: Path | None = None
+) -> Addon:
     """Extrai e confere o zip numa pasta temporária; só depois troca a cópia da biblioteca."""
     base = biblioteca / PASTA_COPIAS
     base.mkdir(parents=True, exist_ok=True)
@@ -411,6 +513,12 @@ def preparar(fw: Framework, jogo: JogoInstalado, zip_path: Path, biblioteca: Pat
     shutil.rmtree(temporario, ignore_errors=True)
     try:
         leitor_pacote.extrair_zip(zip_path, temporario)
+        if fw.descartar_docs_na_raiz:
+            _descartar_docs(fw, temporario)
+        if fw.extra_commit:
+            if zip_extra is None:
+                raise ModManagerErro(t("Falta baixar o {nome}.", nome=fw.destino_extra))
+            _juntar_extra(fw, zip_extra, temporario)
         arquivos = sorted(
             fs.normalizar_relativo(p.relative_to(temporario).as_posix()) for p in temporario.rglob("*") if p.is_file()
         )
@@ -435,3 +543,92 @@ def preparar(fw: Framework, jogo: JogoInstalado, zip_path: Path, biblioteca: Pat
         versao=versao,
         descricao=fw.descricao,
     )
+
+
+def _descartar_docs(fw: Framework, pasta: Path) -> None:
+    """Leia-me e imagens soltos na raiz do zip não vão para o jogo (sujariam a raiz dele)."""
+    for item in pasta.iterdir():
+        doc = item.is_file() and not fs.e_link(item) and seguranca.e_documentacao(item.name)
+        if doc and not _permitido(fw, item.name.lower()):
+            item.unlink()
+
+
+def lista_extra(fw: Framework) -> dict[str, str]:
+    """caminho relativo -> SHA-256 esperado da parte extra (recursos/<extra_lista>)."""
+    erro = PacoteBloqueadoErro(
+        t(
+            "A lista de SHA-256 do {framework} que vem com o Mod Manager está estragada. Reinstale o Mod Manager.",
+            framework=fw.nome,
+        )
+    )
+    esperado: dict[str, str] = {}
+    try:
+        linhas = recursos.caminho(fw.extra_lista).read_text(encoding="utf-8").splitlines()
+    except (OSError, UnicodeDecodeError) as e:  # lista ilegível ou com bytes que não são UTF-8
+        raise erro from e
+    for linha in linhas:
+        if not linha or linha.startswith("#"):
+            continue
+        sha, _, rel = linha.partition("  ")
+        if not re.fullmatch(r"[0-9a-f]{64}", sha) or not _relativo(rel) or rel in esperado:
+            raise erro
+        esperado[rel] = sha
+    if not esperado:
+        raise erro
+    return esperado
+
+
+def baixar_extra(
+    fw: Framework, destino: Path, progresso: Callable[[int, int], None] | None = None, abrir: rede.Abrir | None = None
+) -> Path:
+    """Baixa o zip do commit fixo. Quem confere é `_juntar_extra`, arquivo por arquivo."""
+    rede.baixar_arquivo(fw.url_extra, destino, TETO_EXTRA, progresso, abrir)
+    log.info("%s baixado de %s, commit %s", destino.name, fw.extra_repositorio, fw.extra_commit)
+    return destino
+
+
+def _juntar_extra(fw: Framework, zip_extra: Path, temporario: Path) -> None:
+    """Extrai o zip do commit, confere cada arquivo com a lista e copia para o lugar dele.
+
+    Falha fechado: arquivo a mais, a menos, diferente ou link recusam tudo."""
+    destino = temporario.joinpath(*fw.destino_extra.rstrip("/").split("/"))
+    if destino.exists():
+        # O zip oficial não traz essa pasta; se trouxer, não mistura as duas versões.
+        raise PacoteBloqueadoErro(
+            t("O zip do {framework} já traz {pasta}. Nada foi instalado.", framework=fw.nome, pasta=fw.destino_extra)
+        )
+    esperado = lista_extra(fw)
+    erro = PacoteBloqueadoErro(
+        t(
+            "Os arquivos do {pasta} baixados de github.com/{repo} não conferem com o SHA-256 esperado. "
+            "Nada foi instalado.",
+            pasta=fw.destino_extra,
+            repo=fw.extra_repositorio,
+        )
+    )
+    extraido = temporario.parent / (temporario.name + "_extra")
+    shutil.rmtree(extraido, ignore_errors=True)
+    try:
+        try:
+            leitor_pacote.extrair_zip(zip_extra, extraido)
+        except ModManagerErro as e:
+            raise erro from e
+        # O GitHub põe tudo numa pasta "<projeto>-<commit>/".
+        topo = [p for p in extraido.iterdir()]
+        if len(topo) != 1 or not topo[0].is_dir() or not topo[0].name.endswith(fw.extra_commit):
+            raise erro
+        raiz = topo[0]
+        achados: dict[str, Path] = {}
+        for item in sorted(raiz.rglob("*")):
+            if fs.e_link(item):
+                raise erro
+            if item.is_file():
+                achados[fs.normalizar_relativo(item.relative_to(raiz).as_posix())] = item
+        if set(achados) != set(esperado) or any(fs.hash_arquivo(a) != esperado[r] for r, a in achados.items()):
+            raise erro
+        for rel, arquivo in sorted(achados.items()):
+            alvo = destino.joinpath(*rel.split("/"))
+            alvo.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(arquivo, alvo)
+    finally:
+        shutil.rmtree(extraido, ignore_errors=True)

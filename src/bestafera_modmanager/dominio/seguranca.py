@@ -128,6 +128,10 @@ class Regras:
     # (pasta, nome): pastas dos frameworks do jogo, que só a aba Frameworks instala.
     pastas_de_framework: tuple[tuple[str, str], ...] = ()
     extensoes_script: frozenset[str] = EXTENSOES_SCRIPT
+    # Pastas soltas que a importação põe na pasta de mod certa (veja DefinicaoJogo).
+    pastas_por_arquivo: tuple[tuple[str, str, str], ...] = ()
+    pasta_para_pastas_soltas: str = ""
+    pastas_de_conteudo: frozenset[str] = frozenset()
 
 
 REGRAS_RE_ENGINE = Regras(
@@ -160,6 +164,9 @@ def regras_do_jogo(definicao: DefinicaoJogo) -> Regras:
         pastas_de_framework=definicao.pastas_de_framework,
         # Lua conta sempre como código, em qualquer motor.
         extensoes_script=EXTENSOES_SCRIPT | frozenset(definicao.extensoes_script),
+        pastas_por_arquivo=definicao.pastas_por_arquivo,
+        pasta_para_pastas_soltas=definicao.pasta_para_pastas_soltas,
+        pastas_de_conteudo=frozenset(definicao.pastas_de_conteudo),
     )
 
 

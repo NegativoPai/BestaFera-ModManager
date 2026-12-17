@@ -1200,4 +1200,20 @@ TEXTOS: dict[str, str] = {
         '• {nome}: addon nuevo ({n} archivos).',
     '• {nome}: não existe mais nesta versão.':
         '• {nome}: ya no existe en esta versión.',
+    'Carrega os mods Lua (pastas mods/ e maps/). O basemod (mods/base) vem junto, conferido.':
+        'Carga los mods Lua (carpetas mods/ y maps/). El basemod (mods/base) viene incluido, verificado.',
+    'O zip do {framework} já traz {pasta}. Nada foi instalado.':
+        'El zip de {framework} ya trae {pasta}. No se instaló nada.',
+    'pode acessar a internet':
+        'puede acceder a internet',
+    'A lista de SHA-256 do {framework} que vem com o Mod Manager está estragada. Reinstale o Mod Manager.':
+        'La lista de SHA-256 de {framework} que viene con Mod Manager está dañada. Reinstala Mod Manager.',
+    'Falta baixar o {nome}.':
+        'Falta descargar {nome}.',
+    'Os arquivos do {pasta} baixados de github.com/{repo} não conferem com o SHA-256 esperado. Nada foi instalado.':
+        'Los archivos de {pasta} descargados de github.com/{repo} no coinciden con el SHA-256 esperado. No se instaló nada.',
+    'Abrir o site oficial':
+        'Abrir el sitio oficial',
+    'Só para o PAYDAY 2 atual (64-bit). Esta é a versão antiga (32-bit): o SuperBLT dela não sai pelo GitHub, então o Mod Manager não instala. Baixe pelo botão Abrir o site oficial (seção Legacy Branch) e siga o passo a passo de lá. Os mods de mod_overrides funcionam sem ele.':
+        'Solo para el PAYDAY 2 actual (64 bits). Esta es la versión antigua (32 bits): su SuperBLT no se publica en GitHub, así que Mod Manager no lo instala. Descárgalo con el botón Abrir el sitio oficial (sección Legacy Branch) y sigue los pasos de allí. Los mods de mod_overrides funcionan sin él.',
 }

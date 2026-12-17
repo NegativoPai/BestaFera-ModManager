@@ -23,7 +23,9 @@ from . import tema
 
 # Links que a interface pode abrir no navegador. Qualquer outro é ignorado (um texto de
 # mod ou de release não consegue mandar o usuário para um site qualquer).
-_SITES_PERMITIDOS = frozenset({"github.com", "www.virustotal.com"})
+# superblt.znix.xyz: site oficial do SuperBLT (linkado no README dele no GitHub), único lugar da
+# versão 32-bit do PAYDAY 2; só abre no navegador, o app não baixa nada de lá.
+_SITES_PERMITIDOS = frozenset({"github.com", "www.virustotal.com", "superblt.znix.xyz"})
 
 _TONS = {
     "ok": (tema.OK, tema.OK_FUNDO),

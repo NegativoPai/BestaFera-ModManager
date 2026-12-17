@@ -54,12 +54,17 @@ def test_site_em_dia_com_o_catalogo():
 def test_site_lista_cada_jogo_do_catalogo_uma_vez():
     leitor = _Itens()
     leitor.feed(gerar_site.gerar_trecho())
-    assert sorted(leitor.itens) == sorted(j.nome for j in catalogo.JOGOS)
+    assert sorted(leitor.itens) == sorted(j.nome for j in gerar_site.jogos_do_site())
+    assert "PAYDAY 2 (legacy)" not in leitor.itens  # versão do mesmo jogo: uma linha só
+
+
+def test_busca_pela_versao_acha_o_jogo_principal():
+    assert 'data-busca="payday 2 payday2 payday 2 legacy payday2 legacy">PAYDAY 2<' in gerar_site.gerar_trecho()
 
 
 def test_cada_jogo_em_exatamente_um_grupo():
     ids = [jogo_id for _, grupo in gerar_site.GRUPOS for jogo_id in grupo]
-    assert sorted(ids) == sorted(j.id for j in catalogo.JOGOS)
+    assert sorted(ids) == sorted(j.id for j in gerar_site.jogos_do_site())
 
 
 def test_grupos_traduzidos_nos_tres_idiomas():
@@ -121,7 +126,7 @@ _spec_capas.loader.exec_module(baixar_capas)
 
 
 @pytest.mark.skipif(not gerar_site.USAR_CAPAS, reason="capas desligadas em gerar_site.py")
-@pytest.mark.parametrize("jogo", catalogo.JOGOS, ids=lambda j: j.id)
+@pytest.mark.parametrize("jogo", gerar_site.jogos_do_site(), ids=lambda j: j.id)
 def test_cada_jogo_tem_capa_jpeg_valida(jogo):
     capa = gerar_site.PASTA_CAPAS / ("%s.jpg" % jogo.id)
     assert capa.is_file(), "Falta a capa. Rode: python ferramentas/baixar_capas.py"
@@ -133,7 +138,7 @@ def test_cada_jogo_tem_capa_jpeg_valida(jogo):
 def test_pasta_de_capas_so_tem_capas_do_catalogo():
     if not gerar_site.PASTA_CAPAS.exists():
         return
-    esperados = {"%s.jpg" % j.id for j in catalogo.JOGOS}
+    esperados = {"%s.jpg" % j.id for j in gerar_site.jogos_do_site()}  # versões usam a capa do principal
     sobrando = {p.name for p in gerar_site.PASTA_CAPAS.iterdir()} - esperados
     assert not sobrando, sobrando
 
@@ -148,7 +153,8 @@ def test_desligar_capas_tira_o_carrossel(monkeypatch):
 def test_carrossel_e_enfeite_escondido_do_leitor_de_tela():
     trecho = gerar_site.gerar_capas()
     assert trecho.count('aria-hidden="true"') == 1
-    assert trecho.count('alt=""') == 2 * len(catalogo.JOGOS)
+    assert trecho.count('alt=""') == 2 * len(gerar_site.jogos_do_site())
+    assert "payday2_legacy.jpg" not in trecho  # mesma capa do PAYDAY 2: não repete
 
 
 @pytest.mark.parametrize(
@@ -205,7 +211,7 @@ def test_versao_e_total_de_jogos_saem_do_codigo():
     pagina = _pagina()
     assert set(re.findall(r'<span class="versao-app">([^<]*)</span>', pagina)) == {__version__}
     assert set(re.findall(r"/releases/tag/v([\d.]+)", pagina)) == {__version__}
-    assert re.findall(r"data-total-jogos>(\d+)<", pagina) == [str(len(catalogo.JOGOS))]
+    assert re.findall(r"data-total-jogos>(\d+)<", pagina) == [str(len(gerar_site.jogos_do_site()))]
     velha = pagina.replace('<span class="versao-app">%s</span>' % __version__, '<span class="versao-app">0.0.1</span>')
     assert gerar_site.aplicar(velha) == pagina  # o gerador conserta sozinho
 

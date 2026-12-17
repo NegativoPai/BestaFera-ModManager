@@ -96,7 +96,7 @@ class PaginaFrameworks(Pagina):
                 partes.append(t(s.suspenso))
             if s.faltam:
                 partes.append(t("Precisa também de: {lista}", lista=", ".join(s.faltam)))
-            partes.append("github.com/%s" % s.framework.repositorio)
+            partes.append(s.link.removeprefix("https://") if s.link else "github.com/%s" % s.framework.repositorio)
             self.lista.addItem(QListWidgetItem("\n".join(partes)))
         self.lista.setCurrentRow(min(max(atual, 0), len(self._linhas) - 1))
         self._habilitar()
@@ -109,13 +109,14 @@ class PaginaFrameworks(Pagina):
         s = self._selecionado()
         self.instalar.setEnabled(s is not None and not s.suspenso)
         self.projeto.setEnabled(s is not None)
+        self.projeto.setText(t("Abrir o site oficial") if s and s.link else t("Ver o projeto oficial no GitHub"))
         # só desinstala o que o Mod Manager instalou (o resto ele não sabe de onde veio)
         self.desinstalar.setEnabled(bool(s and s.versao_instalada))
 
     def _abrir_projeto(self) -> None:
         s = self._selecionado()
         if s:
-            abrir_link(s.framework.pagina)
+            abrir_link(s.link or s.framework.pagina)
 
     # ---- instalar ----------------------------------------------------------------------
     def _consultar(self) -> None:

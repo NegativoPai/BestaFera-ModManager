@@ -412,3 +412,25 @@ def test_jogo_de_outro_motor_nao_mostra_nada_da_re_engine(app, tmp_path, monkeyp
     achados = [t for t in _textos_visiveis(janela) if any(p.lower() in t.lower() for p in _SO_DO_RE_ENGINE)]
     janela.close()
     assert not achados
+
+
+def test_aba_frameworks_do_payday2_legacy_mostra_o_site_oficial(app, mm, tmp_path, monkeypatch):
+    from bestafera_modmanager.dominio import catalogo
+    from bestafera_modmanager.dominio.modelos import JogoInstalado, Loja
+    from bestafera_modmanager.ui.executor import Executor
+    from bestafera_modmanager.ui.paginas import frameworks as pagina_fw
+
+    abertos = []
+    monkeypatch.setattr(pagina_fw, "abrir_link", abertos.append)
+    pagina = pagina_fw.PaginaFrameworks(mm, Executor())
+    for jogo_id, exe in (("payday2_legacy", "payday2_win32_release.exe"), ("payday2", "PAYDAY2.exe")):
+        jogo = JogoInstalado(catalogo.por_id(jogo_id), tmp_path / jogo_id, Loja.STEAM)
+        jogo.pasta.mkdir()
+        (jogo.pasta / exe).write_bytes(b"exe")
+        pagina.definir_jogo(jogo)
+        pagina.atualizar()
+        pagina._abrir_projeto()
+    legacy, atual = abertos
+    assert legacy == "https://superblt.znix.xyz/#legacy-branch-32-bit-payday-2"
+    assert atual == "https://github.com/diesel-modding/PAYDAY2-SuperBLT"
+    assert pagina.projeto.text() == "Ver o projeto oficial no GitHub" and pagina.instalar.isEnabled()

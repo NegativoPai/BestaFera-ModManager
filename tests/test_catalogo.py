@@ -44,7 +44,11 @@ def test_executaveis_sao_nomes_simples_e_nao_se_repetem():
 
 
 def test_appids_da_steam_unicos_e_validos():
-    appids = [j.steam_appid for j in JOGOS if j.steam_appid is not None]
+    # Versões do mesmo jogo (catalogo.VERSOES) repetem o appid do principal de propósito.
+    por_id = {j.id: j for j in JOGOS}
+    for versao, principal in catalogo.VERSOES.items():
+        assert principal not in catalogo.VERSOES and por_id[versao].steam_appid == por_id[principal].steam_appid
+    appids = [j.steam_appid for j in JOGOS if j.steam_appid is not None and j.id not in catalogo.VERSOES]
     assert len(appids) == len(set(appids))
     assert all(type(a) is int and 0 < a < 2**31 for a in appids)
 

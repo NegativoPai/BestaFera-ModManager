@@ -32,7 +32,7 @@ from pathlib import Path
 RAIZ = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(RAIZ / "src"))
 
-from bestafera_modmanager.dominio.catalogo import JOGOS  # noqa: E402
+from bestafera_modmanager.dominio.catalogo import JOGOS, VERSOES  # noqa: E402
 
 PASTA = RAIZ / "docs" / "assets" / "capas"
 API = "https://store.steampowered.com/api/appdetails?appids=%d&filters=basic"
@@ -122,6 +122,8 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     falhas = 0
     for jogo in JOGOS:
+        if jogo.id in VERSOES:  # versão do mesmo jogo: usa a capa do principal
+            continue
         destino = PASTA / ("%s.jpg" % jogo.id)
         if jogo.steam_appid is None:
             print("- %s: sem appid da Steam; ponha a capa à mão em %s" % (jogo.id, destino.relative_to(RAIZ)))

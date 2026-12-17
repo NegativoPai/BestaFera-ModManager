@@ -131,7 +131,10 @@ class SituacaoFramework:
     situacao: str  # frameworks.AUSENTE, CONFERIDO, SEM_CONFERENCIA ou POR_FORA
     versao_instalada: str  # tag da release instalada pelo Mod Manager ("" se não foi ele)
     faltam: tuple[str, ...]  # nomes dos frameworks de que este depende e que não estão no jogo
-    suspenso: str = ""  # motivo (texto-fonte) se o framework está suspenso (frameworks.SUSPENSOS)
+    # Motivo (texto-fonte) se não dá para instalar: suspenso (frameworks.SUSPENSOS) ou sem serventia
+    # nesta instalação (ex.: SuperBLT 64-bit no PAYDAY 2 antigo, 32-bit).
+    suspenso: str = ""
+    link: str = ""  # página oficial para instalar por conta própria (frameworks.link_indisponivel)
 
 
 @dataclass(frozen=True)
@@ -869,7 +872,7 @@ class ModManager:
         )
         return resultado
 
-    # ---- frameworks (Cyberpunk: CET, RED4ext, redscript...) ---------------------------------
+    # ---- frameworks (Cyberpunk: CET, RED4ext, redscript...; PAYDAY 2: SuperBLT) -----------------
     def frameworks(self, jogo: JogoInstalado) -> list[SituacaoFramework]:
         """Frameworks do jogo, na ordem de instalação recomendada (vazio para os jogos do RE Engine)."""
         estado = self._arm.carregar_estado(jogo)
@@ -885,14 +888,15 @@ class ModManager:
                     frameworks.situacao(jogo, fw, estado),
                     reg.versao if reg else "",
                     tuple(nomes[d] for d in fw.depende if d not in presentes),
-                    frameworks.suspenso(fw),
+                    frameworks.suspenso(fw) or frameworks.indisponivel(jogo, fw),
+                    frameworks.link_indisponivel(jogo, fw),
                 )
             )
         return linhas
 
     def framework_ultima_versao(self, jogo: JogoInstalado, framework_id: str) -> Download:
         fw = frameworks.achar(jogo.definicao, framework_id)
-        frameworks.conferir_ativo(fw)
+        frameworks.conferir_serve(jogo, fw)
         return frameworks.ultima_versao(fw)
 
     def baixar_e_instalar_framework(
@@ -904,17 +908,23 @@ class ModManager:
     ) -> ResultadoInstalacao:
         """Só da release oficial, com SHA-256 publicado e conferido, e conteúdo na lista do framework."""
         fw = frameworks.achar(jogo.definicao, framework_id)
-        frameworks.conferir_ativo(fw)
+        frameworks.conferir_serve(jogo, fw)
         frameworks.validar_download(fw, download)
         destino = self._arm.pasta_jogo(jogo) / "downloads" / download.nome
+        # Parte sem release (basemod do SuperBLT): zip de um commit fixo, conferido arquivo por arquivo.
+        extra = self._arm.pasta_jogo(jogo) / "downloads" / ("%s-extra.zip" % fw.id) if fw.extra_commit else None
         try:
             sha = frameworks.baixar(download, destino, progresso)
-            addon = frameworks.preparar(fw, jogo, destino, self._arm.pasta_biblioteca(jogo), download.versao)
+            if extra is not None:
+                frameworks.baixar_extra(fw, extra, progresso)
+            addon = frameworks.preparar(fw, jogo, destino, self._arm.pasta_biblioteca(jogo), download.versao, extra)
         except OSError as e:
             _talvez_antivirus(e, fw.nome, download)
             raise
         finally:
             _apagar_download(destino)  # extraído e conferido na biblioteca (ou recusado): o zip não serve mais
+            if extra is not None:
+                _apagar_download(extra)
         esperado = frameworks.assinatura_nativos(addon.pasta_origem, fw)  # o código que foi conferido
         resultado = self._instalador.instalar(jogo, fw.pacote_id, addon)
         estado = self._arm.carregar_estado(jogo)
