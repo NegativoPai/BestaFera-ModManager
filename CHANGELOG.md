@@ -30,6 +30,9 @@
 - Boas-vindas: os quatro pontos viraram cartões com título.
 - Texto apagado com mais contraste (WCAG AA).
 
+**Por dentro (repositório)**
+- Raiz do repositório enxuta: os `.bat` de gerar e rodar estão em `ferramentas\` (`ferramentas\GERAR EXE.bat`, `ferramentas\GERAR INSTALADOR.bat`, `ferramentas\RODAR SEM EXE.bat`), `CONTRIBUTING`, `SECURITY` e `CODE_OF_CONDUCT` em `.github\` e `TRADEMARK` em `docs\`.
+
 **Por dentro (base para jogos de outros motores, #31)**
 - Cada jogo do catálogo pode ter o executável numa subpasta (como `bin\x64` no Cyberpunk) e uma lista fechada de pastas de mod. O app guarda a raiz do jogo e aceita tanto a raiz quanto a pasta do exe ao adicionar um jogo à mão.
 - Regras de segurança por motor: fora do RE Engine nada vai solto na raiz, DLL só onde o jogo carrega plugins e qualquer arquivo fora das pastas de mod recusa o pacote inteiro. Nos jogos do RE Engine nada muda.

@@ -6,7 +6,7 @@
 
 ## English
 
-The **code** of BestaFera Mod Manager is open source under the [MIT License](LICENSE): use it, study it, change it, fork it and share it. The **name and logo** are not part of that license. MIT says nothing about names or logos, and that silence is not permission.
+The **code** of BestaFera Mod Manager is open source under the [MIT License](../LICENSE): use it, study it, change it, fork it and share it. The **name and logo** are not part of that license. MIT says nothing about names or logos, and that silence is not permission.
 
 This policy covers:
 
@@ -37,7 +37,7 @@ This is the project's policy, not legal advice. Questions: open an issue.
 
 ## Português
 
-O **código** do BestaFera Mod Manager é aberto, sob a [licença MIT](LICENSE): use, estude, altere, faça fork e compartilhe. O **nome e a logo** não fazem parte dessa licença. A MIT não fala de nomes nem de logos, e esse silêncio não é autorização.
+O **código** do BestaFera Mod Manager é aberto, sob a [licença MIT](../LICENSE): use, estude, altere, faça fork e compartilhe. O **nome e a logo** não fazem parte dessa licença. A MIT não fala de nomes nem de logos, e esse silêncio não é autorização.
 
 Esta política vale para:
 

@@ -33,8 +33,8 @@ A bug fix should come with a test that fails without the fix.
 
 ### Code conventions
 
-- Layers only depend downwards: `ui` → `aplicacao` → `nucleo` → `infra` → `dominio`. The UI never touches files or the network directly. See [docs/ARQUITETURA.md](docs/ARQUITETURA.md).
-- Business concepts are named in Portuguese (`jogo`, `pacote`, `perfil`), technical and framework terms stay in English (`widget`, `hash`, `zip`). [docs/CODE-MAP.md](docs/CODE-MAP.md) has the folder map and a Portuguese-English glossary.
+- Layers only depend downwards: `ui` → `aplicacao` → `nucleo` → `infra` → `dominio`. The UI never touches files or the network directly. See [docs/ARQUITETURA.md](../docs/ARQUITETURA.md).
+- Business concepts are named in Portuguese (`jogo`, `pacote`, `perfil`), technical and framework terms stay in English (`widget`, `hash`, `zip`). [docs/CODE-MAP.md](../docs/CODE-MAP.md) has the folder map and a Portuguese-English glossary.
 - Comments and docstrings are in Portuguese. Comment the *why*, not the obvious *what*.
 - Every text the user sees goes through `t("texto em português")` and needs its English entry in `src/bestafera_modmanager/idiomas/en_us.py` (a test checks this).
 
@@ -86,7 +86,7 @@ Correção de bug vem acompanhada de um teste que falha sem a correção.
 
 ### Convenções do código
 
-- As camadas só dependem para baixo: `ui` → `aplicacao` → `nucleo` → `infra` → `dominio`. A interface nunca mexe direto em arquivo nem na rede. Veja [docs/ARQUITETURA.md](docs/ARQUITETURA.md).
+- As camadas só dependem para baixo: `ui` → `aplicacao` → `nucleo` → `infra` → `dominio`. A interface nunca mexe direto em arquivo nem na rede. Veja [docs/ARQUITETURA.md](../docs/ARQUITETURA.md).
 - Conceitos do negócio com nome em português (`jogo`, `pacote`, `perfil`), termos técnicos e de framework em inglês (`widget`, `hash`, `zip`).
 - Comentários e docstrings em português. Comente o *porquê*, não o *o quê* óbvio.
 - Todo texto que o usuário vê passa por `t("texto em português")` e precisa da entrada em inglês em `src/bestafera_modmanager/idiomas/en_us.py` (um teste confere).
