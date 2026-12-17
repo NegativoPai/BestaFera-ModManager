@@ -434,3 +434,21 @@ def test_aba_frameworks_do_payday2_legacy_mostra_o_site_oficial(app, mm, tmp_pat
     assert legacy == "https://superblt.znix.xyz/#legacy-branch-32-bit-payday-2"
     assert atual == "https://github.com/diesel-modding/PAYDAY2-SuperBLT"
     assert pagina.projeto.text() == "Ver o projeto oficial no GitHub" and pagina.instalar.isEnabled()
+
+
+def test_botao_baixar_mods_so_no_jogo_com_site(app, mm, jogo, tmp_path, monkeypatch):
+    from bestafera_modmanager.dominio import catalogo
+    from bestafera_modmanager.dominio.modelos import JogoInstalado, Loja
+    from bestafera_modmanager.ui.executor import Executor
+    from bestafera_modmanager.ui.paginas import mods as pagina_mods
+
+    abertos = []
+    monkeypatch.setattr(pagina_mods, "abrir_link", abertos.append)
+    pagina = pagina_mods.PaginaMods(mm, Executor())
+    pagina.definir_jogo(jogo)
+    assert pagina.baixar_mods.isHidden()  # RE Engine: sem site fixo
+    pd2 = JogoInstalado(catalogo.por_id("payday2_legacy"), tmp_path / "pd2", Loja.STEAM)
+    pagina.definir_jogo(pd2)
+    assert not pagina.baixar_mods.isHidden()
+    pagina.baixar_mods.click()
+    assert abertos == ["https://modworkshop.net/g/payday-2"]

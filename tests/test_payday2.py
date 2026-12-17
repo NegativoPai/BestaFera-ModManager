@@ -573,3 +573,10 @@ def test_beardlib_importado_antes_como_mod_da_conflito_claro(mm_pd2, tmp_path, m
     mm.desinstalar(jogo, chave)
     mm.baixar_e_instalar_framework(jogo, "beardlib", download)
     assert mm.frameworks(jogo)[1].situacao == frameworks.CONFERIDO
+
+
+def test_baixar_mods_abre_o_modworkshop_nas_duas_versoes():
+    for definicao in (PD2, PD2_LEGACY):
+        assert definicao.site_de_mods == "https://modworkshop.net/g/payday-2"
+        assert widgets.link_permitido(definicao.site_de_mods)
+    assert all(not j.site_de_mods for j in catalogo.JOGOS if j.motor != Motor.DIESEL)

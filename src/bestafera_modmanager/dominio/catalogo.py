@@ -31,6 +31,7 @@ def _payday2(jogo_id: str, nome: str, executavel: str) -> DefinicaoJogo:
             ("main.xml", "mods/", ""),  # outro mod do BeardLib
         ),
         pasta_para_pastas_soltas="assets/mod_overrides/",
+        site_de_mods="https://modworkshop.net/g/payday-2",
         # Pastas do banco de assets do Diesel que um mod de mod_overrides costuma trazer.
         pastas_de_conteudo=(
             "anims",
