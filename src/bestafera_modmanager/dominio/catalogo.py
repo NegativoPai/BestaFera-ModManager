@@ -24,7 +24,7 @@ def _payday2(jogo_id: str, nome: str, executavel: str) -> DefinicaoJogo:
             "mods/",  # mods Lua do SuperBLT (cada um numa pasta com mod.txt)
             "maps/",  # mapas personalizados (BeardLib)
         ),
-        pastas_de_framework=(("mods/base/", "SuperBLT"),),
+        pastas_de_framework=(("mods/base/", "SuperBLT"), ("mods/beardlib/", "BeardLib")),
         pastas_por_arquivo=(
             ("mod.txt", "mods/", ""),  # mod Lua do SuperBLT
             ("main.xml", "maps/", "<level"),  # mapa do BeardLib (o main.xml declara a fase)

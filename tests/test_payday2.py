@@ -28,6 +28,8 @@ PD2 = catalogo.por_id("payday2")
 PD2_LEGACY = catalogo.por_id("payday2_legacy")
 REGRAS = seguranca.regras_do_jogo(PD2)
 SBLT = frameworks.achar(PD2, "superblt")
+BEARD = frameworks.achar(PD2, "beardlib")
+BEARD_32 = frameworks.achar(PD2_LEGACY, "beardlib")
 RAIZ = Path(__file__).resolve().parents[1]
 
 ZIP_SUPERBLT = {
@@ -203,10 +205,11 @@ def test_previa_avisa_lua_que_acessa_internet(tmp_path):
 # ---- SuperBLT --------------------------------------------------------------------------------
 # Basemod falso, com a mesma forma do zip que o GitHub monta para um commit ("<projeto>-<commit>/...").
 BASEMOD = {"mod.txt": "{}", "base.lua": "-- base", "wren/base.wren": "// wren", "LICENSE.md": "MIT"}
+BEARDLIB = {"mod.txt": '{"name": "BeardLib"}', "Core.lua": "-- core", "Assets/x.model": "m"}
 
 
 def test_lista_do_basemod_e_do_commit_fixado():
-    """A lista em recursos/ é do commit que o framework baixa (veja ferramentas/basemod_superblt.py)."""
+    """A lista em recursos/ é do commit que o framework baixa (veja ferramentas/lista_sha256_commit.py)."""
     lista = frameworks.lista_extra(SBLT)
     assert {"mod.txt", "base.lua", "LICENSE.md", "wren/base.wren"} <= set(lista) and len(lista) == 87
     assert not any(Path(r).suffix.lower() in (".dll", ".exe", ".asi") for r in lista)
@@ -227,8 +230,16 @@ def lista_falsa(tmp_path, monkeypatch):
         "%s  %s" % (hashlib.sha256(c.encode()).hexdigest(), rel) for rel, c in sorted(BASEMOD.items())
     ]
     (pasta / SBLT.extra_lista).write_text("\n".join(linhas) + "\n", encoding="utf-8")
+    beard = ["%s  %s" % (hashlib.sha256(c.encode()).hexdigest(), rel) for rel, c in sorted(BEARDLIB.items())]
+    for fw in (BEARD, BEARD_32):
+        (pasta / fw.extra_lista).write_text("\n".join(beard) + "\n", encoding="utf-8")
     monkeypatch.setattr(recursos, "pasta", lambda: pasta)
     return pasta / SBLT.extra_lista
+
+
+def _zip_beardlib(tmp_path: Path, fw, arquivos: dict[str, str] | None = None) -> bytes:
+    conteudo = {"PAYDAY-2-BeardLib-%s/%s" % (fw.extra_commit, rel): c for rel, c in (arquivos or BEARDLIB).items()}
+    return criar_zip(tmp_path / ("beardlib-%s.zip" % fw.extra_versao), conteudo).read_bytes()
 
 
 def _zip_basemod(tmp_path: Path, arquivos: dict[str, str] | None = None, topo: str | None = None) -> bytes:
@@ -275,7 +286,10 @@ def mm_pd2(tmp_path, monkeypatch, lista_falsa):
     jogo = _jogo(tmp_path)
     arm = Armazenamento(tmp_path / "dados")
     arm.salvar_jogos([jogo])
-    servidos: dict[str, bytes] = {SBLT.url_extra: _zip_basemod(tmp_path)}
+    servidos: dict[str, bytes] = {
+        SBLT.url_extra: _zip_basemod(tmp_path),
+        BEARD.url_extra: _zip_beardlib(tmp_path, BEARD),
+    }
     pedidos: list[str] = []
 
     def baixar_arquivo(url, destino, teto, progresso=None, abrir=None):
@@ -376,8 +390,9 @@ def test_versao_antiga_32_bit_nao_instala_o_superblt_64(tmp_path, definicao):
 
 def test_superblt_64_mostra_o_github_e_nao_o_site_do_32(mm_pd2):
     mm, jogo, _ = mm_pd2
-    linha = mm.frameworks(jogo)[0]
+    linha, beard = mm.frameworks(jogo)
     assert not linha.suspenso and not linha.link
+    assert beard.framework.extra_versao == "5.1.3" and not beard.suspenso
 
 
 def test_link_do_framework_so_https():
@@ -387,7 +402,7 @@ def test_link_do_framework_so_https():
             dataclasses.replace(fw, link_sem_executavel=ruim)
     with pytest.raises(ValueError, match="link"):  # link sem exe para conferir não faz sentido
         dataclasses.replace(fw, executavel="", motivo_sem_executavel="", link_sem_executavel=fw.link_sem_executavel)
-    assert frameworks.FRAMEWORKS["payday2_legacy"] == frameworks.FRAMEWORKS["payday2"]
+    assert frameworks.FRAMEWORKS["payday2_legacy"] == (SBLT, BEARD_32)
 
 
 def test_mod_lua_sem_superblt_aparece_no_diagnostico(mm_pd2, tmp_path):
@@ -457,3 +472,104 @@ def test_categoria_vale_para_outros_motores(arquivos, categoria):
     from bestafera_modmanager.nucleo import categorias
 
     assert categorias.deduzir(arquivos).value == categoria
+
+
+# ---- BeardLib: só commit fixo -----------------------------------------------------------------
+@pytest.mark.parametrize(("fw", "versao", "linhas"), [(BEARD, "5.1.3", 158), (BEARD_32, "5.0.6", 158)])
+def test_listas_do_beardlib_sao_das_tags_oficiais(fw, versao, linhas):
+    """Geradas por ferramentas/lista_sha256_commit.py das tags 5.1.3 e 5.0.6 (o 5.1+ só roda no 64-bit)."""
+    assert fw.so_commit and not fw.nativos and fw.extra_versao == versao
+    assert fw.url_extra == "https://github.com/diesel-modding/PAYDAY-2-BeardLib/archive/%s.zip" % fw.extra_commit
+    lista = frameworks.lista_extra(fw)
+    assert len(lista) == linhas and "mod.txt" in lista
+    assert not [r for r in lista if r.lower().endswith((".dll", ".exe", ".asi"))]  # só Lua e dados
+    cabecalho = (RAIZ / "recursos" / fw.extra_lista).read_text(encoding="utf-8").splitlines()[1]
+    assert "tag %s, commit %s" % (versao, fw.extra_commit) in cabecalho
+
+
+def test_beardlib_versao_sai_do_codigo_sem_consultar_a_rede(monkeypatch):
+    monkeypatch.setattr(frameworks.rede, "baixar_json", lambda *_a, **_k: pytest.fail("não consulta a API"))
+    d = frameworks.ultima_versao(BEARD)
+    assert (d.versao, d.url, d.sha256, d.repositorio) == ("5.1.3", BEARD.url_extra, None, BEARD.repositorio)
+    frameworks.validar_download(BEARD, d)
+    for troca in ({"url": "https://github.com/outro/x/archive/%s.zip" % BEARD.extra_commit}, {"versao": "9.9"}):
+        with pytest.raises(ModManagerErro, match="não é o zip oficial"):
+            frameworks.validar_download(BEARD, dataclasses.replace(d, **troca))
+
+
+def test_instala_beardlib_confere_cada_arquivo_e_desinstala(mm_pd2):
+    mm, jogo, _ = mm_pd2
+    mm.baixar_e_instalar_framework(jogo, "beardlib", mm.framework_ultima_versao(jogo, "beardlib"))
+    pasta = jogo.pasta / "mods" / "beardlib"
+    assert {p.relative_to(pasta).as_posix() for p in pasta.rglob("*") if p.is_file()} == set(BEARDLIB)
+    assert mm.pedidos == [BEARD.url_extra]  # um download só, do commit fixo no GitHub
+    beard = mm.frameworks(jogo)[1]
+    assert (beard.situacao, beard.versao_instalada) == (frameworks.CONFERIDO, "5.1.3")
+    assert beard.faltam == ("SuperBLT",)
+    (pasta / "Core.lua").write_text("-- mexido", encoding="utf-8")
+    assert mm.frameworks(jogo)[1].situacao == frameworks.SEM_CONFERENCIA  # qualquer arquivo mexido aparece
+    mm.desinstalar_framework(jogo, "beardlib")
+    # O arquivo mexido pelo usuário fica (o instalador não apaga o que mudou depois); o resto sai.
+    assert [p.name for p in pasta.rglob("*") if p.is_file()] == ["Core.lua"]
+    assert mm.frameworks(jogo)[1].versao_instalada == ""
+
+
+@pytest.mark.parametrize(
+    "arquivos",
+    [
+        {**BEARDLIB, "Core.lua": "-- trocado"},
+        {**BEARDLIB, "extra.lua": "x"},
+        {k: v for k, v in BEARDLIB.items() if k != "Core.lua"},
+        {**BEARDLIB, "x.dll": "MZ"},
+    ],
+    ids=["alterado", "a-mais", "a-menos", "dll"],
+)
+def test_beardlib_diferente_da_lista_nao_instala(mm_pd2, tmp_path, monkeypatch, arquivos):
+    mm, jogo, _ = mm_pd2
+    zip_ruim = _zip_beardlib(tmp_path, BEARD, arquivos)
+
+    def baixar_ruim(url, destino, *_a, **_k):
+        assert url == BEARD.url_extra
+        destino.parent.mkdir(parents=True, exist_ok=True)
+        destino.write_bytes(zip_ruim)
+        return destino
+
+    monkeypatch.setattr(frameworks.rede, "baixar_arquivo", baixar_ruim)
+    with pytest.raises(PacoteBloqueadoErro, match="não conferem"):
+        mm.baixar_e_instalar_framework(jogo, "beardlib", mm.framework_ultima_versao(jogo, "beardlib"))
+    assert not (jogo.pasta / "mods" / "beardlib").exists()
+
+
+def test_legacy_usa_beardlib_506_e_64_bit_recusa_a_506(tmp_path, lista_falsa):
+    legacy = _jogo(tmp_path, exe="payday2_win32_release.exe", definicao=PD2_LEGACY)
+    assert not frameworks.indisponivel(legacy, BEARD_32)
+    assert "64-bit" in frameworks.indisponivel(legacy, BEARD)  # 5.1+ numa pasta 32-bit: não
+    atual = _jogo(tmp_path / "b", definicao=PD2)
+    assert not frameworks.indisponivel(atual, BEARD) and "legacy" in frameworks.indisponivel(atual, BEARD_32)
+
+
+def test_zip_do_beardlib_importado_como_mod_aponta_para_a_aba(tmp_path):
+    with pytest.raises(PacoteBloqueadoErro, match="BeardLib"):
+        _importar(tmp_path, {"BeardLib/mod.txt": "{}", "BeardLib/Core.lua": "x"})
+
+
+def test_beardlib_importado_antes_como_mod_da_conflito_claro(mm_pd2, tmp_path, monkeypatch):
+    """Quem importou o BeardLib como mod (antes de ele virar framework) vê o conflito com o nome dele;
+    nada é sobrescrito. Desinstalando o mod, a aba instala a cópia conferida."""
+    from bestafera_modmanager.dominio.erros import ConflitoErro
+
+    mm, jogo, _ = mm_pd2
+    velho = dataclasses.replace(PD2, pastas_de_framework=(("mods/base/", "SuperBLT"),))
+    antigo = JogoInstalado(velho, jogo.pasta, jogo.loja)
+    with monkeypatch.context() as m:
+        m.setattr(catalogo, "por_id", lambda i: velho if i == "payday2" else None)
+        mm.importar(antigo, criar_zip(tmp_path / "BeardLib.zip", {"BeardLib/" + k: v for k, v in BEARDLIB.items()}))
+        (chave,) = [s.chave for s in mm.situacao(antigo)]
+        assert mm.aplicar(antigo, mm.prever(antigo, [chave], [])).feitos
+    download = mm.framework_ultima_versao(jogo, "beardlib")
+    with pytest.raises(ConflitoErro, match="beardlib"):
+        mm.baixar_e_instalar_framework(jogo, "beardlib", download)
+    assert (jogo.pasta / "mods" / "BeardLib" / "Core.lua").read_text() == "-- core"
+    mm.desinstalar(jogo, chave)
+    mm.baixar_e_instalar_framework(jogo, "beardlib", download)
+    assert mm.frameworks(jogo)[1].situacao == frameworks.CONFERIDO

@@ -25,7 +25,7 @@ src/bestafera_modmanager/
     plano.py         preview and batch apply
     paks.py          .pak mods (numbered patches, pak_mods/)
     reframework.py   REFramework download and install
-    frameworks.py    Cyberpunk frameworks (RED4ext, redscript...) and PAYDAY 2 SuperBLT
+    frameworks.py    Cyberpunk frameworks (RED4ext, redscript...) and PAYDAY 2 SuperBLT + BeardLib
     reconhecer.py    "this mod is for another game"
     verificador.py   diagnostics and one-click fixes
     atualizacoes.py  app updates; assinatura.py checks the release signature
