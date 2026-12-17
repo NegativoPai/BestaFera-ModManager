@@ -19,7 +19,7 @@ Jogos com `pak_mods` no catálogo (RE9, MH Wilds, MH Stories 3): o REFramework d
 qualquer .pak de dentro de `pak_mods/` (recurso "PAK Directory Loading", IntegrityCheckBypass.cpp)
 e dá o número sozinho, na memória, sem mexer nos arquivos do jogo. Aí o .pak de mod vai para
 `pak_mods/<mod>/<nome>.pak` e nada na raiz é numerado nem renomeado. No RE9 o patch numerado na
-raiz não carregava (dono, 16/12/2026: skin .pak instalada como sub_000.patch_NNN não aparecia).
+raiz não carregava (testado em dez/2026: skin .pak instalada como sub_000.patch_NNN não aparecia).
 """
 
 from __future__ import annotations

@@ -20,7 +20,7 @@ from bestafera_modmanager.infra.armazenamento import Armazenamento
 from bestafera_modmanager.nucleo import paks
 
 SUB = "re_chunk_000.pak.sub_000.pak"
-# Os .pak que o RE9 da Steam tem hoje (lista do dono, 16/12/2026).
+# Os .pak que o RE9 da Steam tem hoje (dez/2026).
 OFICIAIS = (
     "re_chunk_000.pak",
     *("re_chunk_000.pak.patch_%03d.pak" % n for n in range(1, 6)),
