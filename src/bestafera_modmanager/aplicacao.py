@@ -910,11 +910,12 @@ class ModManager:
         fw = frameworks.achar(jogo.definicao, framework_id)
         frameworks.conferir_serve(jogo, fw)
         frameworks.validar_download(fw, download)
-        destino = self._arm.pasta_jogo(jogo) / "downloads" / download.nome
-        # Parte sem release (basemod do SuperBLT): zip de um commit fixo, conferido arquivo por arquivo.
+        # Modo só commit (BeardLib): não há zip de release, só a parte extra.
+        destino = None if fw.so_commit else self._arm.pasta_jogo(jogo) / "downloads" / download.nome
+        # Parte sem release (basemod do SuperBLT, BeardLib): zip de um commit fixo, conferido arquivo por arquivo.
         extra = self._arm.pasta_jogo(jogo) / "downloads" / ("%s-extra.zip" % fw.id) if fw.extra_commit else None
         try:
-            sha = frameworks.baixar(download, destino, progresso)
+            sha = frameworks.baixar(download, destino, progresso) if destino is not None else ""
             if extra is not None:
                 frameworks.baixar_extra(fw, extra, progresso)
             addon = frameworks.preparar(fw, jogo, destino, self._arm.pasta_biblioteca(jogo), download.versao, extra)
@@ -922,7 +923,8 @@ class ModManager:
             _talvez_antivirus(e, fw.nome, download)
             raise
         finally:
-            _apagar_download(destino)  # extraído e conferido na biblioteca (ou recusado): o zip não serve mais
+            if destino is not None:
+                _apagar_download(destino)  # extraído e conferido na biblioteca (ou recusado): o zip não serve mais
             if extra is not None:
                 _apagar_download(extra)
         esperado = frameworks.assinatura_nativos(addon.pasta_origem, fw)  # o código que foi conferido
@@ -933,6 +935,19 @@ class ModManager:
         registro.verificacao = frameworks.OFICIAL if instalado == esperado else frameworks.NAO_CONFERIDO
         registro.sha_verificado = instalado
         self._arm.salvar_estado(jogo, estado)
+        if fw.so_commit:
+            self._registrar(
+                jogo,
+                marcar(
+                    "Baixou e instalou {nome} {versao} de github.com/{repo} (commit {commit}, cada arquivo "
+                    "conferido pelo SHA-256)"
+                ),
+                nome=fw.nome,
+                versao=download.versao,
+                repo=download.repositorio,
+                commit=fw.extra_commit,
+            )
+            return resultado
         self._registrar(
             jogo,
             marcar("Baixou e instalou {nome} {versao} de github.com/{repo} (SHA-256 {sha}, conferido com o publicado)"),

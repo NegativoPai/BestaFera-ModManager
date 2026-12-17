@@ -140,9 +140,13 @@ class PaginaFrameworks(Pagina):
                 versao=download.versao,
                 repo=download.repositorio,
             ),
-            "%s · %s" % (download.nome, tamanho_legivel(download.tamanho)),
-            t("SHA-256 publicado: {h}", h=download.sha256 or ""),
         ]
+        if s.framework.so_commit:
+            partes.append(t("Commit fixo {commit}.", commit=s.framework.extra_commit[:12]))
+            partes.append(t("Cada arquivo é conferido pelo SHA-256 da lista que vem com o Mod Manager."))
+        else:
+            partes.append("%s · %s" % (download.nome, tamanho_legivel(download.tamanho)))
+            partes.append(t("SHA-256 publicado: {h}", h=download.sha256 or ""))
         if s.versao_instalada == download.versao:
             partes.append(t("Essa versão já está instalada; instalar de novo repõe os arquivos."))
         if s.situacao == frameworks.POR_FORA:

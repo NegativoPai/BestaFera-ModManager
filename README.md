@@ -12,7 +12,7 @@ Mod manager for Windows games, by **NegativoPai**. Every change to a game goes t
 |---|---|---|
 | RE Engine | Every game REFramework supports (19): Resident Evil 2, 3, 4, 7, Village, Requiem, Devil May Cry 5, Street Fighter 6, Monster Hunter Rise, Wilds, Stories 3, Dragon's Dogma 2 and others | `reframework/`, `natives/`, `.pak` (numbered patch, or `pak_mods/` where REFramework loads it), `modinfo.ini` packages (Fluffy format) |
 | REDengine 4 | Cyberpunk 2077 | `.archive`, redscript, TweakXL, Input Loader, RED4ext plugins. Frameworks (RED4ext, redscript, ArchiveXL, TweakXL, Codeware) installed from their official releases. Cyber Engine Tweaks is on hold ([#45](../../issues/45)) |
-| Diesel | PAYDAY 2 and PAYDAY 2 (legacy, old 32-bit) | `assets/mod_overrides`, Lua mods in `mods/`, BeardLib maps in `maps/`. SuperBLT (64-bit) installed from its official release; its basemod is downloaded from a pinned GitHub commit and every file is checked by SHA-256. Legacy only links to the official SuperBLT site |
+| Diesel | PAYDAY 2 and PAYDAY 2 (legacy, old 32-bit) | `assets/mod_overrides`, Lua mods in `mods/`, BeardLib maps in `maps/`. SuperBLT (64-bit) installed from its official release; its basemod and BeardLib are downloaded from pinned GitHub commits and every file is checked by SHA-256. Legacy only links to the official SuperBLT site |
 
 Steam, Game Pass, Epic and GOG installs are detected. Interface in English, Brazilian Portuguese and Latin American Spanish.
 
@@ -75,7 +75,7 @@ Contributions are welcome: read [CONTRIBUTING.md](.github/CONTRIBUTING.md). Repo
 
 Copyright (C) 2026 NegativoPai. [GPL-3.0-or-later](LICENSE): you can use, study, change and share the program; whoever distributes it, changed or not, has to offer the source under the same license. Versions up to 0.3.0 were released under MIT. The name and logo are not covered by the license ([docs/TRADEMARK.md](docs/TRADEMARK.md)).
 
-The app downloads and installs third-party tools that are not part of it, such as [REFramework](https://github.com/praydog/REFramework) by praydog (MIT) and [SuperBLT](https://github.com/diesel-modding/PAYDAY2-SuperBLT) (GPL-3.0). The [SuperBLT basemod](https://github.com/diesel-modding/PAYDAY2-SuperBLT-Lua) (MIT) is downloaded from GitHub at a pinned commit; the app only ships its SHA-256 list (`recursos/superblt-basemod.sha256`). Uses Qt for Python (LGPL). Not affiliated with any game company.
+The app downloads and installs third-party tools that are not part of it, such as [REFramework](https://github.com/praydog/REFramework) by praydog (MIT), [SuperBLT](https://github.com/diesel-modding/PAYDAY2-SuperBLT) (GPL-3.0) and [BeardLib](https://github.com/diesel-modding/PAYDAY-2-BeardLib) (MIT). The [SuperBLT basemod](https://github.com/diesel-modding/PAYDAY2-SuperBLT-Lua) (MIT) is downloaded from GitHub at a pinned commit; the app only ships its SHA-256 list (`recursos/superblt-basemod.sha256`). Uses Qt for Python (LGPL). Not affiliated with any game company.
 
 ---
 
@@ -83,7 +83,7 @@ The app downloads and installs third-party tools that are not part of it, such a
 
 Gerenciador de mods para jogos de Windows, feito pelo **NegativoPai**. Toda mudança no jogo passa por prévia arquivo por arquivo, backup e conferência por SHA-256, e pode ser desfeita.
 
-**Jogos:** todos os da RE Engine que o REFramework suporta (19, de Resident Evil 2 ao Requiem, Devil May Cry 5, Street Fighter 6, Monster Hunter, Dragon's Dogma 2 e outros), com mods em `reframework/`, `natives/`, `.pak` e pacotes com `modinfo.ini` (formato do Fluffy). Cyberpunk 2077 com `.archive`, redscript, TweakXL, Input Loader e plugins do RED4ext; os frameworks (RED4ext, redscript, ArchiveXL, TweakXL, Codeware) vêm das releases oficiais. O Cyber Engine Tweaks está suspenso ([#45](../../issues/45)). PAYDAY 2 e PAYDAY 2 (legacy, a antiga 32-bit) com `mod_overrides`, mods Lua e mapas do BeardLib; o SuperBLT da 64-bit vem da release oficial. Detecta Steam, Game Pass, Epic e GOG.
+**Jogos:** todos os da RE Engine que o REFramework suporta (19, de Resident Evil 2 ao Requiem, Devil May Cry 5, Street Fighter 6, Monster Hunter, Dragon's Dogma 2 e outros), com mods em `reframework/`, `natives/`, `.pak` e pacotes com `modinfo.ini` (formato do Fluffy). Cyberpunk 2077 com `.archive`, redscript, TweakXL, Input Loader e plugins do RED4ext; os frameworks (RED4ext, redscript, ArchiveXL, TweakXL, Codeware) vêm das releases oficiais. O Cyber Engine Tweaks está suspenso ([#45](../../issues/45)). PAYDAY 2 e PAYDAY 2 (legacy, a antiga 32-bit) com `mod_overrides`, mods Lua e mapas do BeardLib; o SuperBLT da 64-bit vem da release oficial e o BeardLib do GitHub oficial, conferido arquivo por arquivo. Detecta Steam, Game Pass, Epic e GOG.
 
 **Como funciona**
 

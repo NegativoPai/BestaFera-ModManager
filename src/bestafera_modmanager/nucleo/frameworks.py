@@ -1,5 +1,5 @@
 """Frameworks de jogos fora do RE Engine (Cyberpunk 2077: CET, RED4ext, redscript, ArchiveXL...;
-PAYDAY 2: SuperBLT).
+PAYDAY 2: SuperBLT e BeardLib).
 
 São programas que rodam dentro do jogo e carregam os mods de script. Por isso NUNCA entram
 como mod comum (o leitor de pacotes recusa os arquivos deles) e só são instalados por aqui,
@@ -24,6 +24,10 @@ em mods/base) não tem release no GitHub e o SuperBLT o baixaria de outro site s
 assinatura. O app baixa o zip de um commit FIXO do repositório oficial no GitHub e confere o
 SHA-256 de CADA arquivo com a lista em recursos/<lista> (o zip que o GitHub monta pode mudar
 de bytes; os arquivos de um commit não). Arquivo a mais, a menos ou diferente recusa tudo.
+
+Só commit fixo (BeardLib): framework sem release nenhuma no GitHub (asset vazio). Tudo vem da
+parte extra, do commit de uma tag oficial, e não tem DLL/EXE. A versão só muda quando o Mod
+Manager muda o commit (e a lista), nunca sozinha.
 """
 
 from __future__ import annotations
@@ -81,17 +85,20 @@ class Framework:
     # em vez de recusar o zip. Só documentação (seguranca.e_documentacao) e só na raiz.
     descartar_docs_na_raiz: bool = False
     # Parte que não tem release: zip de um commit fixo de outro repositório oficial no GitHub, com o
-    # SHA-256 de cada arquivo conferido com recursos/<extra_lista> (veja ferramentas/basemod_superblt.py).
+    # SHA-256 de cada arquivo conferido com recursos/<extra_lista> (veja ferramentas/lista_sha256_commit.py).
     extra_repositorio: str = ""
     extra_commit: str = ""
     extra_lista: str = ""
     destino_extra: str = ""
     # Só funciona com este executável na pasta do jogo (ex.: o SuperBLT 64-bit só no PAYDAY2.exe).
+    # Com o link, o motivo é de versão que o app não instala; sem link, é só a versão errada aqui.
     executavel: str = ""
     motivo_sem_executavel: str = ""  # marcado para tradução
     # Página oficial (https) onde o usuário acha a versão que o Mod Manager não instala. Só vira
     # botão; o app nunca baixa nada dela (rede.py segue só com o GitHub).
     link_sem_executavel: str = ""
+    # Tag do commit fixo (mostrada ao usuário). Obrigatória no modo "só commit fixo" (asset vazio).
+    extra_versao: str = ""
 
     def __post_init__(self) -> None:
         # Fixo no código: um erro aqui quebra a importação e o CI, nunca o usuário.
@@ -100,8 +107,12 @@ class Framework:
         ) and all(p == p.lower() and _relativo(p.rstrip("/")) for p in self.permitidos)
         if not (self.id.isascii() and self.id.isalnum() and self.id == self.id.lower()) or not regras_ok:
             raise ValueError("framework mal definido: %s" % self.id)
-        if not self.nativos or not all(_permitido(self, n) for n in self.nativos):
+        if (not self.nativos and not self.so_commit) or not all(_permitido(self, n) for n in self.nativos):
             raise ValueError("framework sem arquivo principal ou com nativo fora das pastas: %s" % self.id)
+        if self.so_commit and (
+            self.nativos or not self.extra_commit or not self.extra_versao or self.extra_repositorio != self.repositorio
+        ):
+            raise ValueError("framework só de commit mal definido: %s" % self.id)
         extra = (self.extra_repositorio, self.extra_commit, self.extra_lista, self.destino_extra)
         if any(extra) and not (
             all(extra)
@@ -118,6 +129,11 @@ class Framework:
             self.executavel and re.fullmatch(r"https://[a-z0-9.-]+/[^\s]*", self.link_sem_executavel)
         ):
             raise ValueError("framework com link mal definido: %s" % self.id)
+
+    @property
+    def so_commit(self) -> bool:
+        """Sem release: tudo vem do zip de um commit fixo (veja o topo do módulo)."""
+        return not self.asset
 
     @property
     def pacote_id(self) -> str:
@@ -264,9 +280,51 @@ FRAMEWORKS["payday2"] = (
         link_sem_executavel="https://superblt.znix.xyz/#legacy-branch-32-bit-payday-2",
     ),
 )
-# A versão antiga (32-bit) é outra entrada do catálogo: mesma lista, e o SuperBLT aparece com o
-# motivo e o link (indisponivel olha o executável no disco, não o id).
-FRAMEWORKS["payday2_legacy"] = FRAMEWORKS["payday2"]
+
+
+# BeardLib: biblioteca Lua (sem DLL) que muitos mods e todos os mapas customizados usam. Não tem
+# release no GitHub (o download oficial é no ModWorkshop), então vem do commit da tag oficial,
+# conferido arquivo por arquivo (ferramentas/lista_sha256_commit.py). Da 5.1.0 em diante só roda
+# no PAYDAY 2 64-bit; o legacy (32-bit) fica na 5.0.6.
+def _beardlib(versao: str, commit: str, lista: str, executavel: str, motivo: str) -> Framework:
+    return Framework(
+        "beardlib",
+        "BeardLib",
+        "diesel-modding/PAYDAY-2-BeardLib",
+        "",  # sem release: só commit fixo
+        frozenset(),
+        ("mods/beardlib/",),
+        marcar("Biblioteca Lua que muitos mods e os mapas customizados (pasta maps/) precisam."),
+        depende=("superblt",),
+        usado_por=("maps/",),
+        extra_repositorio="diesel-modding/PAYDAY-2-BeardLib",
+        extra_commit=commit,
+        extra_lista=lista,
+        destino_extra="mods/beardlib/",
+        extra_versao=versao,
+        executavel=executavel,
+        motivo_sem_executavel=motivo,
+    )
+
+
+_BEARDLIB_64 = _beardlib(
+    "5.1.3",
+    "7e88140ef9176231ec2db819e0089a4687e2a4f3",
+    "beardlib-64bit.sha256",
+    "payday2.exe",
+    marcar("O BeardLib 5.1 em diante só roda no PAYDAY 2 atual (64-bit). Esta pasta tem a versão antiga (32-bit)."),
+)
+_BEARDLIB_32 = _beardlib(
+    "5.0.6",
+    "dc11c923ee289cb1144d46cb1987acb23040f228",
+    "beardlib-32bit.sha256",
+    "payday2_win32_release.exe",
+    marcar("Esta é a versão do BeardLib para o PAYDAY 2 legacy (32-bit). Esta pasta tem a versão atual (64-bit)."),
+)
+FRAMEWORKS["payday2"] = (*FRAMEWORKS["payday2"], _BEARDLIB_64)
+# A versão antiga (32-bit) é outra entrada do catálogo: o SuperBLT aparece com o motivo e o link
+# (indisponivel olha o executável no disco, não o id) e o BeardLib é o da 5.0.6.
+FRAMEWORKS["payday2_legacy"] = (FRAMEWORKS["payday2"][0], _BEARDLIB_32)
 
 
 # Frameworks suspensos: continuam na aba (com o motivo), mas não instalam, e um mod que cairia na
@@ -346,14 +404,24 @@ def _no_disco(pasta: Path, rel_minusculo: str) -> Path | None:
     return atual if atual.is_file() and not fs.e_link(atual) else None
 
 
+def _principais(fw: Framework) -> list[str]:
+    """Arquivos que dizem se o framework está no jogo e que entram na assinatura: as DLL/EXE ou,
+    no modo só commit (sem nativo), todos os arquivos da lista do commit."""
+    if fw.nativos:
+        return sorted(fw.nativos)
+    return sorted((fw.destino_extra + rel).lower() for rel in lista_extra(fw))
+
+
 def presente(jogo: JogoInstalado, fw: Framework) -> bool:
+    if fw.so_commit:  # qualquer versão, até uma instalada por fora, conta como presente
+        return any(_no_disco(jogo.pasta, n) is not None for n in _principais(fw))
     return all(_no_disco(jogo.pasta, n) is not None for n in fw.nativos)
 
 
 def assinatura_nativos(pasta: Path, fw: Framework) -> str:
     """Um SHA-256 só para todos os arquivos de código do framework: muda se qualquer um mudar."""
     h = hashlib.sha256()
-    for nome in sorted(fw.nativos):
+    for nome in _principais(fw):
         arquivo = _no_disco(pasta, nome)
         h.update(("%s:%s\n" % (nome, fs.hash_arquivo(arquivo) if arquivo else "-")).encode())
     return h.hexdigest()
@@ -398,7 +466,10 @@ def faltando_para_mods(jogo: JogoInstalado, estado: EstadoJogo) -> list[tuple[Fr
 
 # ---- release oficial --------------------------------------------------------------------
 def ultima_versao(fw: Framework, abrir: rede.Abrir | None = None) -> Download:
-    """O zip da release mais recente. Exige um único zip com o nome esperado e com SHA-256 publicado."""
+    """O zip da release mais recente. Exige um único zip com o nome esperado e com SHA-256 publicado.
+    No modo só commit não consulta nada: a versão é a do commit fixo no código."""
+    if fw.so_commit:
+        return _download_do_commit(fw)
     release = rede.baixar_json(_API_ULTIMA % fw.repositorio, abrir)
     if not isinstance(release, dict) or not isinstance(release.get("assets", []), list):
         # resposta fora do formato da API (erro, limite de uso): erro de rede legível, não AttributeError
@@ -442,8 +513,26 @@ def ultima_versao(fw: Framework, abrir: rede.Abrir | None = None) -> Download:
     )
 
 
+def _download_do_commit(fw: Framework) -> Download:
+    """Montado só com o que está no código (nada vem de resposta de rede). Sem SHA-256 do zip:
+    quem confere é a lista de cada arquivo (_juntar_extra)."""
+    return Download(
+        nome="%s-%s.zip" % (fw.repositorio.split("/")[1], fw.extra_versao),
+        url=fw.url_extra,
+        tamanho=0,
+        repositorio=fw.repositorio,
+        versao=fw.extra_versao,
+        sha256=None,
+        pagina="https://github.com/%s/tree/%s" % (fw.repositorio, fw.extra_commit),
+    )
+
+
 def validar_download(fw: Framework, download: Download) -> None:
     """Nunca baixa de outro repositório, de outro endereço, outro zip ou sem hash publicado."""
+    if fw.so_commit:
+        if download != _download_do_commit(fw):
+            raise ModManagerErro(t("{nome} não é o zip oficial do {framework}.", nome=download.nome, framework=fw.nome))
+        return
     rede.conferir_url(download.url)
     caminho = urllib.parse.urlsplit(download.url).path.lower()
     if (
@@ -502,9 +591,15 @@ def conferir_conteudo(fw: Framework, definicao: DefinicaoJogo, arquivos: list[st
 
 
 def preparar(
-    fw: Framework, jogo: JogoInstalado, zip_path: Path, biblioteca: Path, versao: str, zip_extra: Path | None = None
+    fw: Framework,
+    jogo: JogoInstalado,
+    zip_path: Path | None,
+    biblioteca: Path,
+    versao: str,
+    zip_extra: Path | None = None,
 ) -> Addon:
-    """Extrai e confere o zip numa pasta temporária; só depois troca a cópia da biblioteca."""
+    """Extrai e confere o zip numa pasta temporária; só depois troca a cópia da biblioteca.
+    `zip_path` é None só no modo só commit (não há zip de release)."""
     base = biblioteca / PASTA_COPIAS
     base.mkdir(parents=True, exist_ok=True)
     temporario = base / (".importando_" + fw.pacote_id)
@@ -512,7 +607,12 @@ def preparar(
     antigo = base / (".antigo_" + fw.pacote_id)
     shutil.rmtree(temporario, ignore_errors=True)
     try:
-        leitor_pacote.extrair_zip(zip_path, temporario)
+        if zip_path is not None:
+            leitor_pacote.extrair_zip(zip_path, temporario)
+        elif fw.so_commit:
+            temporario.mkdir()
+        else:
+            raise ModManagerErro(t("Falta baixar o {nome}.", nome=fw.nome))
         if fw.descartar_docs_na_raiz:
             _descartar_docs(fw, temporario)
         if fw.extra_commit:

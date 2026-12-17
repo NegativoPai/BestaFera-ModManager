@@ -1215,4 +1215,16 @@ TEXTOS: dict[str, str] = {
         'Open the official site',
     'Só para o PAYDAY 2 atual (64-bit). Esta é a versão antiga (32-bit): o SuperBLT dela não sai pelo GitHub, então o Mod Manager não instala. Baixe pelo botão Abrir o site oficial (seção Legacy Branch) e siga o passo a passo de lá. Os mods de mod_overrides funcionam sem ele.':
         'Only for the current PAYDAY 2 (64-bit). This is the old version (32-bit): its SuperBLT is not released on GitHub, so Mod Manager does not install it. Get it with the Open the official site button (Legacy Branch section) and follow the steps there. mod_overrides mods work without it.',
+    'Baixou e instalou {nome} {versao} de github.com/{repo} (commit {commit}, cada arquivo conferido pelo SHA-256)':
+        'Downloaded and installed {nome} {versao} from github.com/{repo} (commit {commit}, every file checked by SHA-256)',
+    'Biblioteca Lua que muitos mods e os mapas customizados (pasta maps/) precisam.':
+        'Lua library that many mods and custom maps (maps/ folder) need.',
+    'Cada arquivo é conferido pelo SHA-256 da lista que vem com o Mod Manager.':
+        'Every file is checked against the SHA-256 list that comes with Mod Manager.',
+    'Commit fixo {commit}.':
+        'Pinned commit {commit}.',
+    'Esta é a versão do BeardLib para o PAYDAY 2 legacy (32-bit). Esta pasta tem a versão atual (64-bit).':
+        'This is the BeardLib version for PAYDAY 2 legacy (32-bit). This folder has the current version (64-bit).',
+    'O BeardLib 5.1 em diante só roda no PAYDAY 2 atual (64-bit). Esta pasta tem a versão antiga (32-bit).':
+        'BeardLib 5.1 and later only runs on the current PAYDAY 2 (64-bit). This folder has the old version (32-bit).',
 }
