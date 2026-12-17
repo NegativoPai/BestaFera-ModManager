@@ -12,7 +12,7 @@ from ..dominio.erros import ModManagerErro, PacoteBloqueadoErro, PacoteInvalidoE
 from ..dominio.modelos import Addon, JogoInstalado, Pacote
 from ..i18n import t, tn
 from ..infra.armazenamento import Armazenamento
-from ..infra.arquivos import e_link, hash_arquivo, juntar_seguro, ler_json
+from ..infra.arquivos import e_link, hash_arquivo, juntar_seguro
 from . import leitor_pacote
 from . import reconhecer as reconhecer_jogo
 from .andamento import NULO, Andamento
@@ -156,12 +156,23 @@ class Biblioteca:
         if alvo.startswith("arquivo:"):
             return None
         pasta = self._arm.pasta_biblioteca(jogo)
+        if not pasta.is_dir():
+            return None
+        self._recuperar_trocas(pasta)
         instalados = {c.partition("/")[0] for c in self._arm.carregar_estado(jogo).registros}
-        iguais = [
-            p.id
-            for p in self.listar(jogo)
-            if not seguranca.id_reservado(p.id) and leitor_pacote.identidade_salva(pasta / p.id, p) == alvo
-        ]
+        # Mesmos pacotes que listar(), mas sem reler a biblioteca inteira a cada zip do lote: a
+        # identidade salva nos metadados basta. Só lê o pacote quando ela falta (importação antiga)
+        # ou quando bate (pacote ilegível não conta, como em listar()).
+        iguais = []
+        for sub in sorted(p for p in pasta.iterdir() if p.is_dir() and not p.name.startswith(".") and not e_link(p)):
+            if seguranca.id_reservado(sub.name):
+                continue
+            salva = leitor_pacote.identidade_gravada(sub)
+            if salva is not None and salva != alvo:
+                continue
+            pacote = self.pacote(jogo, sub.name)
+            if pacote is not None and (salva or leitor_pacote.identidade_salva(sub, pacote)) == alvo:
+                iguais.append(sub.name)
         iguais.sort(key=lambda i: i not in instalados)  # instalado primeiro; sort é estável
         return iguais[0] if iguais else None
 
@@ -219,7 +230,7 @@ class Biblioteca:
                     )
                 )
             instalados_dele = [c for c in instalados if c.partition("/")[0] == pacote.id]
-            anterior = ler_json(self._arm.pasta_biblioteca(jogo) / pacote.id / leitor_pacote.METADADOS, {})
+            anterior = leitor_pacote.metadados(self._arm.pasta_biblioteca(jogo) / pacote.id)
             if (
                 instalados_dele
                 and pacote_id is None
