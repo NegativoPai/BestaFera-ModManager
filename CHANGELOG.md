@@ -21,6 +21,7 @@
 - Zip de zips com variantes do mesmo nome (`Opção A/mod.zip` e `Opção B/mod.zip`): cada uma vira um pacote (`Opção A - mod`, `Opção B - mod`). Antes a segunda substituía a primeira na biblioteca e a tela dizia "atualização". Dois arquivos com o mesmo nome escolhidos no mesmo lote também não se sobrescrevem mais: o segundo é recusado com o motivo.
 - Importar vários mods ficou bem mais rápido com a biblioteca cheia: cada zip relia todos os pacotes para achar a versão anterior (20 zips numa biblioteca de 200 mods: de 18,6 s para 0,7 s).
 - Um arquivo de dados de pacote corrompido na biblioteca não esvazia mais a aba Mods.
+- A pasta de dados não acumula mais lixo: o zip do REFramework e dos frameworks saía da internet para `downloads\` e ficava lá para sempre (um por versão, e também a cópia de cada zip escolhido à mão). Agora sai depois de instalar ou de ser recusado. Sobra de importação interrompida (pasta oculta `.importando_*` na biblioteca) é apagada na próxima importação.
 - Lista de jogos na lateral: o nome da loja aparece menor, embaixo do nome do jogo, e com 5 jogos ou mais a lista se agrupa por série (Resident Evil, Monster Hunter, Onimusha, outros).
 - Aba Mods: os detalhes do mod ficam alinhados ao topo (antes flutuavam no meio de um espaço vazio quando o mod não tinha imagem) e "será removido" aparece em vermelho, diferente de "será instalado".
 - Textos com plural de verdade nos três idiomas: "Aplicar 1 mudança", "Aplicar 5 mudanças", em vez de "mudança(s)".

@@ -9,7 +9,7 @@ import pytest
 from conftest import criar_zip
 
 from bestafera_modmanager.dominio.modelos import Gravidade, Loja
-from bestafera_modmanager.nucleo import detector, lancador, leitor_log
+from bestafera_modmanager.nucleo import detector, lancador, leitor_log, reframework
 
 
 def test_perfil_troca_addons(mm, jogo, zip_modinfo, pasta_jogo):
@@ -154,7 +154,7 @@ def test_reframework_zip_errado_recusado_sem_apagar_o_atual(mm, jogo, pasta_jogo
 def test_perfil_nunca_mexe_no_reframework(mm, jogo, zip_modinfo, pasta_jogo, tmp_path):
     mm.salvar_perfil(jogo, "vanilla")  # salvo antes do REFramework existir
     mm.instalar_reframework_zip(jogo, criar_zip(tmp_path / "RE2.zip", {"dinput8.dll": b"dll"}))
-    assert mm.prever_perfil(jogo, "vanilla").itens == [] and mm.reframework_presente(jogo)
+    assert mm.prever_perfil(jogo, "vanilla").itens == [] and reframework.presente(jogo)
 
 
 def test_gaming_root(tmp_path):

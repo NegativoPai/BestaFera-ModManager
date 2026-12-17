@@ -1,4 +1,4 @@
-"""Correções e otimizações da 0.4.0 (varredura de 17/12/2026)."""
+"""Correções e otimizações da 0.4.0."""
 
 from __future__ import annotations
 
@@ -86,3 +86,32 @@ def test_dois_arquivos_com_o_mesmo_nome_no_lote_nao_se_sobrescrevem(mm, jogo, tm
     assert "mesmo nome" in r.falhas[0].motivo
     [linha] = mm.situacao(jogo)
     assert [ad.arquivos for ad in linha.pacote.addons] == [("natives/STM/a.tex",)]
+
+
+def test_downloads_do_reframework_nao_se_acumulam(mm, arm, jogo, tmp_path, monkeypatch):
+    """Cada zip baixado ou escolhido ficava em downloads/ para sempre, um por versão."""
+    from bestafera_modmanager.nucleo import reframework
+
+    monkeypatch.setattr(reframework, "conferir_zip_oficial", lambda _zip: None)
+    downloads = arm.pasta_jogo(jogo) / "downloads"
+    (tmp_path / "a").mkdir()
+    (tmp_path / "b").mkdir()
+    zip_a = criar_zip(tmp_path / "a" / "REFramework.zip", {"dinput8.dll": b"dll a"})
+    zip_b = criar_zip(tmp_path / "b" / "REFramework.zip", {"dinput8.dll": b"dll b"})
+    copia_a, _, _ = mm.preparar_zip_reframework(jogo, zip_a)  # o usuário desistiu desta
+    copia_b, _, _ = mm.preparar_zip_reframework(jogo, zip_b)
+    assert not copia_a.exists() and copia_b.exists()
+    mm.instalar_reframework_zip(jogo, copia_b)
+    assert not list(downloads.glob("*"))
+    assert zip_a.exists() and zip_b.exists()  # os arquivos do usuário nunca são apagados
+    mm.instalar_reframework_zip(jogo, zip_a)  # zip fora de downloads/: instala e não apaga
+    assert zip_a.exists()
+
+
+def test_sobra_de_importacao_interrompida_sai_no_proximo_lote(mm, arm, jogo, tmp_path):
+    biblioteca = arm.pasta_biblioteca(jogo)
+    sobra = biblioteca / ".importando_mod-antigo"
+    (sobra / "natives").mkdir(parents=True)
+    (sobra / "natives" / "grande.pak").write_bytes(b"x" * 1000)
+    mm.importar_varios(jogo, [criar_zip(tmp_path / "novo.zip", {"natives/STM/a.tex": "a"})])
+    assert not sobra.exists() and (biblioteca / "novo").is_dir()
