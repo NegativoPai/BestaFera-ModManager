@@ -30,7 +30,7 @@ _INFO_VERSAO = """VSVersionInfo(
       StringStruct('FileDescription', '{nome}'),
       StringStruct('FileVersion', '{versao}'),
       StringStruct('InternalName', '{nome}'),
-      StringStruct('LegalCopyright', 'MIT License, NegativoPai'),
+      StringStruct('LegalCopyright', 'GPL-3.0-or-later, NegativoPai'),
       StringStruct('OriginalFilename', '{nome}.exe'),
       StringStruct('ProductName', '{nome}'),
       StringStruct('ProductVersion', '{versao}')])]),

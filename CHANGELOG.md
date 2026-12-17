@@ -1,6 +1,9 @@
 # Changelog do BestaFera Mod Manager
 
 ## Próxima versão
+**Licença**
+- A partir desta versão o código sai sob a **GNU GPL v3 ou posterior** (GPL-3.0-or-later). Continua livre para usar, estudar, alterar e compartilhar; quem distribuir o programa, alterado ou não, tem de oferecer o código-fonte sob a mesma licença. As versões até a 0.3.0 foram publicadas sob a MIT e continuam valendo assim. O nome e a logo seguem a política do `docs/TRADEMARK.md`.
+
 **Uso**
 - Primeiro jogo fora da RE Engine: **Cyberpunk 2077** (Steam, GOG e Epic), com mods `.archive` em `archive\pc\mod`. Detectado sozinho como os outros, com prévia, backup e hash iguais. Mod que vem só com o arquivo (`roupa.archive` solto no zip) vai sozinho para `archive\pc\mod`. Ainda não foi testado no jogo de verdade.
 - Cyberpunk 2077 com mods de script: aba **Frameworks** nova, que instala Cyber Engine Tweaks, RED4ext, redscript, ArchiveXL, TweakXL e Codeware direto da release oficial de cada um no GitHub, mostrando versão e SHA-256 antes. E a aba Mods passa a aceitar mods Lua do CET (`bin\x64\plugins\cyber_engine_tweaks\mods`), redscript (`r6\scripts`), TweakXL (`r6\tweaks`), Input Loader (`r6\input`) e plugins do RED4ext (`red4ext\plugins`, DLL com confirmação reforçada). O Diagnóstico avisa quando um mod instalado precisa de um framework que não está no jogo. REDmod continua de fora.

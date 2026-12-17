@@ -6,7 +6,7 @@
 
 ## English
 
-The **code** of BestaFera Mod Manager is open source under the [MIT License](../LICENSE): use it, study it, change it, fork it and share it. The **name and logo** are not part of that license. MIT says nothing about names or logos, and that silence is not permission.
+The **code** of BestaFera Mod Manager is open source under the [GNU GPL v3 or later](../LICENSE): use it, study it, change it, fork it and share it, as long as what you distribute stays open under the same license. The **name and logo** are not part of that license: the GPL covers the code, not names or logos.
 
 This policy covers:
 
@@ -15,11 +15,11 @@ This policy covers:
 
 ### You can
 
-- Fork, modify and redistribute the code under the MIT License.
+- Fork, modify and redistribute the code under the GPL v3 (or later), with the source.
 - Say that your project is "based on BestaFera Mod Manager" or "a fork of BestaFera Mod Manager".
 - Use the name to talk about the original project (articles, videos, reviews, tutorials).
 - Redistribute the official, unmodified installer under its own name.
-- Keep the copyright notice: the MIT License requires it, and it only records who wrote the original code. It is not an endorsement.
+- Keep the copyright notice: the GPL requires it, and it only records who wrote the original code. It is not an endorsement.
 
 ### You can't
 
@@ -37,7 +37,7 @@ This is the project's policy, not legal advice. Questions: open an issue.
 
 ## Português
 
-O **código** do BestaFera Mod Manager é aberto, sob a [licença MIT](../LICENSE): use, estude, altere, faça fork e compartilhe. O **nome e a logo** não fazem parte dessa licença. A MIT não fala de nomes nem de logos, e esse silêncio não é autorização.
+O **código** do BestaFera Mod Manager é aberto, sob a [GNU GPL v3 ou posterior](../LICENSE): use, estude, altere, faça fork e compartilhe, desde que o que você distribuir continue aberto sob a mesma licença. O **nome e a logo** não fazem parte dessa licença: a GPL cobre o código, não nomes nem logos.
 
 Esta política vale para:
 
@@ -46,11 +46,11 @@ Esta política vale para:
 
 ### Pode
 
-- Fazer fork, alterar e redistribuir o código sob a licença MIT.
+- Fazer fork, alterar e redistribuir o código sob a GPL v3 (ou posterior), junto com o código-fonte.
 - Dizer que o seu projeto é "baseado no BestaFera Mod Manager" ou "um fork do BestaFera Mod Manager".
 - Usar o nome para falar do projeto original (artigos, vídeos, análises, tutoriais).
 - Redistribuir o instalador oficial, sem alterações, com o nome dele.
-- Manter o aviso de copyright: a licença MIT exige isso, e ele só registra quem escreveu o código original. Não é um endosso.
+- Manter o aviso de copyright: a GPL exige isso, e ele só registra quem escreveu o código original. Não é um endosso.
 
 ### Não pode
 

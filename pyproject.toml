@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -7,6 +7,8 @@ name = "bestafera-modmanager"
 version = "0.3.0"
 description = "Gerenciador de mods com backup, prévia transparente e segurança (RE Engine primeiro)."
 authors = [{ name = "NegativoPai" }]
+license = "GPL-3.0-or-later"
+license-files = ["LICENSE"]
 requires-python = ">=3.12"
 dependencies = ["PySide6-Essentials>=6.6"]  # só QtCore, QtGui e QtWidgets: exe menor
 
