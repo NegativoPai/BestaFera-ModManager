@@ -406,3 +406,54 @@ def test_zip_do_commit_so_de_hosts_do_github():
     rede.conferir_url("https://codeload.github.com/diesel-modding/PAYDAY2-SuperBLT-Lua/zip/" + SBLT.extra_commit)
     with pytest.raises(ModManagerErro):
         rede.conferir_url("https://api.modworkshop.net/mods/58345/download")  # de onde o SuperBLT baixaria
+
+
+# ---- nome, autor e capa do mod.txt; categoria -------------------------------------------------
+_PNG = b"\x89PNG\r\n\x1a\n" + b"0" * 16
+
+
+def test_mod_txt_da_autor_versao_descricao_e_capa(tmp_path):
+    mod_txt = (
+        '{"name": "WolfHUD", "author": "Kamikaze94", "version": "3.4", "description": "HUD", "image": "img/w.png"}'
+    )
+    pacote = _importar(tmp_path, {"WolfHUD/mod.txt": mod_txt, "WolfHUD/img/w.png": _PNG, "WolfHUD/a.lua": "x"})
+    (addon,) = pacote.addons
+    assert (addon.autor, addon.versao, addon.descricao) == ("Kamikaze94", "3.4", "HUD")
+    assert addon.capa == addon.pasta_origem / "mods/WolfHUD/img/w.png" and addon.capa.is_file()
+    assert "mods/WolfHUD/img/w.png" in addon.arquivos  # a imagem é do mod: continua sendo instalada
+
+
+@pytest.mark.parametrize(
+    "mod_txt",
+    ['{"image": "../../fora.png"}', '{"image": "C:/x.png"}', "não é json", '["lista"]', '{"image": 5}'],
+)
+def test_mod_txt_ruim_nao_quebra_e_capa_cai_no_nome_padrao(tmp_path, mod_txt):
+    pacote = _importar(tmp_path, {"M/mod.txt": mod_txt, "M/preview.jpg": b"jpg", "M/a.lua": "x"})
+    (addon,) = pacote.addons
+    assert addon.capa == addon.pasta_origem / "mods/M/preview.jpg"
+    assert addon.autor == ""
+
+
+def test_mod_de_arquivos_sem_imagem_fica_sem_capa(tmp_path):
+    (addon,) = _importar(tmp_path, {"Skin/units/arma.texture": b"t"}).addons
+    assert addon.capa is None
+
+
+@pytest.mark.parametrize(
+    ("arquivos", "categoria"),
+    [
+        (["mods/WolfHUD/mod.txt", "mods/WolfHUD/a.lua"], "scripts"),
+        (["assets/mod_overrides/Skin/units/arma.texture"], "texturas"),
+        (["assets/mod_overrides/Skin/units/arma.model", "assets/mod_overrides/Skin/units/arma.texture"], "modelos"),
+        (["assets/mod_overrides/Voz/soundbanks/x.stream"], "sons"),
+        (["assets/mod_overrides/Tr/strings/pt.strings"], "textos"),
+        (["r6/scripts/mod/a.reds"], "scripts"),  # Cyberpunk
+        (["red4ext/plugins/x/x.dll"], "scripts"),
+        (["archive/pc/mod/roupa.archive"], "outros"),
+        (["bin/x64/version.dll"], "outros"),  # DLL fora de pasta de plugin não vira "script"
+    ],
+)
+def test_categoria_vale_para_outros_motores(arquivos, categoria):
+    from bestafera_modmanager.nucleo import categorias
+
+    assert categorias.deduzir(arquivos).value == categoria

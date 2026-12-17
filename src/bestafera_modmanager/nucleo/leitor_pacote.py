@@ -16,6 +16,7 @@ raiz do jogo recusam o pacote inteiro, documentação solta na raiz é ignorada.
 from __future__ import annotations
 
 import hashlib
+import json
 import logging
 import os
 import re
@@ -548,12 +549,67 @@ def _addon_com_modinfo(raiz: Path, pasta_pacote: Path, regras: seguranca.Regras)
 
 def _addon_solto(pasta: Path, nome: str, regras: seguranca.Regras) -> Addon:
     raiz = _achar_raiz_jogo(pasta, regras)
+    arquivos = _arquivos_do_addon(raiz, set(), regras)
+    info = _info_do_mod_txt(raiz, arquivos)
     return Addon(
         id=slug(nome),
         nome=nome,
         pasta_origem=raiz,
-        arquivos=_arquivos_do_addon(raiz, set(), regras),
+        arquivos=arquivos,
+        autor=info.get("author", ""),
+        versao=info.get("version", ""),
+        descricao=info.get("description", ""),
+        capa=_capa_sem_modinfo(raiz, arquivos, info.get("image", "")),
     )
+
+
+# ---- metadados e capa de mods sem modinfo.ini ------------------------------------------------
+_MAX_MOD_TXT = 256 * 1024  # mod.txt é um JSON pequeno; maior que isso nem é lido
+_MAX_TEXTO_INFO = 2000  # corta descrição gigante (só aparece na tela)
+_NOMES_CAPA = ("screenshot", "preview", "cover", "thumbnail", "capa", "banner")
+
+
+def _info_do_mod_txt(raiz: Path, arquivos: tuple[str, ...]) -> dict[str, str]:
+    """Nome, autor, versão, descrição e imagem do mod.txt (SuperBLT, PAYDAY 2), quando o addon tem
+    um só. Só texto para mostrar: nada daqui decide onde um arquivo vai. mod.txt inválido = vazio
+    (muitos são JSON escrito à mão; o próprio SuperBLT é tolerante)."""
+    mod_txts = [a for a in arquivos if PurePosixPath(a).name.lower() == "mod.txt"]
+    if len(mod_txts) != 1:
+        return {}
+    caminho = raiz / mod_txts[0]
+    try:
+        if caminho.stat().st_size > _MAX_MOD_TXT:
+            return {}
+        dados = json.loads(caminho.read_bytes().decode("utf-8-sig"))
+    except (OSError, UnicodeDecodeError, ValueError, RecursionError):
+        return {}
+    if not isinstance(dados, dict):
+        return {}
+    info = {
+        k: v.strip()[:_MAX_TEXTO_INFO]
+        for k in ("author", "version", "description", "image")
+        if isinstance(v := dados.get(k), str)
+    }
+    if info.get("image"):
+        info["image"] = PurePosixPath(mod_txts[0]).parent.joinpath(info["image"]).as_posix()
+    return info
+
+
+def _capa_sem_modinfo(raiz: Path, arquivos: tuple[str, ...], indicada: str) -> Path | None:
+    """Capa de mod sem modinfo.ini: a imagem que o mod.txt indica ou, se não houver, a imagem mais
+    rasa chamada screenshot/preview/cover/... Só .png/.jpg e só um arquivo do próprio addon (a
+    lista já passou pelas regras; nada de "../" ou link)."""
+    permitidos = {a.lower(): a for a in arquivos if PurePosixPath(a).suffix.lower() in _EXT_CAPA}
+    escolhido = None
+    if indicada:
+        try:
+            escolhido = permitidos.get(normalizar_relativo(indicada).lower())
+        except ModManagerErro:  # "../", unidade, nome reservado: ignora e procura pelo nome
+            pass
+    if escolhido is None:
+        candidatos = [a for a in permitidos.values() if PurePosixPath(a).stem.lower() in _NOMES_CAPA]
+        escolhido = min(candidatos, key=lambda a: (a.count("/"), a.lower()), default=None)
+    return raiz / escolhido if escolhido else None
 
 
 def _arrumar_soltos(pasta: Path, regras: seguranca.Regras) -> None:
