@@ -204,7 +204,7 @@ def recursos_copia(tmp_path, monkeypatch):
     return copia
 
 
-@pytest.mark.parametrize("estrago", ["alterado", "a_mais", "a_menos", "lista"])
+@pytest.mark.parametrize("estrago", ["alterado", "a_mais", "a_menos", "lista", "nao_utf8"])
 def test_basemod_estragado_nao_instala(recursos_copia, estrago):
     pasta = recursos_copia / "superblt-basemod"
     if estrago == "alterado":
@@ -213,8 +213,10 @@ def test_basemod_estragado_nao_instala(recursos_copia, estrago):
         (pasta / "extra.lua").write_text("x")
     elif estrago == "a_menos":
         (pasta / "mod.txt").unlink()
-    else:
-        (recursos_copia / "superblt-basemod.sha256").write_text("isso não é uma lista\n")
+    elif estrago == "lista":
+        (recursos_copia / "superblt-basemod.sha256").write_text("isso não é uma lista\n", encoding="utf-8")
+    else:  # bytes que não são UTF-8 (ex.: lista salva em cp1252 no Windows)
+        (recursos_copia / "superblt-basemod.sha256").write_bytes("não".encode("cp1252"))
     with pytest.raises(PacoteBloqueadoErro, match="não confere"):
         frameworks.conferir_embutido(SBLT)
 

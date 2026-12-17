@@ -538,7 +538,7 @@ def conferir_embutido(fw: Framework) -> list[tuple[str, Path]]:
                 raise erro
             if item.is_file():
                 achados[item.relative_to(pasta).as_posix()] = item
-    except OSError as e:
+    except (OSError, UnicodeDecodeError) as e:  # lista ilegível ou com bytes que não são UTF-8
         raise erro from e
     if not esperado or set(achados) != set(esperado):
         raise erro
