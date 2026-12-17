@@ -53,6 +53,8 @@ This rule has no exceptions: **no telemetry, no analytics, no sending user data 
 
 ### Using AI
 
+By sending a contribution you agree that it is licensed under the project's license, GPL-3.0-or-later ([LICENSE](../LICENSE)).
+
 You may use AI tools. Say so in the pull request, and make sure you understand, reviewed and tested every line you submit. This project already discloses its own AI assistance in the README.
 
 ---
@@ -105,5 +107,7 @@ Achou uma falha de segurança? Não abra issue pública: veja o [SECURITY.md](SE
 Esta regra não tem exceção: **nada de telemetria, nada de analytics, nada de enviar dados do usuário para lugar nenhum.** O app só usa a internet quando o usuário pede, e a aba Atividade precisa mostrar. Os dados ficam em `%LOCALAPPDATA%\BestaFera Mod Manager`, no PC do próprio usuário. Não registre no log informação pessoal além do necessário para diagnosticar um problema localmente.
 
 ### Uso de IA
+
+Ao enviar uma contribuição, você concorda que ela fica sob a licença do projeto, GPL-3.0-or-later ([LICENSE](../LICENSE)).
 
 Pode usar ferramentas de IA. Avise no pull request e garanta que entende, revisou e testou cada linha enviada. O próprio projeto já declara no README a ajuda de IA que recebeu.

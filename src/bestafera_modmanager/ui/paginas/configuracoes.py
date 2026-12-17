@@ -167,7 +167,7 @@ class PaginaConfiguracoes(Pagina):
         c.corpo.addWidget(
             rotulo(
                 t(
-                    "BestaFera Mod Manager {versao}, por NegativoPai. Código aberto, licença MIT.",
+                    "BestaFera Mod Manager {versao}, por NegativoPai. Código aberto, licença GPLv3.",
                     versao="v" + __version__,
                 ),
                 "fraco",

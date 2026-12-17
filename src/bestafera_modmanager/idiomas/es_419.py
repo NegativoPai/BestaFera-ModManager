@@ -190,8 +190,8 @@ TEXTOS: dict[str, str] = {
         'Bienvenido',
     'Bem-vindo ao BestaFera Mod Manager':
         'Bienvenido a BestaFera Mod Manager',
-    'BestaFera Mod Manager {versao}, por NegativoPai. Código aberto, licença MIT.':
-        'BestaFera Mod Manager {versao}, por NegativoPai. Código abierto, licencia MIT.',
+    'BestaFera Mod Manager {versao}, por NegativoPai. Código aberto, licença GPLv3.':
+        'BestaFera Mod Manager {versao}, por NegativoPai. Código abierto, licencia GPLv3.',
     'Biblioteca que muitos mods de redscript pedem.':
         'Biblioteca que piden muchos mods de redscript.',
     'Buscar de novo':

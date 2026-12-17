@@ -72,7 +72,9 @@ Contributions are welcome: read [CONTRIBUTING.md](.github/CONTRIBUTING.md). Repo
 
 ## License
 
-MIT. Uses [REFramework](https://github.com/praydog/REFramework) by praydog (MIT) and Qt for Python (LGPL). Not affiliated with any game company.
+Copyright (C) 2026 NegativoPai. [GPL-3.0-or-later](LICENSE): you can use, study, change and share the program; whoever distributes it, changed or not, has to offer the source under the same license. Versions up to 0.3.0 were released under MIT. The name and logo are not covered by the license ([docs/TRADEMARK.md](docs/TRADEMARK.md)).
+
+The app downloads and installs third-party tools that are not part of it, such as [REFramework](https://github.com/praydog/REFramework) by praydog (MIT). Uses Qt for Python (LGPL). Not affiliated with any game company.
 
 ---
 
@@ -98,4 +100,6 @@ A rede passa por um módulo só (`infra/rede.py`): só HTTPS e só hosts do GitH
 
 **Desenvolvimento:** o CI roda `ruff` e todos os testes no `windows-latest` em todo push e pull request; a `main` só aceita PR com CI verde e commits assinados. Bug e falha de segurança viram teste de regressão. Dependências travadas por hash, Actions fixadas por SHA, release em rascunho assinada offline pelo mantenedor. Boa parte do código foi escrita com um assistente de IA (Claude); o design, as decisões de segurança, a revisão e o teste em jogo real são do mantenedor, e toda mudança passa pelo mesmo CI.
 
-Contribuições: [CONTRIBUTING.md](.github/CONTRIBUTING.md). Falha de segurança: [SECURITY.md](.github/SECURITY.md). [Código de conduta](.github/CODE_OF_CONDUCT.md) · [nome e logo](docs/TRADEMARK.md). Licença MIT.
+Contribuições: [CONTRIBUTING.md](.github/CONTRIBUTING.md). Falha de segurança: [SECURITY.md](.github/SECURITY.md). [Código de conduta](.github/CODE_OF_CONDUCT.md) · [nome e logo](docs/TRADEMARK.md).
+
+**Licença:** [GPL-3.0-or-later](LICENSE). Você pode usar, estudar, alterar e compartilhar; quem distribuir o programa, alterado ou não, tem de oferecer o código-fonte sob a mesma licença. As versões até a 0.3.0 saíram sob a MIT.

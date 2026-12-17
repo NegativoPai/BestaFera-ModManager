@@ -45,7 +45,7 @@ WizardStyle=modern
 VersionInfoVersion={#AppVersao}
 VersionInfoCompany=NegativoPai
 VersionInfoDescription={#AppNome} Setup
-VersionInfoCopyright=MIT License, NegativoPai
+VersionInfoCopyright=GPL-3.0-or-later, NegativoPai
 ShowLanguageDialog=yes
 ; mesmo nome do mutex em src/bestafera_modmanager/infra/instancia.py: pede para fechar o app antes
 AppMutex=BestaFeraModManager
