@@ -2,29 +2,42 @@
 
 # BestaFera Mod Manager
 
-A transparent, safety-first mod manager for Windows games, by **NegativoPai**. It is built to support many games; the first ones are the RE Engine titles that REFramework supports: Resident Evil 2, 3, 4, 7, Village and Requiem, Devil May Cry 5, Street Fighter 6, Monster Hunter Rise, Wilds and Stories 3, Dragon's Dogma 2, Dead Rising Deluxe Remaster, Ghosts 'n Goblins Resurrection, Apollo Justice: Ace Attorney Trilogy, Kunitsu-Gami, Onimusha 2, Onimusha: Way of the Sword and Mega Man Star Force Legacy Collection. Outside RE Engine, Cyberpunk 2077 is supported with `.archive` mods and script mods, and the app installs RED4ext, redscript, ArchiveXL, TweakXL and Codeware from their official releases (REDmod not yet; Cyber Engine Tweaks is on hold while Windows Defender flags version 1.39.2 and the maintainers have not answered).
+Mod manager for Windows games, by **NegativoPai**. Every change to a game goes through a file-by-file preview, a backup and a SHA-256 check, and can be undone.
 
-**[Website](https://negativopai.github.io/BestaFera-ModManager/)** · **[Português](#português)** · English below
+**[Website](https://negativopai.github.io/BestaFera-ModManager/)** · **[Português](#português)**
 
-- **Nothing changes until you review it.** Ticking a mod only schedules it. "Review and apply" shows every file that will be written, which originals get backed up, which files are code (DLL and Lua, with SHA-256), and only then applies.
-- **Everything is reversible.** Every replaced original is backed up and verified by hash before it is restored. "Restore original game" undoes everything at once. An interrupted install is rolled back automatically.
-- **Verified game tools.** When a game needs an extra tool to run mods (like REFramework on RE Engine), it is downloaded only from the official source, over HTTPS, and installed only if the SHA-256 matches the published one. A file you pick yourself is compared against the official releases first.
-- **Mod packages are checked.** Windows programs and scripts are refused, zip bombs are stopped, nothing can be written outside the game folder, and DLLs require explicit confirmation.
-- **No telemetry.** The app only goes online when you ask (downloading a game tool, checking for or downloading updates), and only to GitHub. The Activity tab records everything it did.
-- **Updates from inside the app.** When a new version is out, it shows what's new and, if you click Update, downloads the installer, checks the maintainer's signature and the SHA-256 and reopens on the new version. Mods, backups and settings stay put.
-- **No leftovers.** Uninstalling asks whether to restore your games or keep the mods, then removes the program, the shortcuts and the data folder.
-- **Plays nice with other managers.** Mods installed by another manager or by hand are detected and never overwritten without a backup.
-- Categories (scripts, models, textures, sounds, text), one-click install and uninstall per mod, packages with modinfo.ini (works with mods made for Fluffy Mod Manager), profiles, "Undo last apply", "Update all" (a new version is recognized even with a different file name, Nexus style included), "Verify mod files" by SHA-256, diagnostics with one-click fixes, accent color and interface size, Steam, Game Pass, Epic and GOG detection, English, Brazilian Portuguese and Latin American Spanish.
+## Supported games
+
+| Engine | Games | Mods |
+|---|---|---|
+| RE Engine | Every game REFramework supports (19): Resident Evil 2, 3, 4, 7, Village, Requiem, Devil May Cry 5, Street Fighter 6, Monster Hunter Rise, Wilds, Stories 3, Dragon's Dogma 2 and others | `reframework/`, `natives/`, `.pak` (numbered patch, or `pak_mods/` where REFramework loads it), `modinfo.ini` packages (Fluffy format) |
+| REDengine 4 | Cyberpunk 2077 | `.archive`, redscript, TweakXL, Input Loader, RED4ext plugins. Frameworks (RED4ext, redscript, ArchiveXL, TweakXL, Codeware) installed from their official releases. Cyber Engine Tweaks is on hold ([#45](../../issues/45)) |
+
+Steam, Game Pass, Epic and GOG installs are detected. Interface in English, Brazilian Portuguese and Latin American Spanish.
+
+## How it works
+
+1. **Import.** A `.zip` or folder is read before anything is extracted: file count and total size limits, compression ratio (zip bombs), duplicate names that only differ in case, links and junctions, executables and Windows scripts. Packages that belong to another game are recognized by their paths and refused. The extracted copy goes to a per-game library.
+2. **Rules per engine.** Each game in `dominio/catalogo.py` declares its mod folders; anything outside them refuses the whole package. DLLs only go where the game loads plugins and need explicit confirmation.
+3. **Preview.** Every file to be written, every original that will be backed up and every code file (DLL, Lua, ASI) with its SHA-256.
+4. **Apply.** A journal is written first, originals are backed up and verified by hash, files are copied atomically. If the app crashes mid-install, the next start rolls it back.
+5. **Undo.** Uninstall, "Undo last apply" and "Restore original game" put back the originals only when their hash matches.
+
+Network access goes through one module (`infra/rede.py`): HTTPS only, GitHub hosts only, also on redirects. No telemetry. Game tools (REFramework, Cyberpunk frameworks) are installed only when the release publishes a SHA-256 and the download matches it. App updates are checked against an Ed25519 signature of `SHA256SUMS.txt` ([docs/ASSINATURA.md](docs/ASSINATURA.md)).
 
 ## Install
 
-Download `BestaFera-ModManager-x.y.z-Setup.exe` from [Releases](../../releases). It installs for your user only and never asks for administrator rights. Each release is built by GitHub Actions from this source code and ships with `SHA256SUMS.txt`, signed by the maintainer (`SHA256SUMS.txt.sig`, see [docs/ASSINATURA.md](docs/ASSINATURA.md)), and a build provenance attestation:
+Download `BestaFera-ModManager-x.y.z-Setup.exe` from [Releases](../../releases). Per-user install, no administrator rights. Each release is built by GitHub Actions and ships with a signed `SHA256SUMS.txt` and a build provenance attestation:
 
 ```
 gh attestation verify BestaFera-ModManager-x.y.z-Setup.exe --repo NegativoPai/BestaFera-ModManager
 ```
 
+Data lives in `%LOCALAPPDATA%\BestaFera Mod Manager` (library, backups, activity, logs). The uninstaller asks whether to restore the games first, then removes it.
+
 ## Build from source
+
+Python 3.12+ on Windows.
 
 ```
 python -m venv .venv
@@ -34,56 +47,55 @@ python -m pytest -q
 python -m bestafera_modmanager
 ```
 
-`GERAR EXE.bat` builds the `.exe`; `GERAR INSTALADOR.bat` also builds the installer. If Inno Setup is missing it asks to install it with winget and removes it again at the end. Architecture and security rules: [docs/ARQUITETURA.md](docs/ARQUITETURA.md).
+`GERAR EXE.bat` builds the `.exe`; `GERAR INSTALADOR.bat` also builds the Inno Setup installer.
 
-## Open source, and you are welcome to help
+```
+src/bestafera_modmanager/
+  dominio/   data, errors, catalog and security policy (no imports from other layers)
+  infra/     disk (safe paths, atomic writes), network allowlist, storage
+  nucleo/    import, install/rollback, preview, .pak, frameworks, diagnostics
+  ui/        PySide6 interface; talks only to aplicacao.py
+tests/       pytest suite (also runs the UI headless)
+ferramentas/ build, release signing, website generator
+```
 
-This project is open source under the MIT license. You are free to use it, study it, change it, fork it and share it. Bug reports, translations, new game definitions, code and reviews are all welcome, from anyone, with no permission needed to start. Read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request: it explains how to set up the project, run the checks and which security rules are not negotiable. Security problems are reported privately, as explained in [SECURITY.md](SECURITY.md). Everyone here follows the [code of conduct](CODE_OF_CONDUCT.md), and forks are welcome under MIT, but the name and logo are not part of the license: see [TRADEMARK.md](TRADEMARK.md).
+The code and comments are in Portuguese; [docs/CODE-MAP.md](docs/CODE-MAP.md) maps the folders and translates the terms. Architecture and the rules a change must keep: [docs/ARQUITETURA.md](docs/ARQUITETURA.md) (Portuguese).
 
-## How this project is made (AI transparency)
+## Development
 
-You deserve to know how the code you are running or contributing to was written:
+- CI runs `ruff` and the full test suite on `windows-latest` for every push and pull request; `main` only takes pull requests with green CI and signed commits.
+- Bugs and security findings become regression tests (zip slip, zip bombs, path tricks, interrupted installs, hash mismatches, forged downloads).
+- Dependencies are pinned by hash and Actions by commit SHA. Releases are drafted by CI and signed offline by the maintainer before publishing.
+- Much of the code was written with an AI assistant (Claude). Design, security decisions, review and testing on real games are done by the maintainer, and every change goes through the same CI and tests.
 
-- **The code was written with heavy assistance from AI** (Claude, by Anthropic). NegativoPai directs the project, makes the design and security decisions, reviews the changes and tests every release on real games (Resident Evil 3 on Steam and Game Pass).
-- **AI output is not trusted blindly.** Every change goes through the automated test suite (installation, rollback, zip bombs, path tricks, REFramework verification and more), the linter, and security reviews in which a separate reviewer tries to break the code with proof-of-concept attacks. Findings are fixed and turned into regression tests.
-- **Mistakes are still possible.** If something looks wrong, unsafe or overly complex, please open an issue. Pointing it out is a contribution.
-- Contributors may use AI tools too. Just say so in the pull request and make sure you understand and have tested what you submit.
+Contributions are welcome: read [CONTRIBUTING.md](CONTRIBUTING.md). Report vulnerabilities privately as described in [SECURITY.md](SECURITY.md). [Code of conduct](CODE_OF_CONDUCT.md) · [name and logo](TRADEMARK.md).
 
 ## License
 
-MIT. Uses third-party tools such as [REFramework](https://github.com/praydog/REFramework) by praydog (MIT), and Qt for Python (LGPL). Not affiliated with any game company.
+MIT. Uses [REFramework](https://github.com/praydog/REFramework) by praydog (MIT) and Qt for Python (LGPL). Not affiliated with any game company.
 
 ---
 
 ## Português
 
-Gerenciador de mods para jogos de Windows, transparente e com segurança em primeiro lugar. Foi feito para suportar vários jogos; os primeiros são os jogos da RE Engine que o REFramework suporta: Resident Evil 2, 3, 4, 7, Village e Requiem, Devil May Cry 5, Street Fighter 6, Monster Hunter Rise, Wilds e Stories 3, Dragon's Dogma 2, Dead Rising Deluxe Remaster, Ghosts 'n Goblins Resurrection, Apollo Justice: Ace Attorney Trilogy, Kunitsu-Gami, Onimusha 2, Onimusha: Way of the Sword e Mega Man Star Force Legacy Collection. Fora da RE Engine, o Cyberpunk 2077 é suportado com mods `.archive` e mods de script, e o app instala RED4ext, redscript, ArchiveXL, TweakXL e Codeware das releases oficiais (REDmod ainda não; o Cyber Engine Tweaks está suspenso enquanto o Windows Defender acusa a versão 1.39.2 e os mantenedores não respondem).
+Gerenciador de mods para jogos de Windows, feito pelo **NegativoPai**. Toda mudança no jogo passa por prévia arquivo por arquivo, backup e conferência por SHA-256, e pode ser desfeita.
 
-- **Nada muda sem você revisar.** Marcar um mod só agenda. "Revisar e aplicar" mostra cada arquivo que será gravado, quais originais vão para o backup e quais arquivos são código (DLL e Lua, com SHA-256). Só então aplica.
-- **Tudo tem volta.** Todo original substituído ganha backup, conferido por hash antes de voltar. "Restaurar jogo original" desfaz tudo de uma vez. Instalação interrompida é desfeita sozinha.
-- **Ferramentas de jogo conferidas.** Quando um jogo precisa de uma ferramenta extra para rodar mods (como o REFramework na RE Engine), ela é baixada só da fonte oficial, por HTTPS, e instalada só se o SHA-256 bater com o publicado. Um arquivo escolhido por você é comparado com as releases oficiais antes.
-- **Pacotes de mod conferidos.** Programas e scripts do Windows são recusados, zip bomba é barrado, nada é gravado fora da pasta do jogo e DLL exige confirmação.
-- **Sem telemetria.** Só usa a internet quando você pede (baixar uma ferramenta de jogo, procurar ou baixar atualizações), e só no GitHub. A aba Atividade registra tudo o que ele fez.
-- **Atualiza por dentro do app.** Quando sai versão nova, ele mostra as novidades e, se você clicar em Atualizar, baixa o instalador, confere a assinatura do mantenedor e o SHA-256 e abre de novo na versão nova. Mods, backups e configurações continuam como estão.
-- **Sem resto no PC.** Ao desinstalar, ele pergunta se devolve os jogos ao original ou mantém os mods, e depois apaga o programa, os atalhos e a pasta de dados.
-- **Convive com outros gerenciadores.** Mods instalados por outro gerenciador ou à mão são reconhecidos e nunca substituídos sem backup.
-- Categorias (scripts, modelos, texturas, sons, textos), instalar e desinstalar cada mod com um clique, pacotes com modinfo.ini (funciona com mods feitos para o Fluffy Mod Manager), perfis, "Desfazer última aplicação", "Atualizar todos" (a versão nova é reconhecida mesmo com outro nome de arquivo, inclusive no padrão do Nexus), "Conferir arquivos dos mods" pelo SHA-256, diagnóstico com correção em um clique, cor de destaque e tamanho da interface, detecção na Steam, no Game Pass, na Epic e no GOG, português, inglês e espanhol.
+**Jogos:** todos os da RE Engine que o REFramework suporta (19, de Resident Evil 2 ao Requiem, Devil May Cry 5, Street Fighter 6, Monster Hunter, Dragon's Dogma 2 e outros), com mods em `reframework/`, `natives/`, `.pak` e pacotes com `modinfo.ini` (formato do Fluffy). Cyberpunk 2077 com `.archive`, redscript, TweakXL, Input Loader e plugins do RED4ext; os frameworks (RED4ext, redscript, ArchiveXL, TweakXL, Codeware) vêm das releases oficiais. O Cyber Engine Tweaks está suspenso ([#45](../../issues/45)). Detecta Steam, Game Pass, Epic e GOG.
 
-**Instalar:** baixe o `BestaFera-ModManager-x.y.z-Setup.exe` em [Releases](../../releases). Instala só para o seu usuário, sem pedir administrador. Cada release é gerada pelo GitHub Actions a partir deste código, com `SHA256SUMS.txt` assinado pelo mantenedor (`SHA256SUMS.txt.sig`, veja [docs/ASSINATURA.md](docs/ASSINATURA.md)) e atestado de origem (comando acima).
+**Como funciona**
 
-**Gerar do código:** `GERAR EXE.bat` gera o `.exe` numa venv local; `GERAR INSTALADOR.bat` gera também o instalador. Se o Inno Setup não estiver instalado, ele pergunta se pode instalar pelo winget e remove de novo no final. A arquitetura e as regras de segurança estão em [docs/ARQUITETURA.md](docs/ARQUITETURA.md).
+1. **Importar.** O `.zip` ou a pasta é lido antes de extrair: limite de quantidade e tamanho, taxa de compressão (zip bomba), nomes repetidos que só mudam maiúsculas, links e junções, programas e scripts do Windows. Mod de outro jogo é reconhecido pelos caminhos e recusado. A cópia vai para a biblioteca do jogo.
+2. **Regras por motor.** Cada jogo em `dominio/catalogo.py` declara as pastas de mod; qualquer arquivo fora delas recusa o pacote inteiro. DLL só onde o jogo carrega plugins, com confirmação reforçada.
+3. **Prévia.** Cada arquivo que será gravado, cada original que vai para o backup e cada arquivo de código (DLL, Lua, ASI) com SHA-256.
+4. **Aplicar.** Primeiro grava um diário, depois faz backup dos originais conferido por hash e copia de forma atômica. Se o app cair no meio, a próxima abertura desfaz.
+5. **Desfazer.** Desinstalar, "Desfazer última aplicação" e "Restaurar jogo original" só devolvem o original se o hash bater.
 
-**Seus dados** ficam em `%LOCALAPPDATA%\BestaFera Mod Manager` (backups, biblioteca, atividade, logs). O desinstalador apaga essa pasta depois de cuidar dos jogos. Ela só fica se algum jogo não puder ser restaurado naquela hora, e aí ele avisa.
+A rede passa por um módulo só (`infra/rede.py`): só HTTPS e só hosts do GitHub, inclusive nos redirecionamentos. Sem telemetria. Ferramentas de jogo só instalam se a release publicar o SHA-256 e o download bater. As atualizações do app são conferidas por uma assinatura Ed25519 do `SHA256SUMS.txt` ([docs/ASSINATURA.md](docs/ASSINATURA.md)).
 
-### Código aberto: quem quiser ajudar tem liberdade
+**Instalar:** baixe o `BestaFera-ModManager-x.y.z-Setup.exe` em [Releases](../../releases). Instala só para o seu usuário, sem administrador, com `SHA256SUMS.txt` assinado e atestado de origem (comando na parte em inglês). Os dados ficam em `%LOCALAPPDATA%\BestaFera Mod Manager`; o desinstalador pergunta se restaura os jogos e depois apaga essa pasta.
 
-O projeto é de código aberto, sob a licença MIT. Você pode usar, estudar, alterar, fazer fork e distribuir. Relatos de bug, traduções, definições de novos jogos, código e revisões são bem-vindos, de qualquer pessoa, sem precisar pedir permissão para começar. Antes de abrir um pull request, leia o [CONTRIBUTING.md](CONTRIBUTING.md): ele explica como montar o ambiente, rodar as verificações e quais regras de segurança não se negociam. Falhas de segurança são relatadas em particular, como explica o [SECURITY.md](SECURITY.md). Todo mundo aqui segue o [código de conduta](CODE_OF_CONDUCT.md), e forks são bem-vindos sob a MIT, mas o nome e a logo não fazem parte da licença: veja o [TRADEMARK.md](TRADEMARK.md).
+**Gerar do código:** Python 3.12+ no Windows, os comandos da parte em inglês. `GERAR EXE.bat` gera o `.exe`; `GERAR INSTALADOR.bat` gera também o instalador. Camadas e regras: [docs/ARQUITETURA.md](docs/ARQUITETURA.md).
 
-### Como o projeto é feito (transparência sobre IA)
+**Desenvolvimento:** o CI roda `ruff` e todos os testes no `windows-latest` em todo push e pull request; a `main` só aceita PR com CI verde e commits assinados. Bug e falha de segurança viram teste de regressão. Dependências travadas por hash, Actions fixadas por SHA, release em rascunho assinada offline pelo mantenedor. Boa parte do código foi escrita com um assistente de IA (Claude); o design, as decisões de segurança, a revisão e o teste em jogo real são do mantenedor, e toda mudança passa pelo mesmo CI.
 
-Você tem o direito de saber como foi escrito o código que está rodando ou ajudando a melhorar:
-
-- **O código foi escrito com bastante ajuda de IA** (Claude, da Anthropic). O NegativoPai conduz o projeto, toma as decisões de design e de segurança, revisa as mudanças e testa cada versão em jogos de verdade (Resident Evil 3 na Steam e no Game Pass).
-- **O que a IA gera não é aceito no escuro.** Toda mudança passa pela bateria de testes automáticos (instalação, desfazer, zip bomba, truques de caminho, conferência do REFramework e mais), pelo linter e por revisões de segurança em que um revisor separado tenta quebrar o código com ataques de prova de conceito. O que aparece é corrigido e vira teste de regressão.
-- **Ainda pode haver erros.** Se algo parecer errado, inseguro ou complicado demais, abra uma issue. Apontar o problema já é contribuir.
-- Quem contribui também pode usar IA. Só avise no pull request e garanta que entende e testou o que está enviando.
+Contribuições: [CONTRIBUTING.md](CONTRIBUTING.md). Falha de segurança: [SECURITY.md](SECURITY.md). [Código de conduta](CODE_OF_CONDUCT.md) · [nome e logo](TRADEMARK.md). Licença MIT.
