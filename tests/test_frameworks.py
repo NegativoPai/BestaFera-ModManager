@@ -175,6 +175,34 @@ def test_zip_inesperado_diz_o_que_a_release_tem():
         frameworks.ultima_versao(fw, abrir)
 
 
+@pytest.mark.parametrize("resposta", [b"[]", b'{"assets": "x"}', b'"limite de uso"'])
+def test_resposta_fora_do_formato_vira_erro_de_rede(resposta):
+    """Antes: AttributeError ('list' object has no attribute 'get') em vez de uma mensagem."""
+    abrir = _servidor({"https://api.github.com/": resposta})
+    with pytest.raises(RedeErro, match="formato inesperado"):
+        frameworks.ultima_versao(FW["red4ext"], abrir)
+
+
+def test_nome_do_zip_com_quebra_de_linha_no_fim_nao_passa():
+    """re.match com "$" aceita "x.zip\n"; o nome vira caminho em downloads/ e vai para o log."""
+    fw = FW["red4ext"]
+    abrir = _servidor({"https://api.github.com/": _release(fw, [_asset(fw, "red4ext-1.30.0.zip\n")])})
+    with pytest.raises(RedeErro):
+        frameworks.ultima_versao(fw, abrir)
+    d = Download(
+        nome="red4ext-1.30.0.zip\n",
+        url="https://github.com/wopss/RED4ext/releases/download/v1.30.0/red4ext-1.30.0.zip",
+        tamanho=3,
+        repositorio=fw.repositorio,
+        versao="v1.30.0",
+        sha256="0" * 64,
+        publicado="",
+        pagina="",
+    )
+    with pytest.raises(ModManagerErro):
+        frameworks.validar_download(fw, d)
+
+
 @pytest.mark.parametrize(
     "assets",
     [

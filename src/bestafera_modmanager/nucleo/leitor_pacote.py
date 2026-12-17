@@ -16,6 +16,7 @@ raiz do jogo recusam o pacote inteiro, documentação solta na raiz é ignorada.
 from __future__ import annotations
 
 import hashlib
+import logging
 import os
 import re
 import shutil
@@ -35,6 +36,8 @@ MODINFO = "modinfo.ini"
 METADADOS = ".bf_pacote.json"  # gravado pelo Mod Manager na importação (nome original)
 IGNORAR = {"desktop.ini", "thumbs.db", ".ds_store", METADADOS}
 _EXT_CAPA = (".jpg", ".jpeg", ".png")
+
+log = logging.getLogger(__name__)
 
 
 def slug(texto: str) -> str:
@@ -149,12 +152,29 @@ def identidade(pacote: Pacote, nome_arquivo: str) -> str:
     return "arquivo:" + slug(nome_arquivo)
 
 
+def metadados(pasta_pacote: Path) -> dict:
+    """Metadados da importação. Arquivo corrompido ou ilegível vale como ausente: antes, um
+    .bf_pacote.json estragado derrubava a listagem da biblioteca inteira (ValueError)."""
+    try:
+        dados = ler_json(pasta_pacote / METADADOS, {})
+    except (OSError, ValueError):
+        log.warning("metadados ilegiveis, ignorados: %s", pasta_pacote / METADADOS)
+        return {}
+    return dados if isinstance(dados, dict) else {}
+
+
+def identidade_gravada(pasta_pacote: Path) -> str | None:
+    """Identidade gravada nos metadados na importação, sem ler o pacote (None se não há)."""
+    gravada = metadados(pasta_pacote).get("identidade")
+    return gravada if isinstance(gravada, str) else None
+
+
 def identidade_salva(pasta_pacote: Path, pacote: Pacote) -> str:
     """Identidade de um pacote que já está na biblioteca (importações antigas não a gravavam)."""
-    dados = ler_json(pasta_pacote / METADADOS, {})
-    if isinstance(dados, dict) and isinstance(dados.get("identidade"), str):
-        return dados["identidade"]
-    origem = dados.get("origem") if isinstance(dados, dict) else None
+    gravada = identidade_gravada(pasta_pacote)
+    if gravada is not None:
+        return gravada
+    origem = metadados(pasta_pacote).get("origem")
     return identidade(pacote, Path(origem).stem if isinstance(origem, str) and origem else pasta_pacote.name)
 
 
@@ -173,7 +193,8 @@ def ler(
     pasta: Path, pacote_id: str, nome: str | None = None, regras: seguranca.Regras = seguranca.REGRAS_RE_ENGINE
 ) -> Pacote:
     """Lê um pacote já extraido. O nome vem do argumento ou dos metadados da importação."""
-    nome = nome or ler_json(pasta / METADADOS, {}).get("nome")
+    salvo = metadados(pasta).get("nome") if not nome else None
+    nome = nome or (salvo if isinstance(salvo, str) else None)
     raizes = sorted(p.parent for p in pasta.rglob("*") if p.is_file() and p.name.lower() == MODINFO)
     if raizes:
         addons = tuple(_addon_com_modinfo(raiz, pasta, regras) for raiz in raizes)
