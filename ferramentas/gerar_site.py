@@ -139,8 +139,14 @@ def gerar_trecho() -> str:
     return "\n".join(linhas)
 
 
+MIN_CAPAS_DUAS_FAIXAS = 10  # abaixo disso, cada metade não enche a largura da página
+
+
 def gerar_capas() -> str:
-    """Faixa do carrossel: as capas duas vezes seguidas, para a animação dar a volta sem pulo.
+    """Carrossel de capas em duas faixas: a de cima anda para a esquerda e a de baixo para a
+    direita, cada uma com metade dos jogos (nenhuma capa aparece nas duas). Com poucos jogos sai
+    uma faixa só. Cada faixa traz as capas dela duas vezes seguidas, para a animação dar a volta
+    sem pulo.
 
     Tudo fica com aria-hidden: é enfeite, e a lista logo abaixo já diz os mesmos jogos para
     leitor de tela. As imagens vêm do próprio site (assets/capas), nunca de fora.
@@ -148,16 +154,21 @@ def gerar_capas() -> str:
     if not USAR_CAPAS:
         return ""
     jogos = jogos_do_site()
-    imagens = [
-        '<img src="assets/capas/%s.jpg" width="460" height="215" alt="" decoding="async">' % html.escape(j.id)
-        for j in jogos
-    ]
-    linhas = [
-        '      <div class="carrossel" id="carrossel" aria-hidden="true">',
-        '        <div class="faixa" style="--duracao: %ds">' % (SEGUNDOS_POR_CAPA * len(jogos)),
-    ]
-    linhas += ["          " + img for img in imagens + imagens]
-    linhas += ["        </div>", "      </div>"]
+    if len(jogos) >= MIN_CAPAS_DUAS_FAIXAS:
+        meio = (len(jogos) + 1) // 2
+        faixas = [(jogos[:meio], "faixa"), (jogos[meio:], "faixa ao-contrario")]
+    else:
+        faixas = [(jogos, "faixa")]
+    linhas = ['      <div class="carrossel" id="carrossel" aria-hidden="true">']
+    for grupo, classe in faixas:
+        imagens = [
+            '<img src="assets/capas/%s.jpg" width="460" height="215" alt="" decoding="async">' % html.escape(j.id)
+            for j in grupo
+        ]
+        linhas.append('        <div class="%s" style="--duracao: %ds">' % (classe, SEGUNDOS_POR_CAPA * len(grupo)))
+        linhas += ["          " + img for img in imagens + imagens]
+        linhas.append("        </div>")
+    linhas.append("      </div>")
     return "\n".join(linhas)
 
 
