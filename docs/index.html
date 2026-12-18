@@ -116,9 +116,11 @@
   .carrossel { overflow: hidden; margin: 0 0 10px; -webkit-mask-image: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent);
     mask-image: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent); }
   .faixa { display: flex; width: max-content; }
+  .faixa + .faixa { margin-top: 12px; }
   .faixa img { display: block; flex: none; width: 230px; height: auto; margin-right: 12px; border-radius: 6px;
     border: 1px solid var(--borda); background: var(--painel); }
   html.anima .faixa { animation: rolar var(--duracao, 120s) linear infinite; }
+  html.anima .faixa.ao-contrario { animation-direction: reverse; animation-delay: calc(var(--duracao, 120s) / -2); }
   html.anima .carrossel.pausado .faixa { animation-play-state: paused; }
   @keyframes rolar { to { transform: translateX(-50%); } }
   .controle-carrossel { display: flex; justify-content: flex-end; margin: 0 0 24px; min-height: 1px; }
@@ -135,8 +137,9 @@
   .busca-jogos input::placeholder { color: var(--texto-apagado); }
   .busca-jogos input:focus-visible { outline: 2px solid var(--destaque); outline-offset: 2px; border-color: var(--destaque); }
   .resultado-busca { margin: 8px 0 0; min-height: 1.6em; font-size: 14px; color: var(--texto-apagado); }
-  .jogos-grupos { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; align-items: start; }
-  .jogos-grupo { background: var(--painel); border: 1px solid var(--borda); border-radius: 8px; padding: 18px 20px; min-width: 0; }
+  /* colunas encaixadas: cada card desce logo abaixo do anterior, sem buraco ao lado de um grupo pequeno */
+  .jogos-grupos { columns: 2; column-gap: 16px; }
+  .jogos-grupo { break-inside: avoid; margin: 0 0 16px; background: var(--painel); border: 1px solid var(--borda); border-radius: 8px; padding: 18px 20px; min-width: 0; }
   .jogos-grupo h3 { display: flex; align-items: center; gap: 10px; font-size: 17px; margin: 0 0 12px; }
   .contagem { font-size: 13px; font-weight: 600; color: var(--destaque); background: var(--destaque-fundo);
     border-radius: 999px; padding: 1px 9px; }
@@ -205,7 +208,7 @@
     nav::-webkit-scrollbar { display: none; }
     section { scroll-margin-top: 104px; }
     .grade { grid-template-columns: 1fr; }
-    .jogos-grupos { grid-template-columns: 1fr; }
+    .jogos-grupos { columns: 1; }
     .rodape { grid-template-columns: 1fr 1fr; }
     .rodape-marca { grid-column: 1 / -1; }
     .lado-a-lado, .lado-a-lado.invertido { grid-template-columns: 1fr; gap: 20px; }
@@ -255,7 +258,7 @@
       </a>
     </div>
     <p class="miudo">
-      <a class="selo-versao" href="https://github.com/NegativoPai/BestaFera-ModManager/releases/tag/v0.3.0"><span lang="pt">Versão</span><span lang="en">Version</span><span lang="es">Versión</span> <span class="versao-app">0.3.0</span></a> ·
+      <a class="selo-versao" href="https://github.com/NegativoPai/BestaFera-ModManager/releases/tag/v0.4.0"><span lang="pt">Versão</span><span lang="en">Version</span><span lang="es">Versión</span> <span class="versao-app">0.4.0</span></a> ·
       <span lang="pt">Grátis e de código aberto (GPLv3) · Windows 10 e 11, 64 bits · Não pede administrador</span><span lang="en">Free and open source (GPLv3) · Windows 10 and 11, 64-bit · No administrator rights needed</span><span lang="es">Gratis y de código abierto (GPLv3) · Windows 10 y 11, 64 bits · No pide administrador</span>
     </p>
         <img class="tela" lang="pt" src="assets/pt/mods.png" width="1240" height="780" alt="Aba Mods do BestaFera Mod Manager com a lista de addons e as mudanças pendentes">
@@ -342,40 +345,62 @@
 
   <section id="novidades">
     <div class="conteudo">
-      <h2><span lang="pt">Novidades da</span><span lang="en">What's new in</span><span lang="es">Novedades de la</span> <span class="versao-app">0.3.0</span></h2>
+      <h2><span lang="pt">Novidades da</span><span lang="en">What's new in</span><span lang="es">Novedades de la</span> <span class="versao-app">0.4.0</span></h2>
       <p class="intro"><span lang="pt">O resumo do que mudou nesta versão.</span><span lang="en">A summary of what changed in this version.</span><span lang="es">El resumen de lo que cambió en esta versión.</span>
         <span class="nota-idioma" lang="en">The changelog is written in Portuguese.</span><span class="nota-idioma" lang="es">El registro de cambios está escrito en portugués.</span></p>
       <!-- novidades:inicio (gerado por ferramentas/gerar_site.py a partir do CHANGELOG.md; não edite à mão) -->
       <div class="grade novidades" lang="pt-BR">
         <div class="cartao"><div class="marcador"></div>
+          <h3>Licença</h3>
+          <ul class="lista">
+            <li>A partir desta versão o código sai sob a GNU GPL v3 ou posterior (GPL-3.0-or-later)</li>
+          </ul>
+        </div>
+        <div class="cartao"><div class="marcador"></div>
           <h3><span lang="pt">Uso</span><span lang="en">Using the app</span><span lang="es">Uso</span></h3>
           <ul class="lista">
-            <li>14 jogos novos da RE Engine, todos os que o REFramework suporta oficialmente</li>
-            <li>Atualizar mods de verdade</li>
-            <li>&quot;Atualizar todos (N)...&quot; na aba Mods</li>
-            <li>&quot;Conferir arquivos dos mods&quot; no Diagnóstico</li>
-            <li>&quot;Desfazer última aplicação...&quot; na aba Mods</li>
+            <li>Primeiro jogo fora da RE Engine</li>
+            <li>Cyberpunk 2077 com mods de script</li>
+            <li>Cyber Engine Tweaks suspenso por enquanto. O Windows Defender e alguns antivírus acusam a…</li>
+            <li>PAYDAY 2, nas duas versões, cada uma com o seu nome na lista</li>
+            <li>PAYDAY 2 64-bit</li>
           </ul>
         </div>
         <div class="cartao"><div class="marcador"></div>
-          <h3><span lang="pt">Desempenho</span><span lang="en">Performance</span><span lang="es">Rendimiento</span></h3>
+          <h3><span lang="pt">Interface</span><span lang="en">Interface</span><span lang="es">Interfaz</span></h3>
           <ul class="lista">
-            <li>A prévia e o Aplicar não releem mais a biblioteca inteira a cada mod</li>
-            <li>Instalar lê cada arquivo uma vez a menos</li>
+            <li>Mods em .pak nos jogos da RE Engine (como muitos do Resident Evil 9)</li>
+            <li>No Resident Evil 9, no MH Wilds e no MH Stories 3 o .pak de mod vai para a pasta <code>pak_mods</code></li>
+            <li>Importar vários mods de uma vez</li>
+            <li>Barra de progresso no rodapé, à esquerda</li>
+            <li>A barra também aparece ao importar um .zip ou uma pasta só</li>
           </ul>
         </div>
         <div class="cartao"><div class="marcador"></div>
-          <h3><span lang="pt">Segurança</span><span lang="en">Security</span><span lang="es">Seguridad</span></h3>
+          <h3>Por dentro (repositório)</h3>
           <ul class="lista">
-            <li>O atualizador passa a exigir a assinatura do mantenedor</li>
-            <li>Se um arquivo do pacote mudar no meio da instalação, a instalação inteira é desfeita</li>
-            <li>Pastas da biblioteca que são link (atalho de pasta) são ignoradas</li>
-            <li>Teste novo garante que cada jogo do catálogo tem id seguro como nome de pasta</li>
+            <li>Raiz do repositório enxuta</li>
+          </ul>
+        </div>
+        <div class="cartao"><div class="marcador"></div>
+          <h3>Por dentro (base para jogos de outros motores, #31)</h3>
+          <ul class="lista">
+            <li>Cada jogo do catálogo pode ter o executável numa subpasta (como <code>bin\x64</code> no Cyberpunk) e uma lista…</li>
+            <li>Regras de segurança por motor</li>
+          </ul>
+        </div>
+        <div class="cartao"><div class="marcador"></div>
+          <h3>Segurança (frameworks, #41)</h3>
+          <ul class="lista">
+            <li>Um framework nunca entra pela aba Mods</li>
+            <li>Na aba Frameworks</li>
+            <li>A resposta do GitHub fora do formato esperado vira uma mensagem de erro</li>
+            <li>Se um arquivo de código de um framework mudar depois da instalação</li>
           </ul>
         </div>
       </div>
       <!-- novidades:fim -->
-      <p class="mais-novidades"><a href="https://github.com/NegativoPai/BestaFera-ModManager/releases/tag/v0.3.0"><span lang="pt">Ver tudo o que mudou</span><span lang="en">See everything that changed</span><span lang="es">Ver todo lo que cambió</span></a></p>
+      <p class="mais-novidades"><a href="https://github.com/NegativoPai/BestaFera-ModManager/releases/tag/v0.4.0"><span lang="pt">Ver tudo o que mudou</span><span lang="en">See everything that changed</span><span lang="es">Ver todo lo que cambió</span></a></p>
     </div>
   </section>
 
@@ -388,9 +413,9 @@
       <ol class="passos">
         <li><span lang="pt"><strong>Baixe</strong> o instalador na página de releases, junto com o <code>SHA256SUMS.txt</code>.</span><span lang="en"><strong>Download</strong> the installer from the releases page, together with <code>SHA256SUMS.txt</code>.</span><span lang="es"><strong>Descarga</strong> el instalador en la página de releases, junto con el <code>SHA256SUMS.txt</code>.</span></li>
         <li><span lang="pt"><strong>Compare o hash</strong> no PowerShell com o que está no <code>SHA256SUMS.txt</code>:</span><span lang="en"><strong>Compare the hash</strong> in PowerShell with the one in <code>SHA256SUMS.txt</code>:</span><span lang="es"><strong>Compara el hash</strong> en PowerShell con el que está en el <code>SHA256SUMS.txt</code>:</span>
-          <pre tabindex="0"><code>Get-FileHash .\BestaFera-ModManager-0.3.0-Setup.exe -Algorithm SHA256</code></pre></li>
+          <pre tabindex="0"><code>Get-FileHash .\BestaFera-ModManager-0.4.0-Setup.exe -Algorithm SHA256</code></pre></li>
         <li><span lang="pt"><strong>Opcional:</strong> confira o atestado de origem com o GitHub CLI. Ele prova que o arquivo saiu deste repositório:</span><span lang="en"><strong>Optional:</strong> check the build provenance with the GitHub CLI. It proves the file came from this repository:</span><span lang="es"><strong>Opcional:</strong> verifica la atestación de origen con GitHub CLI. Prueba que el archivo salió de este repositorio:</span>
-          <pre tabindex="0"><code>gh attestation verify .\BestaFera-ModManager-0.3.0-Setup.exe --repo NegativoPai/BestaFera-ModManager</code></pre></li>
+          <pre tabindex="0"><code>gh attestation verify .\BestaFera-ModManager-0.4.0-Setup.exe --repo NegativoPai/BestaFera-ModManager</code></pre></li>
       </ol>
     </div>
   </section>
@@ -402,6 +427,50 @@
       <!-- capas:inicio (gerado por ferramentas/gerar_site.py; não edite à mão) -->
       <div class="carrossel" id="carrossel" aria-hidden="true">
         <div class="faixa" style="--duracao: 126s">
+          <img src="assets/capas/re2.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/re3.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/re4.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/re7.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/re8.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/re9.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/dmc5.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/sf6.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/mhrise.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/mhwilds.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/mhstories3.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/dd2.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/drdr.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/ggr.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/gs456.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/kunitsu.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/onimusha2.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/onimusha_wots.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/starforce.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/cyberpunk2077.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/payday2.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/re2.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/re3.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/re4.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/re7.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/re8.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/re9.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/dmc5.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/sf6.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/mhrise.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/mhwilds.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/mhstories3.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/dd2.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/drdr.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/ggr.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/gs456.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/kunitsu.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/onimusha2.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/onimusha_wots.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/starforce.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/cyberpunk2077.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/payday2.jpg" width="460" height="215" alt="" decoding="async">
+        </div>
+        <div class="faixa ao-contrario" style="--duracao: 126s">
           <img src="assets/capas/re2.jpg" width="460" height="215" alt="" decoding="async">
           <img src="assets/capas/re3.jpg" width="460" height="215" alt="" decoding="async">
           <img src="assets/capas/re4.jpg" width="460" height="215" alt="" decoding="async">
@@ -586,7 +655,7 @@
     </nav>
   </div>
   <div class="conteudo rodape-base">
-    <span>&copy; <span id="ano">2026</span> <a href="https://github.com/NegativoPai">NegativoPai</a> · <a href="https://github.com/NegativoPai/BestaFera-ModManager/blob/main/LICENSE"><span lang="pt">Licença GPLv3</span><span lang="en">GPLv3 License</span><span lang="es">Licencia GPLv3</span></a> · <a href="https://github.com/NegativoPai/BestaFera-ModManager/releases/tag/v0.3.0">v<span class="versao-app">0.3.0</span></a></span>
+    <span>&copy; <span id="ano">2026</span> <a href="https://github.com/NegativoPai">NegativoPai</a> · <a href="https://github.com/NegativoPai/BestaFera-ModManager/blob/main/LICENSE"><span lang="pt">Licença GPLv3</span><span lang="en">GPLv3 License</span><span lang="es">Licencia GPLv3</span></a> · <a href="https://github.com/NegativoPai/BestaFera-ModManager/releases/tag/v0.4.0">v<span class="versao-app">0.4.0</span></a></span>
     <span class="aviso-marcas"><span lang="pt">Usa ferramentas de terceiros, como o REFramework de praydog. Não é afiliado a nenhuma empresa de jogos. Nomes e capas dos jogos são marcas dos seus donos e aparecem só para identificar cada jogo. Windows é marca da Microsoft.</span><span lang="en">Uses third-party tools, such as praydog's REFramework. Not affiliated with any game company. Game names and covers are trademarks of their owners and are shown only to identify each game. Windows is a trademark of Microsoft.</span><span lang="es">Usa herramientas de terceros, como REFramework de praydog. No está afiliado a ninguna empresa de juegos. Los nombres y portadas de los juegos son marcas de sus dueños y aparecen solo para identificar cada juego. Windows es marca de Microsoft.</span></span>
   </div>
 </footer>

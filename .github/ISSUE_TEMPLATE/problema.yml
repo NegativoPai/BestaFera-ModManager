@@ -23,7 +23,7 @@ body:
     attributes:
       label: Versão do Mod Manager / Mod Manager version
       description: Aparece no canto de baixo da janela. / Shown at the bottom corner of the window.
-      placeholder: "0.3.0"
+      placeholder: "0.4.0"
     validations:
       required: false
   - type: input

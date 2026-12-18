@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "bestafera-modmanager"
-version = "0.3.0"
+version = "0.4.0"
 description = "Gerenciador de mods com backup, prévia transparente e segurança (RE Engine primeiro)."
 authors = [{ name = "NegativoPai" }]
 license = "GPL-3.0-or-later"
