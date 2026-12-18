@@ -120,7 +120,7 @@
   .faixa img { display: block; flex: none; width: 230px; height: auto; margin-right: 12px; border-radius: 6px;
     border: 1px solid var(--borda); background: var(--painel); }
   html.anima .faixa { animation: rolar var(--duracao, 120s) linear infinite; }
-  html.anima .faixa.ao-contrario { animation-direction: reverse; }
+  html.anima .faixa.ao-contrario { animation-direction: reverse; animation-delay: calc(var(--duracao, 120s) / -2); }
   html.anima .carrossel.pausado .faixa { animation-play-state: paused; }
   @keyframes rolar { to { transform: translateX(-50%); } }
   .controle-carrossel { display: flex; justify-content: flex-end; margin: 0 0 24px; min-height: 1px; }
@@ -426,7 +426,7 @@
       <p class="intro"><span lang="pt">Detectados sozinhos na Steam, no Game Pass, na Epic e no GOG; de outro lugar, é só indicar a pasta. O Mod Manager foi feito para receber jogos de outros motores: estes são só os primeiros.</span><span lang="en">Found automatically on Steam, Game Pass, Epic and GOG; from anywhere else, just point to the folder. The Mod Manager was built to take in games from other engines: these are just the first ones.</span><span lang="es">Se detectan solos en Steam, Game Pass, Epic y GOG; de otro lugar, solo indica la carpeta. El Mod Manager se hizo para recibir juegos de otros motores: estos son solo los primeros.</span></p>
       <!-- capas:inicio (gerado por ferramentas/gerar_site.py; não edite à mão) -->
       <div class="carrossel" id="carrossel" aria-hidden="true">
-        <div class="faixa" style="--duracao: 66s">
+        <div class="faixa" style="--duracao: 126s">
           <img src="assets/capas/re2.jpg" width="460" height="215" alt="" decoding="async">
           <img src="assets/capas/re3.jpg" width="460" height="215" alt="" decoding="async">
           <img src="assets/capas/re4.jpg" width="460" height="215" alt="" decoding="async">
@@ -438,19 +438,6 @@
           <img src="assets/capas/mhrise.jpg" width="460" height="215" alt="" decoding="async">
           <img src="assets/capas/mhwilds.jpg" width="460" height="215" alt="" decoding="async">
           <img src="assets/capas/mhstories3.jpg" width="460" height="215" alt="" decoding="async">
-          <img src="assets/capas/re2.jpg" width="460" height="215" alt="" decoding="async">
-          <img src="assets/capas/re3.jpg" width="460" height="215" alt="" decoding="async">
-          <img src="assets/capas/re4.jpg" width="460" height="215" alt="" decoding="async">
-          <img src="assets/capas/re7.jpg" width="460" height="215" alt="" decoding="async">
-          <img src="assets/capas/re8.jpg" width="460" height="215" alt="" decoding="async">
-          <img src="assets/capas/re9.jpg" width="460" height="215" alt="" decoding="async">
-          <img src="assets/capas/dmc5.jpg" width="460" height="215" alt="" decoding="async">
-          <img src="assets/capas/sf6.jpg" width="460" height="215" alt="" decoding="async">
-          <img src="assets/capas/mhrise.jpg" width="460" height="215" alt="" decoding="async">
-          <img src="assets/capas/mhwilds.jpg" width="460" height="215" alt="" decoding="async">
-          <img src="assets/capas/mhstories3.jpg" width="460" height="215" alt="" decoding="async">
-        </div>
-        <div class="faixa ao-contrario" style="--duracao: 60s">
           <img src="assets/capas/dd2.jpg" width="460" height="215" alt="" decoding="async">
           <img src="assets/capas/drdr.jpg" width="460" height="215" alt="" decoding="async">
           <img src="assets/capas/ggr.jpg" width="460" height="215" alt="" decoding="async">
@@ -461,6 +448,61 @@
           <img src="assets/capas/starforce.jpg" width="460" height="215" alt="" decoding="async">
           <img src="assets/capas/cyberpunk2077.jpg" width="460" height="215" alt="" decoding="async">
           <img src="assets/capas/payday2.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/re2.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/re3.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/re4.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/re7.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/re8.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/re9.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/dmc5.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/sf6.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/mhrise.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/mhwilds.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/mhstories3.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/dd2.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/drdr.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/ggr.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/gs456.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/kunitsu.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/onimusha2.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/onimusha_wots.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/starforce.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/cyberpunk2077.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/payday2.jpg" width="460" height="215" alt="" decoding="async">
+        </div>
+        <div class="faixa ao-contrario" style="--duracao: 126s">
+          <img src="assets/capas/re2.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/re3.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/re4.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/re7.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/re8.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/re9.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/dmc5.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/sf6.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/mhrise.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/mhwilds.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/mhstories3.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/dd2.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/drdr.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/ggr.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/gs456.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/kunitsu.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/onimusha2.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/onimusha_wots.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/starforce.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/cyberpunk2077.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/payday2.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/re2.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/re3.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/re4.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/re7.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/re8.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/re9.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/dmc5.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/sf6.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/mhrise.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/mhwilds.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/mhstories3.jpg" width="460" height="215" alt="" decoding="async">
           <img src="assets/capas/dd2.jpg" width="460" height="215" alt="" decoding="async">
           <img src="assets/capas/drdr.jpg" width="460" height="215" alt="" decoding="async">
           <img src="assets/capas/ggr.jpg" width="460" height="215" alt="" decoding="async">
